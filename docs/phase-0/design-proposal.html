@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+</head>
+<body>
+<title>Furever Pet Phase 0</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column (max 1120px); mockups are full-width "screenshots" that scroll sideways on phones */
+:root{
+  --bg:#F6F3EF; --surface:#FFFFFF; --sunk:#EFE9E2; --ink:#2A221D; --muted:#6A5E55; --line:#E2D8CE;
+  --accent:#985A2A; --accent-soft:#F1E3D4; --accent-ink:#FFFFFF;
+  --ok:#2C7349; --ok-soft:#E2F0E6; --warn:#8E5B00; --warn-soft:#FAEED3; --risk:#A8382A; --risk-soft:#F7E0DB; --info:#2F5E8A; --info-soft:#E2ECF6;
+  --shadow:0 18px 48px -24px rgba(58,38,20,.45);
+  --f-display:"Poppins",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#171412; --surface:#211D1A; --sunk:#1B1816; --ink:#F0E8E0; --muted:#B3A699; --line:#38302A;
+  --accent:#E3A56C; --accent-soft:#3A2B1F; --accent-ink:#1E1510;
+  --ok:#7CCB98; --ok-soft:#1D3326; --warn:#F0BE62; --warn-soft:#3A2D12; --risk:#F08F80; --risk-soft:#3D1F1A; --info:#8DB9E8; --info-soft:#1B2B3C;
+  --shadow:0 18px 48px -24px rgba(0,0,0,.8); color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#171412; --surface:#211D1A; --sunk:#1B1816; --ink:#F0E8E0; --muted:#B3A699; --line:#38302A;
+  --accent:#E3A56C; --accent-soft:#3A2B1F; --accent-ink:#1E1510;
+  --ok:#7CCB98; --ok-soft:#1D3326; --warn:#F0BE62; --warn-soft:#3A2D12; --risk:#F08F80; --risk-soft:#3D1F1A; --info:#8DB9E8; --info-soft:#1B2B3C;
+  --shadow:0 18px 48px -24px rgba(0,0,0,.8); color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.62 var(--f-body)}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:44px 96px}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,4.4vw,2.95rem);font-weight:600;letter-spacing:-.01em}
+h2{font-size:clamp(1.4rem,2.6vw,1.75rem);font-weight:600;display:flex;gap:.7rem;align-items:baseline}
+h2 .num{font-family:var(--f-mono);font-size:.8rem;font-weight:500;color:var(--accent);background:var(--accent-soft);padding:.15rem .5rem;border-radius:6px;transform:translateY(-.2rem)}
+h3{font-size:1.08rem;font-weight:600;margin-top:1.8rem}
+h4{font-size:.95rem;font-weight:600}
+p{margin:.6rem 0;max-width:70ch}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+code{font-family:var(--f-mono);font-size:.86em;background:var(--sunk);padding:.08rem .35rem;border-radius:5px}
+ul.clean{margin:.6rem 0;padding-left:1.15rem;max-width:72ch}
+ul.clean li{margin:.3rem 0}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.eyebrow{font-family:var(--f-mono);font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+
+/* header */
+.top{display:grid;gap:1rem;padding-bottom:2rem}
+.lede{font-size:1.1rem;color:var(--muted);max-width:66ch;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.pill{display:inline-flex;align-items:center;gap:.35rem;font-size:.78rem;font-weight:600;padding:.2rem .6rem;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.risk{background:var(--risk-soft);color:var(--risk)} .pill.info{background:var(--info-soft);color:var(--info)} .pill.acc{background:var(--accent-soft);color:var(--accent)}
+.notice{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:1rem 1.1rem;display:grid;gap:.4rem}
+.notice h4{display:flex;gap:.5rem;align-items:center}
+.notice p{margin:0}
+
+/* toc */
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.15rem 1.2rem;padding:1.1rem 0 .4rem;border-top:1px solid var(--line)}
+.toc a{display:flex;gap:.6rem;text-decoration:none;color:var(--ink);padding:.28rem 0;font-size:.93rem}
+.toc a span{font-family:var(--f-mono);font-size:.78rem;color:var(--accent);min-width:1.6rem;padding-top:.12rem}
+.toc a:hover{color:var(--accent)}
+
+/* sections */
+.sec{border-top:1px solid var(--line);padding-block:3rem 1rem;scroll-margin-top:12px}
+.sec > p:first-of-type{margin-top:1rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:1rem;margin-top:1rem}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1rem;margin-top:1rem}
+.grid2>*,.grid3>*{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem}
+.card h4{margin-bottom:.35rem}
+.card p{margin:.35rem 0}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:.8rem 1rem;border-radius:0 10px 10px 0;margin:1rem 0;max-width:80ch}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.callout p{margin:.2rem 0}
+
+/* tables */
+.tscroll{overflow-x:auto;margin-top:1rem;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table.t{border-collapse:collapse;width:100%;font-size:.9rem;min-width:720px}
+table.t th,table.t td{text-align:left;vertical-align:top;padding:.6rem .8rem;border-bottom:1px solid var(--line)}
+table.t tr:last-child td{border-bottom:0}
+table.t th{font-family:var(--f-display);font-weight:600;font-size:.8rem;color:var(--muted);background:var(--sunk);white-space:nowrap}
+table.t td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+table.t td b{font-weight:600}
+
+pre.code{font-family:var(--f-mono);font-size:.8rem;line-height:1.55;background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem;overflow-x:auto;margin:1rem 0;color:var(--ink)}
+pre.code .c{color:var(--muted)}
+pre.code .k{color:var(--accent)}
+
+/* architecture diagram */
+.arch{display:grid;gap:.9rem;margin-top:1rem;min-width:860px}
+.arch-row{display:grid;grid-template-columns:1fr 64px 1.25fr 64px 1fr;align-items:stretch}
+.arch-row2{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.8rem .9rem;font-size:.85rem}
+.box h4{font-size:.9rem;margin-bottom:.3rem}
+.box ul{margin:.3rem 0 0;padding-left:1rem}
+.box li{margin:.1rem 0}
+.box.main{border:2px solid var(--accent)}
+.box.dash{border-style:dashed}
+.wire{display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:var(--f-mono);font-size:.68rem;color:var(--muted);text-align:center;gap:.2rem}
+.wire i{display:block;width:100%;height:2px;background:var(--accent);position:relative}
+.wire i::before,.wire i::after{content:"";position:absolute;top:-4px;border:5px solid transparent}
+.wire i::before{left:-2px;border-right-color:var(--accent)} .wire i::after{right:-2px;border-left-color:var(--accent)}
+.down{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem;font-family:var(--f-mono);font-size:.68rem;color:var(--muted);text-align:center}
+
+/* pipeline */
+ol.steps{list-style:none;padding:0;margin:1rem 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:.8rem;counter-reset:s}
+ol.steps li{counter-increment:s;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem .9rem 3.2rem;position:relative;font-size:.9rem}
+ol.steps li::before{content:counter(s);position:absolute;left:.9rem;top:.85rem;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:600 .82rem/1.7rem var(--f-display);text-align:center}
+ol.steps li h4{margin-bottom:.25rem}
+ol.steps li p{margin:.25rem 0}
+.tag{font-family:var(--f-mono);font-size:.7rem;color:var(--muted);background:var(--sunk);border-radius:5px;padding:.05rem .35rem;white-space:nowrap}
+p:has(> .tag){display:flex;flex-wrap:wrap;gap:.3rem}
+
+/* mockups shell */
+.mock-head{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:space-between;margin-top:1rem}
+.seg-page{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg-page button{font:500 .85rem var(--f-body);border:0;background:transparent;color:var(--muted);padding:.4rem .9rem;cursor:pointer}
+.seg-page button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.frame{overflow-x:auto;margin-top:1rem;padding:6px 6px 14px}
+.cap{font-size:.84rem;color:var(--muted);margin:.2rem 0 0;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:.5rem 1rem;font-size:.82rem;color:var(--muted);margin-top:.6rem}
+
+/* ============ App mockup (user-specified direction: cream, beige, muted brown, rounded, Poppins) ============ */
+.app{--a-bg:#FBF6EF;--a-side:#F3EADF;--a-card:#FFFDFA;--a-line:#EADDCD;--a-ink:#4D3A2D;--a-muted:#8B7565;--a-accent:#B9733C;--a-accent-ink:#FFFFFF;--a-soft:#F4E5D3;--a-ok:#4E875A;--a-ok-soft:#E4F0E2;--a-warn:#A66A1E;--a-warn-soft:#F8EAD3;--a-off:#B8A698;--a-chk1:#EFE6DB;--a-chk2:#FAF5EF;--a-stage1:#F7EBDD;--a-stage2:#FFFDFA;
+  font-family:"Poppins",ui-sans-serif,system-ui,"Segoe UI",sans-serif;color:var(--a-ink);font-size:13px;line-height:1.45}
+body.app-dark .app{--a-bg:#1E1915;--a-side:#26201B;--a-card:#2C251F;--a-line:#3E342B;--a-ink:#F2E7DB;--a-muted:#B9A693;--a-accent:#E2A266;--a-accent-ink:#2A1A0E;--a-soft:#3A2E24;--a-ok:#8CC99A;--a-ok-soft:#24352A;--a-warn:#E8B46A;--a-warn-soft:#3A2D1A;--a-off:#7D6E62;--a-chk1:#2A2420;--a-chk2:#332B25;--a-stage1:#2A221C;--a-stage2:#332A23}
+.win{min-width:1000px;border-radius:14px;border:1px solid var(--a-line);background:var(--a-bg);box-shadow:var(--shadow);overflow:hidden}
+.win-bar{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 14px;background:var(--a-side);border-bottom:1px solid var(--a-line);font-size:12px;color:var(--a-muted)}
+.win-ctl{display:flex;height:100%}
+.win-ctl span{width:44px;display:grid;place-items:center;font-size:12px;color:var(--a-muted)}
+.win-body{display:grid;grid-template-columns:212px 1fr;min-height:610px}
+.side{background:var(--a-side);border-right:1px solid var(--a-line);padding:16px 12px;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;gap:10px;align-items:center;padding:2px 6px 6px}
+.brand .logo{width:34px;height:34px;border-radius:11px;background:var(--a-accent);color:var(--a-accent-ink);display:grid;place-items:center}
+.brand b{display:block;font-weight:600;font-size:14px}
+.brand small{display:block;font-size:10.5px;color:var(--a-muted)}
+.nav{display:grid;gap:2px}
+.nav div{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;font-size:13px}
+.nav div.on{background:var(--a-card);color:var(--a-accent);font-weight:600;box-shadow:0 1px 2px rgba(80,50,20,.08)}
+.nav div.later{color:var(--a-off)}
+.nav div .ph{margin-left:auto}
+.ph{font-size:9.5px;font-weight:600;letter-spacing:.02em;padding:1px 6px;border-radius:999px;background:var(--a-soft);color:var(--a-muted);white-space:nowrap}
+.side-foot{margin-top:auto;background:var(--a-card);border:1px solid var(--a-line);border-radius:12px;padding:10px;display:flex;gap:10px;align-items:center}
+.side-foot .av{width:36px;height:36px;border-radius:50%;background:var(--a-soft);display:grid;place-items:center;overflow:hidden}
+.side-foot b{font-size:12.5px;display:block}
+.side-foot small{font-size:10.5px;color:var(--a-muted)}
+.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.a-main{padding:22px 24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.a-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.a-h h5{font:600 20px/1.2 "Poppins",sans-serif;margin:0}
+.a-h p{margin:2px 0 0;color:var(--a-muted);font-size:12.5px}
+.a-card{background:var(--a-card);border:1px solid var(--a-line);border-radius:16px;padding:16px}
+.a-card h6{font:600 13.5px "Poppins",sans-serif;margin:0 0 8px}
+.a-btn{display:inline-flex;align-items:center;gap:6px;font:500 12.5px "Poppins",sans-serif;border-radius:10px;padding:7px 12px;border:1px solid var(--a-line);background:var(--a-card);color:var(--a-ink);white-space:nowrap}
+.a-btn.pri{background:var(--a-accent);border-color:var(--a-accent);color:var(--a-accent-ink)}
+.a-btn.dis{color:var(--a-off);border-style:dashed}
+.a-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--a-soft);color:var(--a-ink);white-space:nowrap}
+.a-chip.ok{background:var(--a-ok-soft);color:var(--a-ok)}
+.a-chip.warn{background:var(--a-warn-soft);color:var(--a-warn)}
+.a-chip.miss{background:transparent;border:1px dashed var(--a-off);color:var(--a-muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.a-seg{display:flex;background:var(--a-soft);border-radius:11px;padding:3px;gap:2px}
+.a-seg span{flex:1;text-align:center;font-size:11.5px;padding:6px 8px;border-radius:8px;color:var(--a-muted);white-space:nowrap}
+.a-seg span.on{background:var(--a-card);color:var(--a-ink);font-weight:600;box-shadow:0 1px 2px rgba(80,50,20,.1)}
+.a-seg span.off{color:var(--a-off)}
+.a-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0}
+.a-row+.a-row{border-top:1px solid var(--a-line)}
+.a-row label{font-size:12.5px}
+.a-row small{display:block;color:var(--a-muted);font-size:11px}
+.tog{width:34px;height:20px;border-radius:999px;background:var(--a-off);position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--a-card)}
+.tog.on{background:var(--a-accent)} .tog.on::after{left:17px}
+.sld{display:flex;align-items:center;gap:8px;min-width:150px}
+.sld i{flex:1;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--a-accent) var(--v,50%),var(--a-line) var(--v,50%));position:relative}
+.sld i::after{content:"";position:absolute;left:var(--v,50%);top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--a-card);border:2px solid var(--a-accent)}
+.sld b{font-size:11px;font-weight:500;color:var(--a-muted);min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.checker{background-color:var(--a-chk2);background-image:conic-gradient(var(--a-chk1) 25%,transparent 0 50%,var(--a-chk1) 0 75%,transparent 0);background-size:16px 16px}
+.stage{background:radial-gradient(120% 90% at 50% 100%,var(--a-stage1),var(--a-stage2));border-radius:14px;position:relative;overflow:hidden}
+.breathe{transform-origin:50% 95%;animation:breathe 3.4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.012,1.028)}}
+@media (prefers-reduced-motion: reduce){.breathe{animation:none}}
+
+/* home */
+.home-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+.hero-pet{display:grid;grid-template-columns:1fr 210px;gap:16px}
+.hero-pet .stage{height:250px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qa .a-btn{justify-content:center}
+.kv{display:grid;gap:6px;font-size:12px}
+.kv div{display:flex;justify-content:space-between;gap:8px}
+.kv span{color:var(--a-muted)}
+.add-card{border:1.5px dashed var(--a-line);border-radius:16px;padding:16px;display:flex;gap:14px;align-items:center;background:transparent}
+.add-card .plus{width:42px;height:42px;border-radius:12px;background:var(--a-soft);display:grid;place-items:center;color:var(--a-accent)}
+
+/* wizard */
+.stepper{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.stepper div{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--a-muted)}
+.stepper div i{height:4px;border-radius:4px;background:var(--a-line)}
+.stepper div.done i{background:var(--a-ok)} .stepper div.cur i{background:var(--a-accent)}
+.stepper div.cur{color:var(--a-ink);font-weight:600}
+.wz{display:grid;grid-template-columns:1fr 250px;gap:16px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-content:start}
+.ph-card{border-radius:14px;overflow:hidden;border:1px solid var(--a-line);background:var(--a-card);position:relative}
+.ph-card .img{height:132px;position:relative;display:flex;align-items:flex-end;justify-content:center}
+.ph-card .meta{display:flex;align-items:center;justify-content:space-between;padding:7px 9px;font-size:11.5px}
+.ph-card.main{outline:2px solid var(--a-accent);outline-offset:-1px}
+.ph-card .star{position:absolute;top:8px;left:8px;font-size:10.5px;font-weight:600;background:var(--a-accent);color:var(--a-accent-ink);padding:2px 8px;border-radius:999px}
+.ph-card .tools{position:absolute;top:102px;right:8px;display:flex;gap:4px}
+.ph-card .tools span{font-size:10.5px;background:rgba(255,253,250,.92);color:#4D3A2D;padding:2px 7px;border-radius:7px}
+.drop{border:1.5px dashed var(--a-accent);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;color:var(--a-muted);font-size:11.5px;background:var(--a-soft);min-height:165px}
+.drop b{color:var(--a-accent);font-size:12.5px}
+.chk{display:grid;gap:5px;font-size:12px}
+.chk div{display:flex;align-items:center;gap:8px}
+.chk .y{width:16px;height:16px;border-radius:50%;background:var(--a-ok);color:#fff;display:grid;place-items:center;font-size:10px}
+.chk .n{width:16px;height:16px;border-radius:50%;border:1.5px dashed var(--a-off)}
+.wz-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--a-line);padding-top:12px;font-size:12px;color:var(--a-muted)}
+/* room backdrops used for "photos" */
+.rm1{background:linear-gradient(#D9C7B0 62%,#A98563 62%)} .rm2{background:linear-gradient(#C9D3CF 58%,#8E7C69 58%)} .rm3{background:linear-gradient(#E7D2C0 66%,#B8906C 66%)} .rm4{background:linear-gradient(#D8CFC6 60%,#7E6A58 60%)} .rm5{background:linear-gradient(#E9DCCB 55%,#9C7B5C 55%)}
+
+/* refine */
+.refine{display:grid;grid-template-columns:1fr 240px;gap:16px}
+.canvas{height:330px;border-radius:14px;overflow:hidden;position:relative;display:grid;grid-template-columns:1fr 1fr}
+.canvas .half{position:relative;display:flex;align-items:flex-end;justify-content:center}
+.canvas .split{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--a-accent)}
+.canvas .split::after{content:"⟷";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:var(--a-accent);color:var(--a-accent-ink);display:grid;place-items:center;font-size:12px}
+.canvas .lbl{position:absolute;top:10px;font-size:10.5px;font-weight:600;background:rgba(30,20,12,.65);color:#fff;padding:2px 8px;border-radius:999px}
+.bbox{position:absolute;border:2px solid #FFD27A;border-radius:6px}
+.bbox span{position:absolute;top:-20px;left:-2px;font-size:10px;font-weight:600;background:#FFD27A;color:#3A2A10;padding:1px 6px;border-radius:5px 5px 5px 0;white-space:nowrap}
+.bbox.alt{border-color:rgba(255,255,255,.75);border-style:dashed}
+.bbox.alt span{background:rgba(255,255,255,.85)}
+.brush{position:absolute;width:38px;height:38px;border-radius:50%;border:2px solid var(--a-accent);background:rgba(185,115,60,.15)}
+.tools-col{display:grid;gap:10px;align-content:start}
+.toolbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.toolbtns span{font-size:11.5px;padding:7px 8px;border-radius:9px;border:1px solid var(--a-line);text-align:center;background:var(--a-card)}
+.toolbtns span.on{background:var(--a-accent);border-color:var(--a-accent);color:var(--a-accent-ink);font-weight:600}
+.strip{display:flex;gap:8px}
+.strip div{width:70px;height:52px;border-radius:9px;position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;border:1px solid var(--a-line)}
+.strip div.cur{outline:2px solid var(--a-accent)}
+.strip div em{position:absolute;right:3px;top:3px;font-style:normal;font-size:9px;font-weight:600;padding:0 5px;border-radius:999px;background:var(--a-ok);color:#fff}
+.strip div em.r{background:var(--a-warn)}
+
+/* studio */
+.studio{display:grid;grid-template-columns:200px 1fr 236px;gap:14px}
+.alist{display:grid;gap:4px;align-content:start}
+.alist > div{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;font-size:12px}
+.alist > div small{display:block;font-size:10.5px;color:var(--a-muted)}
+.alist > div.on{background:var(--a-card);border:1px solid var(--a-line)}
+.alist .st{width:9px;height:9px;border-radius:50%;flex:none}
+.st.ok{background:var(--a-ok)} .st.warn{background:var(--a-warn)} .st.miss{border:1.5px dashed var(--a-off)}
+.alist h6{font:600 10.5px "Poppins",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--a-muted);margin:8px 9px 2px}
+.pstage{height:268px;border-radius:14px;position:relative;overflow:hidden}
+.pstage .ground{position:absolute;left:0;right:0;bottom:44px;border-top:1.5px dashed var(--a-accent)}
+.pstage .ground span{position:absolute;right:8px;top:-18px;font-size:10px;color:var(--a-accent);font-weight:600}
+.pstage .anchor{position:absolute;left:50%;bottom:38px;width:12px;height:12px;margin-left:-6px;border:2px solid var(--a-accent);border-radius:50%}
+.pstage .petbox{position:absolute;left:50%;bottom:30px;width:240px;margin-left:-120px}
+.pstage .hud{position:absolute;left:10px;top:10px;display:flex;gap:6px}
+.transport{display:flex;align-items:center;gap:8px;margin-top:10px}
+.transport .play{width:34px;height:34px;border-radius:50%;background:var(--a-accent);color:var(--a-accent-ink);display:grid;place-items:center;font-size:12px}
+.transport .tbtn{width:30px;height:30px;border-radius:9px;border:1px solid var(--a-line);display:grid;place-items:center;font-size:11px;background:var(--a-card)}
+.transport .tc{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--a-muted);margin-left:auto}
+.src{margin-top:12px}
+.src .film{height:40px;border-radius:9px;display:flex;overflow:hidden;position:relative;border:1px solid var(--a-line)}
+.src .film span{flex:1;border-right:1px solid rgba(0,0,0,.08)}
+.src .trim{position:absolute;top:-3px;bottom:-3px;border:2.5px solid var(--a-accent);border-radius:8px;left:31%;width:24%;box-shadow:0 0 0 999px rgba(30,20,12,.35)}
+.src .lab{display:flex;justify-content:space-between;font-size:10.5px;color:var(--a-muted);margin:4px 0 0;font-variant-numeric:tabular-nums}
+.frames{display:flex;gap:4px;margin-top:10px;position:relative}
+.frames .fr{flex:1;height:50px;border-radius:7px;display:flex;align-items:flex-end;justify-content:center;border:1px solid var(--a-line);overflow:hidden}
+.frames .fr.cur{outline:2px solid var(--a-accent);outline-offset:-1px}
+.frames .fr svg{width:100%;height:auto}
+.loopmk{display:flex;justify-content:space-between;font-size:10px;color:var(--a-accent);font-weight:600;margin-top:3px}
+.insp{display:grid;gap:10px;align-content:start}
+.sel{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--a-line);background:var(--a-card);border-radius:9px;padding:6px 10px;font-size:12px}
+.field label{display:block;font-size:11px;color:var(--a-muted);margin-bottom:4px}
+
+/* ============ Windows desktop mockups (fixed palette: it depicts a real desktop) ============ */
+.desk{min-width:1000px;height:600px;border-radius:12px;position:relative;overflow:hidden;box-shadow:var(--shadow);font-family:"Segoe UI",ui-sans-serif,system-ui,sans-serif;color:#1B1B1F;
+  background:radial-gradient(120% 120% at 15% 10%,#9DBEDF 0%,transparent 55%),radial-gradient(120% 120% at 90% 90%,#F0C6B6 0%,transparent 55%),linear-gradient(135deg,#A9BFE0,#CDB9E3 55%,#EFC7BA)}
+.dicons{position:absolute;left:14px;top:14px;display:grid;gap:16px;z-index:3}
+.dicon{width:74px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);text-align:center}
+.dicon i{width:38px;height:38px;border-radius:8px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.appwin{position:absolute;left:150px;top:46px;width:520px;height:360px;background:#FBFBFC;border-radius:9px;box-shadow:0 16px 40px rgba(20,20,40,.28);overflow:hidden;z-index:2}
+.appwin .bar{height:32px;background:#F1F1F4;display:flex;align-items:center;justify-content:space-between;padding-left:12px;font-size:12px;color:#444}
+.appwin .bar span{display:flex}
+.appwin .bar span b{width:40px;text-align:center;font-weight:400;color:#666}
+.appwin .lines{padding:22px 26px;display:grid;gap:11px}
+.appwin .lines i{display:block;height:9px;border-radius:5px;background:#E3E4EA}
+.taskbar{position:absolute;left:0;right:0;bottom:0;height:48px;background:rgba(243,243,247,.86);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;gap:8px;z-index:4}
+.taskbar .tb{width:34px;height:34px;border-radius:7px;display:grid;place-items:center}
+.taskbar .tb i{width:20px;height:20px;border-radius:5px;display:block}
+.taskbar .search{width:150px;height:32px;border-radius:999px;background:#fff;border:1px solid #E1E1E6;font-size:11.5px;color:#777;display:flex;align-items:center;padding-left:12px}
+.tray{position:absolute;right:10px;top:0;bottom:0;display:flex;align-items:center;gap:12px;font-size:11px;color:#222}
+.tray .paw{width:24px;height:24px;border-radius:6px;background:#B9733C;color:#fff;display:grid;place-items:center;outline:2px solid rgba(185,115,60,.35);outline-offset:2px}
+.tray .clock{text-align:right;line-height:1.25}
+.pet{position:absolute;z-index:5}
+.pet-bounds{position:absolute;border:1.5px dashed rgba(255,255,255,.95);border-radius:6px;z-index:5}
+.pet-bounds span{position:absolute;bottom:6px;left:calc(100% + 10px);width:160px;font-size:10.5px;line-height:1.35;color:#fff;background:rgba(30,20,40,.6);padding:4px 8px;border-radius:6px}
+.bubble{position:absolute;z-index:6;background:#FFFDFA;color:#4D3A2D;font-family:"Poppins",sans-serif;font-size:12.5px;font-weight:500;padding:8px 13px;border-radius:14px;box-shadow:0 6px 18px rgba(40,25,10,.22);white-space:nowrap}
+.bubble::after{content:"";position:absolute;bottom:-7px;left:26px;border:7px solid transparent;border-bottom:0;border-top-color:#FFFDFA}
+.cmenu{position:absolute;z-index:7;width:210px;background:rgba(255,253,250,.97);color:#4D3A2D;border-radius:12px;box-shadow:0 14px 36px rgba(40,25,10,.3);padding:5px;font-family:"Poppins",sans-serif;font-size:11.5px;line-height:1.35}
+.cmenu .hd{display:flex;align-items:center;gap:8px;padding:4px 8px 6px;border-bottom:1px solid #EFE4D6;margin-bottom:3px}
+.cmenu .hd b{font-size:12px}
+.cmenu .hd small{display:block;font-size:10px;color:#8B7565}
+.cmenu .it{display:flex;align-items:center;justify-content:space-between;padding:3px 9px;border-radius:7px;gap:6px}
+.cmenu .it.hl{background:#F4E5D3}
+.cmenu .it.off{color:#B3A293}
+.cmenu .it em{font-style:normal;font-size:9.5px;color:#A89584}
+.cmenu hr{border:0;border-top:1px solid #EFE4D6;margin:3px 6px}
+.zzz{position:absolute;font-family:"Poppins",sans-serif;font-weight:600;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.35);z-index:6}
+.callout-tag{position:absolute;z-index:8;font-family:var(--f-body);font-size:11px;font-weight:600;color:#fff;background:#985A2A;padding:3px 9px;border-radius:999px;white-space:nowrap}
+
+.tray-grid{display:grid;grid-template-columns:270px 1fr;gap:18px;margin-top:1.2rem;align-items:start}
+.traymenu{background:#FFFDFA;color:#4D3A2D;border:1px solid #EADDCD;border-radius:12px;box-shadow:var(--shadow);padding:6px;font-family:"Poppins",sans-serif;font-size:12.5px}
+.traymenu .it{display:flex;justify-content:space-between;padding:6px 10px;border-radius:7px}
+.traymenu .it.hl{background:#F4E5D3}
+.traymenu hr{border:0;border-top:1px solid #EFE4D6;margin:4px 6px}
+.traymenu .ft{font-size:10.5px;color:#8B7565;padding:6px 10px 4px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.8rem}
+.modes .card h4{display:flex;justify-content:space-between;gap:.5rem;align-items:center}
+
+/* wallpaper */
+.wp-grid{display:grid;grid-template-columns:1fr 300px;gap:16px;min-width:1040px}
+.wp-desk{height:560px;border-radius:12px;position:relative;overflow:hidden;box-shadow:var(--shadow);font-family:"Segoe UI",ui-sans-serif,system-ui,sans-serif}
+.wp-desk svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.envs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.env{border-radius:10px;height:56px;position:relative;border:1px solid var(--a-line);overflow:hidden}
+.env span{position:absolute;left:6px;bottom:5px;font-size:9.5px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.env.on{outline:2.5px solid var(--a-accent);outline-offset:1px}
+.env.up{display:grid;place-items:center;background:var(--a-soft);border-style:dashed;color:var(--a-accent);font-size:11px;font-weight:600}
+.mon{display:flex;gap:8px}
+.mon div{flex:1;border:1px solid var(--a-line);border-radius:9px;padding:7px;font-size:11px;text-align:center;background:var(--a-card)}
+.mon div.on{border:2px solid var(--a-accent)}
+.mon div i{display:block;height:28px;border-radius:4px;margin-bottom:4px;background:linear-gradient(#E9D9C6 60%,#C79F78 60%)}
+.mon div.b i{background:linear-gradient(#DDE3E8 62%,#9AA5AE 62%)}
+
+/* approve */
+.decide{display:grid;gap:.8rem;margin-top:1rem}
+.decide .card{display:grid;grid-template-columns:2rem 1fr;gap:.2rem .8rem}
+.decide .card .q{font-family:var(--f-mono);color:var(--accent);font-size:.85rem;padding-top:.15rem}
+.decide .card p{margin:.2rem 0}
+.sources{font-size:.84rem;color:var(--muted)}
+.sources a{word-break:break-word}
+
+@media (max-width:760px){ .tray-grid{grid-template-columns:1fr} }
+@media (max-width:640px){ body{font-size:15px} .sec{padding-block:2.2rem .6rem} }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 20 20"><path d="M3 8.5 10 3l7 5.5V17H3z"/><path d="M8 17v-5h4v5"/></symbol>
+    <symbol id="i-paw" viewBox="0 0 20 20"><circle cx="5.5" cy="8" r="1.7"/><circle cx="9" cy="4.8" r="1.7"/><circle cx="13" cy="5" r="1.7"/><circle cx="15.6" cy="8.6" r="1.6"/><path d="M6.5 14.2c0-2.6 1.7-4.6 3.8-4.6s3.8 2 3.8 4.6c0 1.6-1.5 2.4-3.8 2.4s-3.8-.8-3.8-2.4z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="4"/><path d="M10 7v6M7 10h6"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 20 20"><path d="M10 16.2s-6-3.6-6-8.1a3.3 3.3 0 0 1 6-1.9 3.3 3.3 0 0 1 6 1.9c0 4.5-6 8.1-6 8.1z"/></symbol>
+    <symbol id="i-film" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M7 4v12M13 4v12M3 8h4M3 12h4M13 8h4M13 12h4"/></symbol>
+    <symbol id="i-image" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><circle cx="7.5" cy="8" r="1.3"/><path d="M3 14l4-3.5 3 2.5 3-3 4 3.5"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 20 20"><circle cx="10" cy="11" r="6"/><path d="M10 8v3l2 1.5M8 3h4"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 20 20"><path d="M4 5h12v8H9l-3.5 3v-3H4z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6 15 15M5 15l1.4-1.4M13.6 6.4 15 5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M8 8a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5"/><path d="M10 14h.01"/></symbol>
+
+    <!-- Placeholder illustrations. In the real app these are your pet's own cut-out photo/video frames. -->
+    <symbol id="cat-sit" viewBox="0 0 100 112">
+      <ellipse cx="50" cy="106" rx="36" ry="5" fill="#000" opacity=".14"/>
+      <path d="M66 100c16 1 26-8 24-22-1-8-8-10-9-4 2 8-1 15-15 17z" fill="#D98A42"/>
+      <path d="M28 104c-6-20 0-44 18-50 16-5 30 8 30 28 0 12-5 20-12 22z" fill="#E39A4E"/>
+      <path d="M66 66c4 5 6 10 6 16M59 61c3 5 5 10 5 16" stroke="#B9652B" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="45" cy="82" rx="10" ry="17" fill="#F5DDBB"/>
+      <ellipse cx="38" cy="104" rx="7.5" ry="4.5" fill="#F3D3AA"/>
+      <ellipse cx="53" cy="104.5" rx="7.5" ry="4.5" fill="#F3D3AA"/>
+      <path d="M24 32 26 10l14 13z" fill="#E39A4E"/>
+      <path d="M46 23 60 10l1 22z" fill="#E39A4E"/>
+      <path d="M27.5 27 28.5 16l7 7z" fill="#F0B39A"/>
+      <path d="M50 22 57 16v10z" fill="#F0B39A"/>
+      <circle cx="42" cy="40" r="20" fill="#E39A4E"/>
+      <path d="M37 24l1.5 7M42 22.5v8M47 24l-1.5 7" stroke="#B9652B" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M23 39.5h5M23.5 44.5l4.5-1.5M56 39.5h5M56 43l4.5 1.5" stroke="#B9652B" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="42" cy="50" rx="10" ry="7" fill="#F5DDBB"/>
+      <ellipse cx="34.5" cy="40" rx="3.2" ry="4" fill="#7D9B3E"/>
+      <ellipse cx="49.5" cy="40" rx="3.2" ry="4" fill="#7D9B3E"/>
+      <ellipse cx="34.5" cy="40.2" rx="1.1" ry="3.2" fill="#1E1A14"/>
+      <ellipse cx="49.5" cy="40.2" rx="1.1" ry="3.2" fill="#1E1A14"/>
+      <path d="M39.5 46.5h5l-2.5 3z" fill="#D7827A"/>
+      <path d="M42 49.5v2M42 51.5c-1.5 1.5-3.5 1.5-4.5 0M42 51.5c1.5 1.5 3.5 1.5 4.5 0" stroke="#7A5240" stroke-width="1" fill="none" stroke-linecap="round"/>
+      <path d="M33 50 18 47M33 52l-15 1M51 50l15-3M51 52l15 1" stroke="#8C6A55" stroke-width=".7" opacity=".6"/>
+    </symbol>
+    <symbol id="cat-sleep" viewBox="0 0 150 78">
+      <ellipse cx="78" cy="72" rx="64" ry="5" fill="#000" opacity=".14"/>
+      <ellipse cx="84" cy="47" rx="54" ry="24" fill="#E39A4E"/>
+      <path d="M72 27c3 8 3 16 0 24M88 24c3 9 3 18 0 27M104 26c3 8 3 16 0 23M119 32c2 6 2 12 0 18" stroke="#B9652B" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M136 52c4 12-10 18-40 17-24-1-50-1-62-4" stroke="#D98A42" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <path d="M24 31 25 13l13 11z" fill="#E39A4E"/>
+      <path d="M44 25 56 14l1 19z" fill="#E39A4E"/>
+      <circle cx="40" cy="45" r="19" fill="#E39A4E"/>
+      <path d="M35 30l1.5 6M40 28.5v7M45 30l-1.5 6" stroke="#B9652B" stroke-width="2.3" stroke-linecap="round"/>
+      <ellipse cx="38" cy="55" rx="10" ry="6.5" fill="#F5DDBB"/>
+      <path d="M29 45c2 2 5 2 7 0M41 45c2 2 5 2 7 0" stroke="#3B2A1E" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M35.5 51.5h5l-2.5 2.8z" fill="#D7827A"/>
+      <ellipse cx="60" cy="65" rx="9" ry="5" fill="#F3D3AA"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Phase 0 · Design and technical planning</div>
+  <h1>Furever Pet Desktop Companion</h1>
+  <p class="lede">A Windows desktop app that turns photos and videos of your real pet into a transparent, interactive companion living on your desktop. This page is the Phase 0 proposal: architecture, the creation pipeline, mockups, limits, costs and the Phase 1 plan. Nothing has been implemented yet.</p>
+  <div class="chips">
+    <span class="pill warn">● Awaiting your approval</span>
+    <span class="pill">No production code written</span>
+    <span class="pill">Prepared 3 Dec 2026</span>
+    <span class="pill">Working name, configurable</span>
+  </div>
+  <div class="notice">
+    <h4><span class="pill info">Two inputs were missing</span></h4>
+    <p class="small"><b>Reference site.</b> fureverdock.com could not be opened from this build environment because its domain is blocked by the network policy. Section 2 uses the site's search-indexed pages instead: the homepage summary, Terms, Privacy and a pet-creation guide.</p>
+    <p class="small"><b>Screenshot.</b> The screenshot you mentioned did not arrive with your message. Attach it again and I'll fold it into the mockups before Phase 1.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <a href="#s1"><span>01</span>Understanding of the app</a>
+  <a href="#s2"><span>02</span>Reference analysis</a>
+  <a href="#s3"><span>03</span>Technology stack</a>
+  <a href="#s4"><span>04</span>System architecture</a>
+  <a href="#s5"><span>05</span>Pet creation pipeline</a>
+  <a href="#s6"><span>06</span>Database and storage</a>
+  <a href="#s7"><span>07</span>Project folder structure</a>
+  <a href="#s8"><span>08</span>Mockup: main app</a>
+  <a href="#s9"><span>09</span>Mockup: pet creation</a>
+  <a href="#s10"><span>10</span>Mockup: Animation Studio</a>
+  <a href="#s11"><span>11</span>Mockup: pet on the desktop</a>
+  <a href="#s12"><span>12</span>Mockup: live wallpaper</a>
+  <a href="#s13"><span>13</span>Technical limitations</a>
+  <a href="#s14"><span>14</span>Free vs paid</a>
+  <a href="#s15"><span>15</span>Hardware requirements</a>
+  <a href="#s16"><span>16</span>Phase 1 plan</a>
+  <a href="#s17"><span>17</span>Phase 1 acceptance checklist</a>
+  <a href="#decide"><span>→</span>Decisions I need from you</a>
+</nav>
+
+<!-- 01 -->
+<section class="sec" id="s1">
+  <h2><span class="num">01</span>Understanding of the app</h2>
+  <p>You want your actual pet on your Windows desktop: its own fur, markings, eye colour and proportions, moving the way it really moves. You supply photos and short videos. The app cuts your pet out of them on your own computer, turns the footage into clean animation loops, and plays them in a transparent window so your pet can walk along the taskbar, sit, sleep, react to your mouse and be dragged around while you work. Everything works offline and without an account or subscription.</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>What Phase 1 has to prove</h4>
+      <ul class="clean small">
+        <li>Create a pet profile and upload 1–10 photos and short videos of your pet.</li>
+        <li>Remove backgrounds locally, then fix edges by hand.</li>
+        <li>Extract real movements from video, trim them and loop them.</li>
+        <li>Assign clips and poses to behaviours (idle, walk, sit, sleep).</li>
+        <li>Show your pet, not a generic animal, on the real desktop with a transparent background.</li>
+        <li>Drag, resize, remember its position, control it from the tray, run offline.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>What comes after, in order</h4>
+      <ul class="clean small">
+        <li><b>Phase 2:</b> autonomous routines, personality, mouse following, several pets at once.</li>
+        <li><b>Phase 3:</b> better cut-outs, advanced editor, optional AI-generated poses, pet packages.</li>
+        <li><b>Phase 4:</b> live wallpaper and Desktop Only mode.</li>
+        <li><b>Phase 5:</b> AI chat, reminders, Pomodoro, to-dos.</li>
+        <li><b>Phase 6:</b> security review, performance work, signed installer, final regression.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Ground rules I'll work to</h3>
+  <ul class="clean">
+    <li><b>Photorealistic means your pet's own pixels.</b> Desktop frames are cut from your photos and videos, not redrawn or regenerated. Anything AI-generated is labelled as such and only used after you approve it.</li>
+    <li><b>No stand-ins.</b> If your pet has no clip for a behaviour, it uses one of its own poses instead. It never borrows a generic animal.</li>
+    <li><b>No fake features.</b> Buttons for unbuilt features are shown disabled with the phase they arrive in, as in the mockups below.</li>
+    <li><b>No silent uploads.</b> Nothing leaves your computer unless you turn on an online provider and approve each upload.</li>
+    <li><b>Measured results only.</b> Test results and performance figures come from real runs. Anything that needs your Windows PC to verify is marked that way.</li>
+  </ul>
+</section>
+
+<!-- 02 -->
+<section class="sec" id="s2">
+  <h2><span class="num">02</span>Reference analysis: FureverDock</h2>
+  <p>FureverDock describes itself as an AI-powered desktop pet companion for macOS and Windows. Its indexed pages say the following.</p>
+  <div class="tscroll"><table class="t">
+    <thead><tr><th>What it does (from its pages)</th><th>What that tells us</th></tr></thead>
+    <tbody>
+      <tr><td>Free pets anyone can adopt; a pet made from your own photos costs a <b>creation credit</b>, because AI generation has compute costs. A first pet may be offered free.</td><td>Its personal pets are generated in the cloud and paid per pet. Ours are built locally from your own footage at no cost. AI is optional and later.</td></tr>
+      <tr><td>Terms mention <b>AI-assisted pose images and behaviour videos</b> created from reference photos, plus optional cloud sync after sign-in.</td><td>Their movement is AI-invented. Ours comes from your real videos first, with AI generation as an optional, labelled extra (Phase 3).</td></tr>
+      <tr><td>The creation guide asks for <b>1–8 photos of the same cat, up to 8 MiB each</b>.</td><td>A similar photo count works. We allow 1–10 and add videos, which is what makes real movement possible.</td></tr>
+      <tr><td>The pet answers <b>questions and reminders</b>; AI helps it remember context.</td><td>Matches our Phase 5. Ours works with your own key, a local Ollama model, or not at all.</td></tr>
+      <tr><td>Privacy policy: account and pet data are stored in <b>their cloud database</b>. Some features need an account, a purchase and internet. Users must be 18+.</td><td>This is the clearest difference. We keep everything on your PC, with no account and no telemetry.</td></tr>
+      <tr><td>I found no mention of a <b>live wallpaper</b> feature, and no published credit prices.</td><td>Wallpaper mode would be a differentiator. Treat the pricing as unknown.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>What we take, and what we don't</h3>
+  <div class="grid2">
+    <div class="card"><h4>Concepts worth keeping</h4><ul class="clean small"><li>An adopt-or-create split for getting a first pet.</li><li>A pet that lives along the bottom of the screen, near the dock or taskbar.</li><li>Speech bubbles for reminders and reactions.</li><li>A simple sidebar app for managing pets.</li></ul></div>
+    <div class="card"><h4>Kept out</h4><ul class="clean small"><li>Its code, art, pet designs, copy, UI layouts and branding.</li><li>Credits, mandatory accounts and cloud storage of pet data.</li><li><b>Name:</b> "Furever Pet" sits very close to "FureverDock". The name is configurable from day one, and I recommend picking a distinct one before any public release.</li></ul></div>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="sec" id="s3">
+  <h2><span class="num">03</span>Recommended technology stack</h2>
+  <p>This is your requested stack, unchanged in substance. Versions are the latest stable releases on npm and PyPI as of 3 December 2026. Exact versions are pinned when Phase 1 starts and recorded in the docs.</p>
+  <div class="tscroll"><table class="t">
+    <thead><tr><th>Layer</th><th>Choice</th><th>Latest seen</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Desktop shell</td><td>Electron</td><td class="n">45.6.0</td><td>Ships its own Chromium and Node. Users never install Node.</td></tr>
+      <tr><td>Build</td><td>Vite + electron-vite</td><td class="n">8.4.1 / 6.0.0</td><td>electron-vite wires Vite to main, preload and renderer. I'll confirm it supports Vite 8; if not, I'll pin the newest Vite it supports.</td></tr>
+      <tr><td>Language</td><td>TypeScript</td><td class="n">7.0.2</td><td>7.x is the new native compiler. I'll use it if linting and editor tooling support it when Phase 1 starts, otherwise the latest 6.x.</td></tr>
+      <tr><td>UI</td><td>React + Tailwind CSS</td><td class="n">19.3.1 / 4.3.5</td><td>Poppins bundled locally (SIL Open Font License), so nothing is fetched at runtime.</td></tr>
+      <tr><td>Pet rendering</td><td>PixiJS (WebGL2)</td><td class="n">8.23.0</td><td>Texture atlases (WebP with alpha) and mesh deformation for photo-only breathing. WebGPU stays off at first for stability in transparent windows.</td></tr>
+      <tr><td>Database</td><td>SQLite via better-sqlite3</td><td class="n">13.2.0</td><td>Synchronous and fast. electron-builder rebuilds it for Electron. Migrations are versioned with <code>PRAGMA user_version</code>.</td></tr>
+      <tr><td>IPC validation</td><td>zod</td><td class="n">4.6.7</td><td>Every message from a renderer is schema-checked in the main process.</td></tr>
+      <tr><td>Pet packages</td><td>yauzl (read), yazl (write)</td><td class="n">3.4.0</td><td>Streamed zip handling with path and size checks.</td></tr>
+      <tr><td>Processing</td><td>Python + OpenCV + Pillow + NumPy</td><td class="n">opencv 5.1 · Pillow 13.0 · NumPy 2.5</td><td>Headless OpenCV build. Frozen into one executable with PyInstaller 6.22, so users never install Python.</td></tr>
+      <tr><td>Segmentation</td><td>rembg on ONNX Runtime</td><td class="n">2.0.88 / 1.32.0</td><td>Models (ISNet by default, BiRefNet as the high-quality option) live in our own models folder with SHA-256 checks. No hidden downloads.</td></tr>
+      <tr><td>Video</td><td>FFmpeg + ffprobe</td><td class="n">bundled</td><td>LGPL build, shipped with the app. Probes, trims, extracts frames and transcodes previews (including iPhone HEVC).</td></tr>
+      <tr><td>Secrets</td><td>Electron <code>safeStorage</code></td><td class="n">built in</td><td>Encrypted with Windows DPAPI under your Windows account. Phase 3 and 5 API keys only.</td></tr>
+      <tr><td>Windows calls</td><td>koffi (FFI)</td><td class="n">3.4.0</td><td>Phase 2 onward, for small Win32 calls such as full-screen detection, with no compiler needed. A separate C#/.NET helper is decided in Phase 4 if wallpaper work needs it.</td></tr>
+      <tr><td>Packaging</td><td>electron-builder (NSIS + portable)</td><td class="n">26.18.0</td><td>Per-user install, so no administrator rights are needed.</td></tr>
+      <tr><td>Tests</td><td>Vitest, Playwright, pytest</td><td class="n">5.1.2 / 1.65.2</td><td>Playwright drives the real Electron app. pytest covers the pipeline with fixture images and videos.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Changes and additions, stated up front</h3>
+  <ul class="clean">
+    <li><b>Added electron-vite.</b> It is only the glue between Electron and Vite; nothing in your stack is replaced.</li>
+    <li><b>Python ships as a frozen sidecar.</b> PyInstaller bundles the interpreter, OpenCV, ONNX Runtime and rembg into <code>pet-processor.exe</code>. It is launched only while processing and exits when idle.</li>
+    <li><b>Added an animal detector</b>, an ONNX model run by ONNX Runtime, to find and select your pet when several animals are in a frame. I'll use a permissively licensed model such as YOLOX or RT-DETR (Apache-2.0). I will <b>not</b> use Ultralytics YOLO, whose AGPL-3.0 licence would bind the whole app.</li>
+    <li><b>Windows builds need a Windows machine.</b> PyInstaller cannot cross-compile, so the sidecar and the installer are built on a Windows CI runner (GitHub Actions). That needs your OK (decision 2).</li>
+    <li><b>No native helper in Phase 1.</b> Everything in Phase 1 is possible with Electron's own APIs.</li>
+    <li><b>Optional HEIC photo support</b> (iPhone photos) through pillow-heif. It brings LGPL decoders, so I'm asking first (decision 4).</li>
+  </ul>
+</section>
+
+<!-- 04 -->
+<section class="sec" id="s4">
+  <h2><span class="num">04</span>System architecture</h2>
+  <p>There are three kinds of process with strict boundaries. The main process is the only one that touches the disk, the database or the processing worker. Renderers are sandboxed and talk to it through a small, typed, validated API.</p>
+  <div class="tscroll" style="padding:1rem;background:var(--sunk)">
+    <div class="arch">
+      <div class="arch-row">
+        <div class="box"><h4>Main app window</h4><span class="muted">React + Tailwind, sandboxed</span><ul><li>Home, My Pets, Create a Pet</li><li>Animation Studio, Settings, Help</li><li>Preview uses the same engine as the desktop pet</li></ul></div>
+        <div class="wire"><span>typed IPC</span><i></i><span>zod-validated</span></div>
+        <div class="box main"><h4>Electron main process</h4><span class="muted">The only process with file, DB and OS access</span><ul><li><b>Window manager:</b> app window, pet windows, work area, displays, DPI</li><li><b>Pet runtime:</b> active pets, positions, display modes, pause and hide</li><li><b>Tray + recovery shortcut</b>, single-instance lock</li><li><b>Job runner:</b> starts, cancels and tracks processing jobs</li><li><b>Asset store:</b> path-guarded file access and a <code>pet-asset://</code> protocol</li><li><b>Repositories:</b> SQLite access and migrations</li></ul></div>
+        <div class="wire"><span>minimal IPC</span><i></i><span>move · state · hit</span></div>
+        <div class="box"><h4>Pet overlay window × N</h4><span class="muted">PixiJS, transparent, sandboxed</span><ul><li>Animation engine (state machine)</li><li>Behaviour engine (what to do next)</li><li>Alpha hit-testing for click-through</li><li>Speech bubbles</li></ul></div>
+      </div>
+      <div class="down"><span>▼ stdio JSON lines</span><span>▼ spawned by worker</span><span>▼ read/write</span><span>▼ FFI, Phase 2+</span></div>
+      <div class="arch-row2">
+        <div class="box"><h4>Processing worker</h4><span class="muted">pet-processor.exe (frozen Python)</span><ul><li>Started on demand, exits after 60 s idle</li><li>Detect, segment, refine, normalise, loop, build atlases</li><li>No network access in the core pipeline</li></ul></div>
+        <div class="box"><h4>FFmpeg / ffprobe</h4><span class="muted">Bundled LGPL build</span><ul><li>Probe and validate</li><li>Preview proxies (H.264)</li><li>Trimmed frame extraction</li></ul></div>
+        <div class="box"><h4>Local data</h4><span class="muted">%LOCALAPPDATA%\FureverPet</span><ul><li>SQLite (WAL mode)</li><li>Original and processed media folders</li><li>Models, logs, backups</li></ul></div>
+        <div class="box dash"><h4>Windows integration</h4><span class="muted">native/windows-integration</span><ul><li>Phase 2: full-screen detection</li><li>Phase 4: wallpaper and Desktop Only layer</li><li>Isolated, with automatic fallback</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Pet window strategy (decided by a Phase 1 spike)</h3>
+  <div class="grid2">
+    <div class="card"><h4>A · One small window per pet <span class="pill ok">start here</span></h4><p class="small">A transparent window just larger than the pet that moves as the pet walks. The composited area stays small, which saves GPU and battery. Crossing monitors is easy, and the transparent margin that could block clicks is tiny. The risk is how smooth window movement looks; the spike measures it.</p></div>
+    <div class="card"><h4>B · One overlay per monitor <span class="pill">fallback</span></h4><p class="small">A full-screen transparent window per monitor, with pets drawn inside it. Motion is perfectly smooth. The downsides are a monitor-sized surface composited all the time and click-through that depends entirely on hit-testing.</p></div>
+  </div>
+  <p class="small muted">Both use <code>setIgnoreMouseEvents(true, {forward: true})</code>. The renderer checks the alpha of the current frame under the cursor and only captures the mouse when it's over your pet's opaque pixels. Pet windows are frameless, have no shadow, stay out of the taskbar and Alt+Tab, and keep animating in the background.</p>
+
+  <h3>Packages and responsibilities</h3>
+  <div class="tscroll"><table class="t">
+    <thead><tr><th>Module</th><th>Responsibility</th><th>Phase</th></tr></thead>
+    <tbody>
+      <tr><td><code>apps/desktop/main</code></td><td>Lifecycle, windows, tray, shortcuts, IPC router, job runner, data access</td><td>1</td></tr>
+      <tr><td><code>apps/desktop/preload</code></td><td>Two preloads: a full typed API for the app window and a minimal one for pet windows</td><td>1</td></tr>
+      <tr><td><code>apps/desktop/renderer</code></td><td>Two entry points: <code>app</code> (React UI) and <code>pet</code> (overlay)</td><td>1</td></tr>
+      <tr><td><code>packages/shared-types</code></td><td>Domain types, IPC contracts, zod schemas, manifest formats</td><td>1</td></tr>
+      <tr><td><code>packages/animation-engine</code></td><td>Atlas loading, playback, state machine, transitions, fallback chains. Pure TS core plus a PixiJS adapter.</td><td>1</td></tr>
+      <tr><td><code>packages/behavior-engine</code></td><td>Chooses the next state from available clips and settings, with a seeded RNG so tests are repeatable</td><td>1 basic, 2 full</td></tr>
+      <tr><td><code>packages/desktop-overlay</code></td><td>Bounds maths, work area and taskbar edges, display mapping, DPI, hit-test masks</td><td>1</td></tr>
+      <tr><td><code>packages/database</code></td><td>Schema, migrations with backup first, repositories</td><td>1</td></tr>
+      <tr><td><code>packages/pet-manager</code></td><td>Pet CRUD, asset manifests, duplicate, delete with confirmation, package import and export</td><td>1, packages in 3</td></tr>
+      <tr><td><code>packages/ui-components</code></td><td>Shared React components and design tokens (light and dark)</td><td>1</td></tr>
+      <tr><td><code>packages/ai-providers</code></td><td>Provider interface; Claude, OpenAI, Ollama, ComfyUI adapters</td><td>3, 5</td></tr>
+      <tr><td><code>services/pet-processing</code></td><td>The Python package: background removal, video, image and animation processing</td><td>1</td></tr>
+      <tr><td><code>native/windows-integration</code></td><td>Win32 calls (FFI) and the wallpaper host if needed</td><td>2, 4</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Security baseline (from day one)</h3>
+  <div class="grid3">
+    <div class="card small"><h4>Renderers</h4><p><code>contextIsolation</code> and <code>sandbox</code> on, <code>nodeIntegration</code> off, strict CSP, no remote content, navigation and <code>window.open</code> blocked, devtools off in release builds.</p></div>
+    <div class="card small"><h4>Files</h4><p>Renderers never see raw paths. Files come only from the native file picker or drag and drop. Every path is resolved and checked to be inside the data folder. Formats are checked by content, not file extension. Untrusted media is decoded only in the worker.</p></div>
+    <div class="card small"><h4>Processes</h4><p>The worker talks over stdio with no open network port, has a job allowlist, and is killed on exit. Exiting the app ends every child process. No admin rights are needed, and there is no telemetry.</p></div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="sec" id="s5">
+  <h2><span class="num">05</span>Personalised pet creation pipeline</h2>
+  <p>Each step saves its result, so you can go back to any step later and improve it without redoing everything. Heavy steps run in the processing worker; you review and adjust in the app.</p>
+  <ol class="steps">
+    <li><h4>Upload</h4><p>Pick or drop 1–10 photos (JPG, PNG, WebP) and videos (MP4, MOV, WebM, MKV). Files are copied into <code>originals/</code> and checksummed; your source files are never changed.</p><p><span class="tag">app + ffprobe</span><span class="tag">P1</span></p></li>
+    <li><h4>Pet detection</h4><p>An animal detector finds cats, dogs and other common animals. If there are several, you pick yours. Unusual animals (hamsters, reptiles) fall back to drawing a box. In video, your pet is tracked frame to frame.</p><p><span class="tag">worker · ONNX</span><span class="tag">P1 box + detector</span><span class="tag">P3 click-to-select</span></p></li>
+    <li><h4>Background removal</h4><p>A local segmentation model cuts your pet out. Balanced (ISNet) is the default; High detail (BiRefNet) is slower but keeps more fur and whisker detail.</p><p><span class="tag">worker · rembg</span><span class="tag">P1</span></p></li>
+    <li><h4>Manual refinement</h4><p>Erase and Restore brushes, edge softness, feathering, crop, and an outline view. Edits are saved as a replayable list, so the original cut-out is kept and a fix can be applied across a run of video frames.</p><p><span class="tag">app canvas</span><span class="tag">P1</span></p></li>
+    <li><h4>Frame preparation</h4><p>One fixed scale for the whole clip (no size pumping), feet aligned to a common ground line, a horizontally stabilised anchor, smoothed masks to reduce edge flicker, consistent facing.</p><p><span class="tag">worker · OpenCV</span><span class="tag">P1</span></p></li>
+    <li><h4>Animation processing</h4><p>Trim, suggest a seamless loop point by frame similarity, turn walking across the frame into an in-place walk cycle, and measure real travel speed so feet don't slide on screen.</p><p><span class="tag">worker</span><span class="tag">P1</span></p></li>
+    <li><h4>Optimisation</h4><p>Frames are packed into WebP texture atlases (pages of 4096 px or less) with a JSON manifest, a low-resolution alpha mask per frame for hit-testing, and thumbnails.</p><p><span class="tag">worker · Pillow</span><span class="tag">P1</span></p></li>
+    <li><h4>Preview</h4><p>Your pet plays on a sample desktop inside the app, using the same engine as the real overlay, so what you see is what you get.</p><p><span class="tag">app · PixiJS</span><span class="tag">P1</span></p></li>
+    <li><h4>Save</h4><p>Profile, assignments and settings go to SQLite. Assets go to your pet's folder, with a readable <code>profile.json</code> mirror for recovery and export.</p><p><span class="tag">main</span><span class="tag">P1</span></p></li>
+    <li><h4>Activate</h4><p>A transparent pet window opens on the desktop at your saved position and starts its idle behaviour.</p><p><span class="tag">main + overlay</span><span class="tag">P1</span></p></li>
+  </ol>
+
+  <h3>Three creation methods, and what each can really do</h3>
+  <div class="tscroll"><table class="t">
+    <thead><tr><th>Method</th><th>What it produces</th><th>What it can't do</th><th>Phase</th></tr></thead>
+    <tbody>
+      <tr><td><b>A · Photos</b></td><td>Your real pet in still poses. Subtle breathing (gentle mesh deformation), switching between your poses (sit, lie, sleep), turning to face the cursor by mirroring, small hops to reposition, idle reactions.</td><td>Realistic walking, running or complex movement from a single photo. Blinking needs an eyes-closed photo of your pet.</td><td>1</td></tr>
+      <tr><td><b>B · Videos</b> <span class="pill ok">preferred</span></td><td>Your pet's real movements: walking, sleeping, grooming, playing, stretching, each from a 3–10 second clip. Background removed, stabilised, looped, assigned to a behaviour.</td><td>Movements you didn't film. Smooth links between clips unless you film transitions (for example lying down → standing up).</td><td>1</td></tr>
+      <tr><td><b>C · AI-assisted</b></td><td>New poses or clips generated from your reference photos by a provider you configure: local ComfyUI, or a cloud image or video API.</td><td>Guaranteed likeness. Generated frames can drift on markings or eye colour, so every result is labelled <i>AI-generated</i> and needs your approval before it replaces anything.</td><td>3</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><p><b>How a video becomes a desktop walk.</b> Your clip shows the cat walking across the room. Each frame is cut out, then shifted so the paws sit on one ground line and the body stays centred. The result walks on the spot. On the desktop, the window moves at the speed measured from your footage, so each step covers the right distance.</p></div>
+  <div class="callout warn"><p><b>Mirroring caveat.</b> A walk-left clip made by flipping walk-right also flips asymmetric markings, such as a patch over one eye. Mirrored clips are labelled, and you can film both directions to keep markings exact.</p></div>
+</section>
+
+<!-- 06 -->
+<section class="sec" id="s6">
+  <h2><span class="num">06</span>Database and storage</h2>
+  <p>SQLite holds structured data. Large media lives in folders, referenced by relative path and SHA-256. The database is backed up before every migration, and migrations run inside a transaction.</p>
+  <pre class="code"><span class="c">-- Phase 1 schema (abridged). PRAGMA user_version tracks the schema version.</span>
+<span class="k">pets</span>                 id (uuid, also the folder name), name, species, breed?, sex?, birthday?, age_note?,
+                     personality, activity_level 1–5, favorite_activities json, sleep_schedule json,
+                     visual_style ('photo' default), profile_media_id, created_at, updated_at
+<span class="k">source_media</span>         id, pet_id → pets (ON DELETE RESTRICT), kind photo|video, rel_path, sha256, mime,
+                     width, height, duration_ms?, view_tag (front/side/back/sitting/…), is_main_reference, crop json
+<span class="k">cutouts</span>              id, pet_id, media_id, frame_index?, rel_path, mask_rel_path, refine_ops_rel_path,
+                     model, pipeline_version, provenance original|manual|ai, status draft|ready
+<span class="k">animations</span>           id, pet_id, name, source_kind photo|video|import|ai, source_media_id?, trim_start_ms, trim_end_ms,
+                     fps, loop_mode loop|pingpong|once, frame_count, manifest_rel_path, travel_speed?,
+                     mirrored_from?, provenance, approval draft|approved
+<span class="k">behavior_assignments</span> pet_id, state (idle, walk_left, walk_right, sit, lie_down, sleep, wake_up, …), animation_id, weight
+<span class="k">pet_placement</span>        pet_id, is_active, display_key, x_norm, y_norm, scale, opacity, display_mode, facing
+<span class="k">pet_behavior</span>         pet_id, activity_frequency, walk_speed, sleep_minutes, interaction_frequency,
+                     preferred_area json, daily_schedule json, care_mode ('companion' default)
+<span class="k">processing_jobs</span>      id, pet_id, kind, status, progress, params json, result json, error, created_at, finished_at
+<span class="k">settings</span>             key, value json
+<span class="c">-- Added by later migrations: pet_stats (P2) · ai_providers, no secrets (P3/P5) · wallpaper_profiles (P4)
+-- reminders, todos, focus_sessions, conversations + messages (opt-in) (P5)</span></pre>
+  <p class="small muted">Positions are stored per display as normalised coordinates, together with that display's bounds. Windows display IDs can change after a reboot, so on startup the app re-matches displays and falls back to the primary display. Deleting a source photo or video is blocked at database level until you confirm it explicitly.</p>
+  <div class="grid2">
+    <pre class="code" style="margin:0"><span class="c">%LOCALAPPDATA%\FureverPet\  ← movable in Settings › Storage</span>
+userdata\
+  pets\
+    7f3c…\                    <span class="c">one folder per pet</span>
+      originals\photos\       <span class="c">never modified or auto-deleted</span>
+      originals\videos\
+      work\                   <span class="c">proxies, frames, masks (safe to clear)</span>
+      processed\cutouts\
+      processed\animations\
+        idle\  walk_right\  sit\  sleep\ …
+          atlas-0.webp  hitmask.bin  manifest.json
+      thumbnails\
+      profile.json            <span class="c">readable mirror of the DB row</span>
+  wallpapers\
+  backups\
+  database\furever.db
+  models\                     <span class="c">ONNX models + SHA-256 list</span>
+  logs\                       <span class="c">rotating, no media or chat content</span></pre>
+    <pre class="code" style="margin:0"><span class="c">// processed/animations/walk_right/manifest.json (example)</span>
+{
+  "format": "furever.animation/1",
+  "state": "walk_right",
+  "fps": 12,
+  "loop": "loop",
+  "frameSize": [512, 384],
+  "anchor": { "x": 0.5, "groundY": 0.94 },
+  "travelSpeed": { "pxPerSecAtScale1": 64 },
+  "atlases": ["atlas-0.webp"],
+  "frames": [
+    { "atlas": 0, "x": 0, "y": 0, "w": 512, "h": 384, "ms": 83 }
+  ],
+  "provenance": "video",
+  "source": { "media": "a91e…", "startMs": 3200, "endMs": 5800 }
+}</pre>
+  </div>
+  <p class="small muted">Why <code>%LOCALAPPDATA%</code>: large media should not roam between PCs with a Windows profile. Why WebP atlases instead of alpha video: Chromium on Windows only plays VP8/VP9 WebM with alpha, while atlases decode once to GPU textures and scrub frame-accurately. Imported transparent WebM is converted to atlases.</p>
+  <h3>Pet package format (.furpet, Phase 3)</h3>
+  <p>A zip file containing <code>package.json</code> (format, version, app version), <code>pet/profile.json</code>, <code>pet/behavior.json</code>, <code>animations/*/manifest.json</code> with atlases, and <code>checksums.sha256</code>. Original photos and videos are included only if you tick the box. On import the app rejects absolute or <code>..</code> paths, drive letters, links, file types not on the allowlist, oversized or over-compressed entries (zip bombs), and images that don't decode. Files are extracted to a temporary folder and moved into place only after every check passes.</p>
+</section>
+
+<!-- 07 -->
+<section class="sec" id="s7">
+  <h2><span class="num">07</span>Project folder structure</h2>
+  <p>This follows your suggested layout. One change: the four processing areas are sub-packages of a single Python project, so they freeze into one executable instead of four separate runtimes.</p>
+  <pre class="code">desktop-pet/
+├─ apps/desktop/
+│  ├─ src/main/            <span class="c">lifecycle, windows, tray, ipc/, jobs/, protocol/</span>
+│  ├─ src/preload/         <span class="c">app.ts · pet.ts</span>
+│  ├─ src/renderer/app/    <span class="c">React UI: pages/, wizard/, studio/</span>
+│  ├─ src/renderer/pet/    <span class="c">overlay entry (PixiJS)</span>
+│  ├─ electron-builder.yml
+│  └─ electron.vite.config.ts
+├─ packages/
+│  ├─ shared-types/  animation-engine/  behavior-engine/  pet-manager/
+│  ├─ desktop-overlay/  database/  ai-providers/  ui-components/
+├─ services/pet-processing/        <span class="c">Python ≥3.12, pyproject.toml</span>
+│  ├─ pet_processing/
+│  │  ├─ background_removal/  video_processing/  image_processing/  animation_processing/
+│  │  ├─ detection/  models.py  rpc.py  __main__.py
+│  ├─ tests/  fixtures/            <span class="c">licensed or synthetic test media only</span>
+│  └─ pet-processor.spec           <span class="c">PyInstaller</span>
+├─ native/windows-integration/     <span class="c">Phase 2+ (FFI), Phase 4 wallpaper host</span>
+├─ assets/  builtin-pets/  wallpapers/  icons/  fonts/
+├─ tests/   e2e/ (Playwright)  windows-manual/ (checklists)
+├─ docs/    README.md ARCHITECTURE.md DEVELOPMENT_ROADMAP.md PROJECT_STATUS.md INSTALLATION_GUIDE.md
+│           USER_GUIDE.md SECURITY.md TESTING.md ASSET_LICENSES.md CHANGELOG.md  phase-0/
+├─ scripts/ fetch-ffmpeg, fetch-models (checksummed), build-worker, dev
+├─ installer/ nsis/ (keep-or-remove data page), icons
+└─ .github/workflows/  ci.yml (lint + tests) · windows-build.yml</pre>
+  <p class="small muted">The repository is an npm-workspaces monorepo. I'm not using pnpm because its symlinked layout needs workarounds with electron-builder.</p>
+</section>
+
+<!-- 08 -->
+<section class="sec" id="s8">
+  <h2><span class="num">08</span>Mockup: main application</h2>
+  <div class="mock-head">
+    <p class="small muted" style="margin:0">These follow your direction: warm cream, soft beige, muted brown, rounded cards, Poppins. Switch the mockups between the app's light and dark themes:</p>
+    <div class="seg-page" role="group" aria-label="Mockup theme">
+      <button type="button" id="mt-light" aria-pressed="true">Light app</button>
+      <button type="button" id="mt-dark" aria-pressed="false">Dark app</button>
+    </div>
+  </div>
+  <div class="legend"><span><span class="ph" style="background:var(--accent-soft);color:var(--accent)">P2</span> = shown disabled until that phase ships</span><span>Dashed buttons = your pet has no clip for that action yet</span><span>The cat is a placeholder; the real app shows your pet's cut-out</span></div>
+  <div class="frame">
+    <div class="app win" role="img" aria-label="Mockup of the Home page">
+      <div class="win-bar"><span>Furever Pet</span><div class="win-ctl"><span>—</span><span>☐</span><span>✕</span></div></div>
+      <div class="win-body">
+        <aside class="side">
+          <div class="brand"><div class="logo"><svg class="ic" style="width:20px;height:20px"><use href="#i-paw"/></svg></div><div><b>Furever Pet</b><small>Desktop Companion</small></div></div>
+          <div class="nav">
+            <div class="on"><svg class="ic"><use href="#i-home"/></svg>Home</div>
+            <div><svg class="ic"><use href="#i-paw"/></svg>My Pets</div>
+            <div><svg class="ic"><use href="#i-plus"/></svg>Create a Pet</div>
+            <div class="later"><svg class="ic"><use href="#i-heart"/></svg>Adopt a Pet<span class="ph">P2</span></div>
+            <div><svg class="ic"><use href="#i-film"/></svg>Animation Studio</div>
+            <div class="later"><svg class="ic"><use href="#i-image"/></svg>Wallpapers<span class="ph">P4</span></div>
+            <div class="later"><svg class="ic"><use href="#i-timer"/></svg>Activities<span class="ph">P5</span></div>
+            <div class="later"><svg class="ic"><use href="#i-chat"/></svg>AI Companion<span class="ph">P5</span></div>
+            <div><svg class="ic"><use href="#i-gear"/></svg>Settings</div>
+            <div><svg class="ic"><use href="#i-help"/></svg>Help</div>
+          </div>
+          <div class="side-foot"><div class="av"><svg width="30" height="34"><use href="#cat-sit"/></svg></div><div><b>Mochi is on your desktop</b><small>Stored on this PC · offline</small></div></div>
+        </aside>
+        <main class="a-main">
+          <div class="a-h"><div><h5>Good afternoon</h5><p>Mochi is napping on the taskbar.</p></div><span class="a-btn"><svg class="ic"><use href="#i-plus"/></svg>Create another pet</span></div>
+          <div class="home-grid">
+            <div class="a-card">
+              <div class="hero-pet">
+                <div class="stage"><svg width="190" height="213" class="breathe" aria-hidden="true"><use href="#cat-sit"/></svg>
+                  <span class="a-chip ok" style="position:absolute;left:12px;top:12px"><span class="dot"></span>Live preview</span></div>
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <div><h6 style="font-size:17px;margin:0">Mochi</h6><div style="color:var(--a-muted);font-size:12px">Orange tabby · 4 years · Curious</div></div>
+                  <div class="kv"><div><span>Now</span><b>Sleeping</b></div><div><span>Since</span><b>2:58 PM</b></div><div><span>Display</span><b>Interactive</b></div><div><span>Made from</span><b>5 photos · 3 videos</b></div></div>
+                  <div class="a-seg" style="margin-top:auto"><span class="on">Shown</span><span>Hidden</span></div>
+                </div>
+              </div>
+              <h6 style="margin-top:14px">Quick actions</h6>
+              <div class="qa">
+                <span class="a-btn pri">Pet Mochi</span><span class="a-btn">Wake up</span><span class="a-btn">Walk around</span>
+                <span class="a-btn">Sit here</span><span class="a-btn dis" title="Needs a play clip">Play · no clip</span><span class="a-btn dis">Feed <span class="ph">P2</span></span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:16px">
+              <div class="a-card">
+                <h6>On your desktop</h6>
+                <div class="a-seg"><span class="on">Interactive</span><span>Click-through</span><span>On top</span><span class="off">Desktop only · P4</span></div>
+                <div class="a-row" style="margin-top:6px"><label>Size</label><div class="sld" style="--v:45%"><i></i><b>100%</b></div></div>
+                <div class="a-row"><label>Opacity</label><div class="sld" style="--v:100%"><i></i><b>100%</b></div></div>
+                <div class="a-row"><label>Wander around<small>Uses Mochi's walk clip</small></label><span class="tog on"></span></div>
+              </div>
+              <div class="a-card">
+                <h6>Mochi's animations</h6>
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  <span class="a-chip ok">Idle</span><span class="a-chip ok">Walk →</span><span class="a-chip warn">Walk ← mirrored</span><span class="a-chip ok">Sit</span><span class="a-chip ok">Lie down</span><span class="a-chip ok">Sleep</span>
+                  <span class="a-chip miss">Stretch</span><span class="a-chip miss">Play</span><span class="a-chip miss">Groom</span>
+                </div>
+                <div style="margin-top:10px"><span class="a-btn"><svg class="ic"><use href="#i-film"/></svg>Open Animation Studio</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="add-card"><div class="plus"><svg class="ic" style="width:22px;height:22px"><use href="#i-plus"/></svg></div><div><b style="font-weight:600">Bring another pet</b><div style="color:var(--a-muted);font-size:12px">Use photos, short videos or animations you already have. Everything is processed on this PC.</div></div><span class="a-btn pri" style="margin-left:auto">Start</span></div>
+        </main>
+      </div>
+    </div>
+  </div>
+  <p class="cap">Home: active pet with a live preview (same engine as the desktop), current activity, quick actions limited to clips Mochi actually has, show/hide, display mode, size and opacity, and how complete the animation set is.</p>
+</section>
+
+<!-- 09 -->
+<section class="sec" id="s9">
+  <h2><span class="num">09</span>Mockup: Bring Your Own Pet</h2>
+  <p>An eight-step wizard. You can leave at any step and resume later; drafts are saved.</p>
+  <div class="frame">
+    <div class="app win" role="img" aria-label="Mockup of the Create a Pet wizard, photo step">
+      <div class="win-bar"><span>Furever Pet — Create a Pet</span><div class="win-ctl"><span>—</span><span>☐</span><span>✕</span></div></div>
+      <div class="a-main" style="padding:20px 26px">
+        <div class="stepper">
+          <div class="done"><i></i>1 · About your pet</div><div class="cur"><i></i>2 · Photos</div><div><i></i>3 · Videos</div><div><i></i>4 · Backgrounds</div><div><i></i>5 · Review</div><div><i></i>6 · Animations</div><div><i></i>7 · Preview</div><div><i></i>8 · Save</div>
+        </div>
+        <div class="a-h"><div><h5>Photos of Mochi</h5><p>Add 1–10 photos. A mix of angles and poses gives the best result.</p></div><span class="a-chip">5 of 10</span></div>
+        <div class="wz">
+          <div class="photos">
+            <div class="ph-card main"><div class="img rm1"><svg width="110" height="123"><use href="#cat-sit"/></svg></div><span class="star">★ Main reference</span><div class="tools"><span>Crop</span><span>Replace</span><span>Remove</span></div><div class="meta"><span>IMG_2041.jpg</span><span class="a-chip">Front · Sitting</span></div></div>
+            <div class="ph-card"><div class="img rm2"><svg width="150" height="78" style="margin-bottom:14px"><use href="#cat-sleep"/></svg></div><div class="meta"><span>IMG_2187.jpg</span><span class="a-chip">Sleeping</span></div></div>
+            <div class="ph-card"><div class="img rm3"><svg width="96" height="108" style="transform:scaleX(-1)"><use href="#cat-sit"/></svg></div><div class="meta"><span>IMG_2203.png</span><span class="a-chip">Side</span></div></div>
+            <div class="ph-card"><div class="img rm4"><svg width="140" height="73" style="margin-bottom:18px"><use href="#cat-sleep"/></svg></div><div class="meta"><span>couch.webp</span><span class="a-chip">Lying down</span></div></div>
+            <div class="ph-card"><div class="img rm5"><svg width="100" height="112"><use href="#cat-sit"/></svg></div><div class="meta"><span>IMG_2290.jpg</span><span class="a-chip">Full body</span></div></div>
+            <div class="drop"><b>Drop photos here</b><span>or click to browse</span><span>JPG · JPEG · PNG · WebP</span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div class="a-card"><h6>Recommended shots</h6>
+              <div class="chk">
+                <div><span class="y">✓</span>Front view</div><div><span class="y">✓</span>Side view</div><div><span class="n"></span>Back view</div><div><span class="y">✓</span>Full body</div>
+                <div><span class="y">✓</span>Sitting</div><div><span class="n"></span>Standing</div><div><span class="y">✓</span>Lying down</div><div><span class="y">✓</span>Sleeping</div>
+              </div>
+            </div>
+            <div class="a-card" style="font-size:11.5px;color:var(--a-muted)"><h6 style="color:var(--a-ink)">Tips</h6>Use good light, keep the whole body in frame and avoid other pets in the shot. A plain background helps but isn't required.</div>
+            <div class="a-card" style="font-size:11.5px;color:var(--a-muted);background:var(--a-soft);border-color:transparent">Your photos stay on this PC. Originals are never edited or deleted without asking you.</div>
+          </div>
+        </div>
+        <div class="wz-foot"><span>Step 2 of 8 · draft saved</span><div style="display:flex;gap:8px"><span class="a-btn">Back</span><span class="a-btn pri">Continue to videos</span></div></div>
+      </div>
+    </div>
+  </div>
+  <p class="cap">Step 2, Photos: drag and drop, preview, crop, replace, remove, mark the main reference and tag the view. The checklist fills in from your tags.</p>
+
+  <div class="frame">
+    <div class="app win" role="img" aria-label="Mockup of the background refinement step">
+      <div class="win-bar"><span>Furever Pet — Create a Pet</span><div class="win-ctl"><span>—</span><span>☐</span><span>✕</span></div></div>
+      <div class="a-main" style="padding:20px 26px">
+        <div class="stepper">
+          <div class="done"><i></i>1 · About your pet</div><div class="done"><i></i>2 · Photos</div><div class="done"><i></i>3 · Videos</div><div class="cur"><i></i>4 · Backgrounds</div><div><i></i>5 · Review</div><div><i></i>6 · Animations</div><div><i></i>7 · Preview</div><div><i></i>8 · Save</div>
+        </div>
+        <div class="a-h"><div><h5>Check the cut-out</h5><p>2 animals were found in this photo. Mochi is selected. Paint over any spots that need fixing.</p></div><div style="display:flex;gap:6px"><span class="a-chip ok">4 ready</span><span class="a-chip warn">1 to review</span></div></div>
+        <div class="refine">
+          <div style="display:grid;gap:10px">
+            <div class="canvas">
+              <div class="half rm1"><span class="lbl" style="left:10px">Original</span>
+                <div class="bbox" style="left:110px;bottom:4px;width:150px;height:178px"><span>Mochi · cat 0.97</span></div>
+                <div class="bbox alt" style="left:20px;bottom:30px;width:70px;height:70px"><span>cat · not selected</span></div>
+                <svg width="140" height="157" style="position:absolute;left:115px;bottom:8px"><use href="#cat-sit"/></svg>
+                <svg width="56" height="63" style="position:absolute;left:28px;bottom:34px;filter:grayscale(.8) brightness(.55)"><use href="#cat-sit"/></svg>
+              </div>
+              <div class="half checker"><span class="lbl" style="right:10px">Cut-out</span>
+                <svg width="140" height="157" style="position:absolute;left:30%;bottom:8px"><use href="#cat-sit"/></svg>
+                <div class="brush" style="left:62%;top:46%"></div>
+              </div>
+              <div class="split"></div>
+            </div>
+            <div class="strip">
+              <div class="rm1 cur"><svg width="40" height="45"><use href="#cat-sit"/></svg><em>✓</em></div>
+              <div class="rm2"><svg width="60" height="31" style="margin-bottom:6px"><use href="#cat-sleep"/></svg><em>✓</em></div>
+              <div class="rm3"><svg width="38" height="43" style="transform:scaleX(-1)"><use href="#cat-sit"/></svg><em class="r">!</em></div>
+              <div class="rm4"><svg width="56" height="29" style="margin-bottom:8px"><use href="#cat-sleep"/></svg><em>✓</em></div>
+              <div class="rm5"><svg width="40" height="45"><use href="#cat-sit"/></svg><em>✓</em></div>
+            </div>
+          </div>
+          <div class="tools-col">
+            <div class="a-card"><h6>Tools</h6><div class="toolbtns"><span class="on">Erase</span><span>Restore</span><span>Crop</span><span>Select pet</span></div>
+              <div class="a-row" style="margin-top:6px"><label>Brush size</label><div class="sld" style="--v:35%;min-width:110px"><i></i><b>24 px</b></div></div>
+              <div class="a-row"><label>Edge softness</label><div class="sld" style="--v:30%;min-width:110px"><i></i><b>2 px</b></div></div>
+              <div class="a-row"><label>Show outline</label><span class="tog on"></span></div>
+            </div>
+            <div class="a-card"><h6>Quality</h6><div class="a-seg"><span class="on">Balanced</span><span>High detail</span></div><div style="font-size:11px;color:var(--a-muted);margin-top:6px">High detail keeps more fur and whiskers. It's slower and downloaded once if you choose it.</div></div>
+            <div style="display:flex;gap:6px"><span class="a-btn">Undo</span><span class="a-btn">Reset photo</span></div>
+          </div>
+        </div>
+        <div class="wz-foot"><span>Step 4 of 8 · edits are non-destructive</span><div style="display:flex;gap:8px"><span class="a-btn">Back</span><span class="a-btn pri">Continue to review</span></div></div>
+      </div>
+    </div>
+  </div>
+  <p class="cap">Step 4, Backgrounds: choose which animal to keep, compare with the before/after slider, Erase and Restore brushes, edge softness, outline view, model quality, and a per-photo status strip. The video step (3) uses the trim and assign controls shown in the Animation Studio below.</p>
+</section>
+
+<!-- 10 -->
+<section class="sec" id="s10">
+  <h2><span class="num">10</span>Mockup: Animation Studio</h2>
+  <div class="frame">
+    <div class="app win" role="img" aria-label="Mockup of the Animation Studio">
+      <div class="win-bar"><span>Furever Pet — Animation Studio · Mochi</span><div class="win-ctl"><span>—</span><span>☐</span><span>✕</span></div></div>
+      <div class="a-main" style="padding:18px 20px">
+        <div class="studio">
+          <div class="alist">
+            <h6>Ready</h6>
+            <div><span class="st ok"></span><div>Idle<small>Photo · breathing</small></div></div>
+            <div class="on"><span class="st ok"></span><div>Walk → right<small>Video · 12 frames</small></div></div>
+            <div><span class="st warn"></span><div>Walk ← left<small>Mirrored · check markings</small></div></div>
+            <div><span class="st ok"></span><div>Sit<small>Photo pose</small></div></div>
+            <div><span class="st ok"></span><div>Lie down<small>Photo pose</small></div></div>
+            <div><span class="st ok"></span><div>Sleep<small>Video · 36 frames</small></div></div>
+            <h6>Missing</h6>
+            <div><span class="st miss"></span><div>Stretch<small>Uses Sit instead</small></div></div>
+            <div><span class="st miss"></span><div>Play<small>Action hidden</small></div></div>
+            <div><span class="st miss"></span><div>Groom<small>Uses Idle instead</small></div></div>
+            <div><span class="st miss"></span><div>Wake up<small>Short fade instead</small></div></div>
+            <span class="a-btn" style="margin-top:6px;justify-content:center">+ Import animation</span>
+          </div>
+          <div style="min-width:0">
+            <div class="pstage checker">
+              <div class="hud"><span class="a-chip">Onion skin</span><span class="a-chip ok">Loop seam: smooth</span></div>
+              <div class="ground"><span>Ground line</span></div>
+              <div class="petbox" id="studio-pet" aria-hidden="true"></div>
+              <div class="anchor"></div>
+            </div>
+            <div class="transport"><span class="tbtn">⏮</span><span class="play">❚❚</span><span class="tbtn">⏭</span><span class="tbtn">↻</span><span class="a-chip">Frame <b id="frame-no" style="font-variant-numeric:tabular-nums">1</b>/12</span><span class="tc">12 fps · 1.0×</span></div>
+            <div class="src">
+              <div style="font-size:11px;color:var(--a-muted);margin-bottom:4px">Source clip · walking-hallway.mp4 · 00:14</div>
+              <div class="film"><span style="background:#C9B49B"></span><span style="background:#C4AE94"></span><span style="background:#BFA88E"></span><span style="background:#C6B096"></span><span style="background:#CDB89F"></span><span style="background:#C8B399"></span><span style="background:#C1AB91"></span><span style="background:#BCA58A"></span><span style="background:#C5AF95"></span><span style="background:#CAB59C"></span><span style="background:#C3AD93"></span><span style="background:#BEA78C"></span><span style="background:#C7B297"></span><span style="background:#CCB79E"></span>
+                <div class="trim"></div></div>
+              <div class="lab"><span>00:00</span><span>In 00:03.20 · Out 00:05.80</span><span>00:14</span></div>
+            </div>
+            <div class="frames" id="timeline"></div>
+            <div class="loopmk"><span>▲ loop in</span><span>loop out ▲</span></div>
+          </div>
+          <div class="insp">
+            <div class="field"><label>Used for</label><div class="sel"><span>Walking right</span><span>▾</span></div></div>
+            <div class="field"><label>Loop</label><div class="a-seg"><span class="on">Loop</span><span>Ping-pong</span><span>Once</span></div></div>
+            <div class="a-card" style="padding:10px 12px">
+              <div class="a-row"><label>Playback speed</label><div class="sld" style="--v:50%;min-width:100px"><i></i><b>1.0×</b></div></div>
+              <div class="a-row"><label>Travel speed<small>Measured from video</small></label><b style="font-size:12px">auto</b></div>
+              <div class="a-row"><label>Stabilise position</label><span class="tog on"></span></div>
+              <div class="a-row"><label>Ground alignment<small>Feet on the line</small></label><b style="font-size:12px">auto</b></div>
+              <div class="a-row"><label>Edge softness</label><div class="sld" style="--v:25%;min-width:100px"><i></i><b>2 px</b></div></div>
+            </div>
+            <span class="a-btn" style="justify-content:center">Refine frames…</span>
+            <span class="a-btn" style="justify-content:center">Re-run background removal</span>
+            <span class="a-btn pri" style="justify-content:center">Save animation</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="cap">Animation Studio: complete and missing clips with the fallback each one uses, a preview with ground line and anchor, playback controls, source trim, frame timeline with loop markers, behaviour assignment, loop mode, speed, stabilisation and manual import (PNG, PNG sequence, sprite sheet, animated WebP, transparent WebM). The walking preview here is a placeholder animation.</p>
+</section>
+
+<!-- 11 -->
+<section class="sec" id="s11">
+  <h2><span class="num">11</span>Mockup: your pet on the Windows desktop</h2>
+  <div class="frame">
+    <div class="desk" role="img" aria-label="Mockup of a Windows 11 desktop with the pet sitting on the taskbar, a speech bubble and its right-click menu">
+      <div class="dicons">
+        <div class="dicon"><i style="background:linear-gradient(135deg,#5AA7E6,#2F6DB5)"></i>This PC</div>
+        <div class="dicon"><i style="background:linear-gradient(135deg,#E8EEF6,#B7C3D3)"></i>Recycle Bin</div>
+        <div class="dicon"><i style="background:linear-gradient(135deg,#F7D774,#E3A93B)"></i>Projects</div>
+      </div>
+      <div class="appwin">
+        <div class="bar">Weekly plan — Notes<span><b>—</b><b>☐</b><b>✕</b></span></div>
+        <div class="lines"><i style="width:60%;height:14px;background:#D5D7E0"></i><i style="width:92%"></i><i style="width:85%"></i><i style="width:88%"></i><i style="width:40%"></i><i style="width:90%;margin-top:10px"></i><i style="width:76%"></i><i style="width:83%"></i><i style="width:55%"></i></div>
+      </div>
+      <!-- pet + its window bounds -->
+      <div class="pet-bounds" style="right:220px;bottom:48px;width:150px;height:150px"><span>Pet window: transparent. Clicks outside Mochi reach the desktop and windows below.</span></div>
+      <svg class="pet breathe" style="right:242px;bottom:48px" width="106" height="119" aria-hidden="true"><use href="#cat-sit"/></svg>
+      <div class="bubble" style="right:236px;bottom:208px">Time for a little break!</div>
+      <!-- context menu -->
+      <div class="cmenu" style="right:390px;bottom:58px">
+        <div class="hd"><svg width="26" height="29"><use href="#cat-sit"/></svg><div><b>Mochi</b><small>Sitting · Interactive</small></div></div>
+        <div class="it hl">Pet</div>
+        <div class="it off">Feed<em>P2</em></div>
+        <div class="it off">Give water<em>P2</em></div>
+        <div class="it off">Play<em>no clip</em></div>
+        <div class="it off">Perform a trick<em>no clip</em></div>
+        <div class="it off">Talk to Mochi<em>P5</em></div>
+        <hr>
+        <div class="it off">Follow mouse<em>P2</em></div>
+        <div class="it">Stay here<em>✓</em></div>
+        <div class="it">Walk around</div>
+        <div class="it">Go to sleep</div>
+        <hr>
+        <div class="it">Resize<em>▸</em></div>
+        <div class="it">Change pet<em>▸</em></div>
+        <div class="it">Edit pet…</div>
+        <div class="it">Open settings</div>
+        <div class="it">Hide pet</div>
+        <div class="it">Exit Furever Pet</div>
+      </div>
+      <!-- second pet hint: sleeping by the app window, P2 -->
+      <svg class="pet" style="left:200px;bottom:48px;opacity:.6" width="120" height="62" aria-hidden="true"><use href="#cat-sleep"/></svg>
+      <span class="zzz" style="left:322px;bottom:96px;font-size:15px;opacity:.8">z z</span>
+      <span class="callout-tag" style="left:200px;bottom:120px">Second pet · Phase 2</span>
+      <div class="taskbar">
+        <div class="tb"><i style="background:conic-gradient(#3B82F6 0 25%,#60A5FA 0 50%,#2563EB 0 75%,#93C5FD 0)"></i></div>
+        <div class="search">Search</div>
+        <div class="tb"><i style="background:#F2C14E"></i></div><div class="tb"><i style="background:#3BA0E6"></i></div><div class="tb"><i style="background:#6C63D9"></i></div><div class="tb"><i style="background:#30A46C"></i></div>
+        <div class="tray"><span>⌃</span><span class="paw"><svg class="ic" style="width:15px;height:15px"><use href="#i-paw"/></svg></span><span>📶</span><span>🔊</span><div class="clock">3:42 PM<br>12/3/2026</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="cap">Mochi sits on the top edge of the taskbar (the app reads the work area, so it never sinks behind it). The dashed box is the pet's own transparent window: clicking anywhere in it except on Mochi goes to whatever is underneath. In Phase 1 the right-click menu is a native Windows menu with these same items, which gives reliable keyboard, focus and DPI behaviour. The styled menu shown here arrives with the advanced menu in Phase 2.</p>
+
+  <div class="tray-grid">
+    <div>
+      <div class="traymenu" role="img" aria-label="Mockup of the system tray menu">
+        <div class="it hl">Open Furever Pet</div>
+        <hr>
+        <div class="it">Show pet<span>✓</span></div>
+        <div class="it">Hide pet</div>
+        <div class="it">Pause animations</div>
+        <div class="it">Change active pet<span>▸</span></div>
+        <hr>
+        <div class="it">Always on top<span>☐</span></div>
+        <div class="it">Click-through<span>☐</span></div>
+        <hr>
+        <div class="it">Settings</div>
+        <div class="it">Exit</div>
+        <div class="ft">Recovery shortcut: Ctrl + Alt + Shift + P</div>
+      </div>
+      <p class="cap">Tray menu. Closing the main window keeps pets running. Exit ends every process, including the worker.</p>
+    </div>
+    <div class="modes">
+      <div class="card"><h4>Interactive <span class="pill ok">P1</span></h4><p class="small">Click, double-click, drag and right-click your pet. Clicks on transparent areas pass through.</p></div>
+      <div class="card"><h4>Click-through <span class="pill ok">P1</span></h4><p class="small">Your pet ignores the mouse entirely. Get control back from the tray or with the recovery shortcut.</p></div>
+      <div class="card"><h4>Always on top <span class="pill ok">P1</span></h4><p class="small">Stays above other windows. It can combine with click-through so it never gets in the way.</p></div>
+      <div class="card"><h4>Desktop only <span class="pill warn">P4</span></h4><p class="small">Visible only on the desktop, behind every window. This needs native Windows integration (see limitations), so it ships with the wallpaper work.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="sec" id="s12">
+  <h2><span class="num">12</span>Mockup: live wallpaper (optional, Phase 4)</h2>
+  <div class="frame">
+    <div class="wp-grid">
+      <div class="wp-desk" role="img" aria-label="Mockup of a cozy bedroom live wallpaper with the pet sleeping on the rug, desktop icons in front">
+        <svg class="scene" viewBox="0 0 760 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26355A"/><stop offset="1" stop-color="#4E5F8C"/></linearGradient>
+            <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE3A8" stop-opacity=".75"/><stop offset="1" stop-color="#FFE3A8" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="760" height="370" fill="#E6D4BF"/>
+          <rect y="370" width="760" height="190" fill="#C49B73"/>
+          <path d="M0 410h760M0 455h760M0 505h760" stroke="#B28963" stroke-width="2"/>
+          <rect x="455" y="60" width="210" height="180" rx="6" fill="url(#sky)"/>
+          <circle cx="615" cy="100" r="16" fill="#F6F0D8"/>
+          <circle cx="510" cy="95" r="1.8" fill="#fff"/><circle cx="545" cy="140" r="1.4" fill="#fff"/><circle cx="590" cy="175" r="1.6" fill="#fff"/><circle cx="640" cy="160" r="1.2" fill="#fff"/>
+          <path d="M560 60v180M455 150h210" stroke="#FFF7EC" stroke-width="7"/>
+          <rect x="455" y="60" width="210" height="180" rx="6" fill="none" stroke="#FFF7EC" stroke-width="9"/>
+          <path d="M440 48c10 70 4 150-10 210h34c6-60 6-140 0-210z" fill="#B76A4E"/>
+          <path d="M680 48c-10 70-4 150 10 210h-34c-6-60-6-140 0-210z" fill="#B76A4E"/>
+          <rect x="430" y="40" width="270" height="10" rx="5" fill="#8A5A3C"/>
+          <rect x="40" y="210" width="300" height="70" rx="12" fill="#8A5A3C"/>
+          <rect x="40" y="265" width="320" height="95" rx="16" fill="#F6EFE6"/>
+          <path d="M120 270h240v90H120z" fill="#8FA6C9"/>
+          <path d="M120 290h240" stroke="#7D94B8" stroke-width="4"/>
+          <rect x="58" y="248" width="70" height="34" rx="14" fill="#FFFDF8"/>
+          <rect x="360" y="280" width="62" height="80" rx="6" fill="#9C6B48"/>
+          <circle cx="391" cy="230" r="80" fill="url(#glow)"/>
+          <path d="M370 250h42l-8-34h-26z" fill="#F3D9A4"/>
+          <rect x="388" y="250" width="6" height="30" fill="#6B4A33"/>
+          <ellipse cx="470" cy="455" rx="190" ry="44" fill="#D9A56F"/>
+          <ellipse cx="470" cy="455" rx="150" ry="32" fill="none" stroke="#E9C08F" stroke-width="5"/>
+          <rect x="690" y="300" width="44" height="60" rx="6" fill="#C98A5E"/>
+          <ellipse cx="700" cy="285" rx="14" ry="34" fill="#6F9A6A" transform="rotate(-20 700 285)"/>
+          <ellipse cx="724" cy="280" rx="14" ry="38" fill="#7FAA77" transform="rotate(18 724 280)"/>
+          <ellipse cx="712" cy="270" rx="12" ry="40" fill="#5E8C5C"/>
+          <use href="#cat-sleep" x="395" y="398" width="150" height="78"/>
+        </svg>
+        <span class="zzz" style="left:57%;top:63%;font-size:16px">z z z</span>
+        <div class="dicons">
+          <div class="dicon"><i style="background:linear-gradient(135deg,#5AA7E6,#2F6DB5)"></i>This PC</div>
+          <div class="dicon"><i style="background:linear-gradient(135deg,#E8EEF6,#B7C3D3)"></i>Recycle Bin</div>
+          <div class="dicon"><i style="background:linear-gradient(135deg,#F7D774,#E3A93B)"></i>Projects</div>
+        </div>
+        <span class="callout-tag" style="left:110px;top:26px">Icons stay in front of the wallpaper</span>
+        <div class="taskbar">
+          <div class="tb"><i style="background:conic-gradient(#3B82F6 0 25%,#60A5FA 0 50%,#2563EB 0 75%,#93C5FD 0)"></i></div>
+          <div class="search">Search</div>
+          <div class="tb"><i style="background:#F2C14E"></i></div><div class="tb"><i style="background:#3BA0E6"></i></div><div class="tb"><i style="background:#6C63D9"></i></div>
+          <div class="tray"><span class="paw"><svg class="ic" style="width:15px;height:15px"><use href="#i-paw"/></svg></span><div class="clock">10:18 PM<br>12/3/2026</div></div>
+        </div>
+      </div>
+      <div class="app win" style="min-width:0" role="img" aria-label="Mockup of the Wallpapers page controls">
+        <div class="win-bar"><span>Wallpapers</span><div class="win-ctl"><span>✕</span></div></div>
+        <div class="a-main" style="padding:16px;gap:12px">
+          <h6 style="font:600 13.5px Poppins,sans-serif;margin:0">Environment</h6>
+          <div class="envs">
+            <div class="env on" style="background:linear-gradient(#E9D9C6 60%,#C79F78 60%)"><span>Cozy bedroom</span></div>
+            <div class="env" style="background:linear-gradient(#DDE3E8 62%,#9AA5AE 62%)"><span>Modern office</span></div>
+            <div class="env" style="background:linear-gradient(#FBE7B5 60%,#D9B98B 60%)"><span>Sunny room</span></div>
+            <div class="env" style="background:linear-gradient(160deg,#5D6F8C,#2E3B55)"><span>Rainy window</span></div>
+            <div class="env" style="background:linear-gradient(#CFE6F2 50%,#8DBB7C 50%)"><span>Garden</span></div>
+            <div class="env" style="background:linear-gradient(#2A2E45 62%,#3B3550 62%)"><span>Night room</span></div>
+            <div class="env" style="background:#EFEAE4"><span style="color:#5a4a3c;text-shadow:none">Minimal</span></div>
+            <div class="env up" style="grid-column:span 2">+ Upload your own</div>
+          </div>
+          <h6 style="font:600 13.5px Poppins,sans-serif;margin:4px 0 0">Monitors</h6>
+          <div class="mon"><div class="on"><i></i>Display 1 · 2560×1440</div><div class="b"><i></i>Display 2 · 1920×1080</div></div>
+          <div class="a-card" style="padding:8px 12px">
+            <div class="a-row"><label>Mochi's spot</label><div class="sel" style="padding:3px 8px">On the rug ▾</div></div>
+            <div class="a-row"><label>Size in scene</label><div class="sld" style="--v:40%;min-width:110px"><i></i><b>80%</b></div></div>
+            <div class="a-row"><label>Move around the scene</label><span class="tog on"></span></div>
+          </div>
+          <div style="display:grid;gap:8px"><span class="a-btn pri" style="justify-content:center">Apply wallpaper</span><span class="a-btn" style="justify-content:center">Restore my previous wallpaper</span></div>
+          <div style="font-size:11px;color:var(--a-muted)">Your previous wallpaper is saved and restored on exit, on uninstall, or with one click.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="cap">Live wallpaper: a chosen or uploaded scene sits behind desktop icons and all windows, with your pet living in it. Each monitor gets its own settings, and the wallpaper can change without touching your pet. If a Windows build doesn't support this reliably, the app says so and the normal desktop pet keeps working.</p>
+</section>
+
+<!-- 13 -->
+<section class="sec" id="s13">
+  <h2><span class="num">13</span>Technical limitations</h2>
+  <div class="tscroll"><table class="t">
+    <thead><tr><th>Area</th><th>Limitation</th><th>What I'll do about it</th></tr></thead>
+    <tbody>
+      <tr><td><b>Photo-only pets</b></td><td>A photo holds no motion. No local technique turns one photo into realistic walking or running.</td><td>Breathing, pose switching, facing flip and small hops, all honestly labelled. Walking needs a video, an imported animation or optional AI generation.</td></tr>
+      <tr><td><b>Footage quality</b></td><td>Results depend on the clip: side-on, steady camera, whole pet in frame, good light, 3–10 seconds. Motion blur and occlusion damage edges.</td><td>An in-app filming guide, automatic warnings (blur, pet cut off by the frame edge), manual refinement.</td></tr>
+      <tr><td><b>Fur and whiskers</b></td><td>Segmentation models lose fine whiskers and wispy fur, and masks can flicker between frames.</td><td>A high-detail model option, temporal smoothing, edge softness, brush fixes that apply across a run of frames.</td></tr>
+      <tr><td><b>Transitions</b></td><td>Separately filmed clips (sit, then walk) don't join like real motion.</td><td>Short cross-fades and pose-matched cut points. Real transition clips if you film them.</td></tr>
+      <tr><td><b>Mirroring</b></td><td>Generating walk-left by flipping walk-right flips asymmetric markings.</td><td>Mirrored clips are labelled; upload both directions to keep markings exact.</td></tr>
+      <tr><td><b>Click-through</b></td><td>Electron can't natively pass clicks through transparent pixels. We switch mouse capture on and off by hit-testing your pet's alpha under the cursor. A very fast click right at the pet's edge can land on the wrong side.</td><td>A per-frame hit mask, a test on your PC, and the tray plus recovery shortcut always available.</td></tr>
+      <tr><td><b>Desktop Only and wallpaper</b></td><td>Placing a window behind desktop icons relies on an undocumented technique (the WorkerW layer). Windows 11 24H2 changed the desktop's window structure and broke several wallpaper apps. A future update could break it again.</td><td>An isolated native module in Phase 4, detection at startup, automatic fallback to normal pet mode, and wallpaper restore.</td></tr>
+      <tr><td><b>Mixed-DPI monitors</b></td><td>A window crossing between monitors with different scaling can jump in size for a frame.</td><td>In Phase 1 each pet stays on one chosen monitor. Walking between monitors comes with Phase 2 testing.</td></tr>
+      <tr><td><b>Full-screen detection</b></td><td>Electron can't tell when a full-screen game or video is running.</td><td>A Win32 call through FFI in Phase 2, to pause pets automatically.</td></tr>
+      <tr><td><b>iPhone media</b></td><td>HEVC <code>.mov</code> videos and HEIC photos don't decode in Chromium or Pillow by default.</td><td>FFmpeg transcodes videos for preview and processing. HEIC needs an optional decoder (decision 4).</td></tr>
+      <tr><td><b>Verification from here</b></td><td>I work in a Linux cloud container with no Windows desktop. I cannot see the transparent window, tray, DPI or click-through behaviour myself.</td><td>A Windows CI runner for builds and automated tests, plus a short manual checklist you run each milestone. PROJECT_STATUS.md marks anything only you can verify.</td></tr>
+      <tr><td><b>Installer size</b></td><td>The Python runtime, ONNX Runtime, OpenCV, FFmpeg and models make a large installer, likely hundreds of MB.</td><td>Measured in Phase 1. The high-detail model is downloaded on demand, with your consent.</td></tr>
+      <tr><td><b>Unsigned installer</b></td><td>Windows SmartScreen shows "Windows protected your PC" for unsigned apps until they build a reputation.</td><td>"More info → Run anyway" explained in the install guide. Signing options are in section 14.</td></tr>
+      <tr><td><b>Processing time</b></td><td>On CPU only, cutting out a few hundred video frames can take several minutes.</td><td>Progress, cancel and resume. Optional GPU acceleration is evaluated. Real timings are reported in Phase 1; none are promised here.</td></tr>
+      <tr><td><b>AI generation</b></td><td>Generated poses drift from your pet's identity. Quality varies by provider. It costs money or needs a strong GPU.</td><td>Optional, labelled, reviewed side by side, and used only after your approval.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 14 -->
+<section class="sec" id="s14">
+  <h2><span class="num">14</span>Free versus paid functionality</h2>
+  <div class="tscroll"><table class="t">
+    <thead><tr><th>Feature</th><th>Cost to you</th><th>Internet</th><th>What leaves your PC</th></tr></thead>
+    <tbody>
+      <tr><td>Pet creation from photos and videos, background removal, animations, desktop pet, tray, settings</td><td><span class="pill ok">Free</span></td><td>Not needed. At most a one-time model download if it isn't bundled.</td><td>Nothing</td></tr>
+      <tr><td>Built-in pets (P2), live wallpaper (P4), reminders, Pomodoro, to-dos (P5)</td><td><span class="pill ok">Free</span></td><td>Not needed</td><td>Nothing</td></tr>
+      <tr><td>AI chat through Ollama (local model)</td><td><span class="pill ok">Free</span></td><td>Only to download the model</td><td>Nothing</td></tr>
+      <tr><td>AI poses and clips through local ComfyUI</td><td><span class="pill ok">Free software</span> <span class="pill warn">strong GPU</span></td><td>Only to download models</td><td>Nothing</td></tr>
+      <tr><td>AI chat through Claude or OpenAI</td><td><span class="pill warn">Pay per use, your own API key</span></td><td>Required</td><td>Your chat messages and the pet's persona text</td></tr>
+      <tr><td>AI poses and clips through cloud image or video APIs</td><td><span class="pill warn">Paid credits per generation</span></td><td>Required</td><td>The reference photos you approve, per request</td></tr>
+      <tr><td>Code-signing certificate, to remove SmartScreen warnings for distribution</td><td><span class="pill">Developer cost, yearly or monthly</span></td><td>—</td><td>—</td></tr>
+      <tr><td>GitHub Actions Windows runners for builds</td><td><span class="pill">Free for public repos; private repos use your plan's minutes</span></td><td>—</td><td>Source code, already on GitHub</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">I haven't quoted prices for APIs or certificates because they change. Before you spend anything I'll check the current pricing with you.</p>
+</section>
+
+<!-- 15 -->
+<section class="sec" id="s15">
+  <h2><span class="num">15</span>Hardware requirements</h2>
+  <p>These are planning estimates. Phase 1 replaces them with figures measured on CI and on your PC.</p>
+  <div class="tscroll"><table class="t">
+    <thead><tr><th>Use</th><th>Minimum</th><th>Recommended</th></tr></thead>
+    <tbody>
+      <tr><td>Running the desktop pet</td><td>Windows 10 22H2 or Windows 11, x64; 4 GB RAM; GPU with WebGL2 (DirectX 11 class); 2 GB free disk</td><td>Windows 11; 8 GB RAM; any recent integrated GPU</td></tr>
+      <tr><td>Processing photos</td><td>8 GB RAM; 4-core CPU</td><td>16 GB RAM</td></tr>
+      <tr><td>Processing videos</td><td>8 GB RAM; 4-core CPU (slower, but works)</td><td>16 GB RAM; DirectX 12 GPU for optional acceleration</td></tr>
+      <tr><td>Disk per pet</td><td>Your originals as uploaded, plus processed assets</td><td>Room for several short clips. Work files can be cleared at any time.</td></tr>
+      <tr><td>Local AI chat (Ollama, Phase 5)</td><td>8 GB RAM for small models</td><td>16 GB+ RAM; GPU with 8 GB+ VRAM</td></tr>
+      <tr><td>Local image or video generation (Phase 3)</td><td>NVIDIA GPU with 8 GB+ VRAM for image models</td><td>12–24 GB VRAM; video models need more</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Windows 10 reached end of support in October 2025. The app will still target it where Electron does, but Windows 11 is the primary test platform.</p>
+</section>
+
+<!-- 16 -->
+<section class="sec" id="s16">
+  <h2><span class="num">16</span>Phase 1 implementation plan</h2>
+  <p>Six milestones, in order. Each ends with a short demo and a status update, and anything that needs your Windows PC is listed for you to check.</p>
+  <ol class="steps">
+    <li><h4>Foundation</h4><p>Monorepo, Electron app shell with the security baseline, typed IPC, SQLite with migrations and pre-migration backup, path-guarded storage, logging, tray, single instance, recovery shortcut, CI (lint, Vitest, pytest, Windows build).</p><p class="small muted">Done when: the app opens on Windows, closing the window leaves it in the tray, and Exit ends every process.</p></li>
+    <li><h4>Desktop pet runtime</h4><p>Transparent pet window, PixiJS atlas player, state machine (idle, walk left/right, sit, lie down, sleep, wake up) with fallbacks, a simple wander loop, drag, resize, opacity, saved position, work-area and taskbar edges, alpha hit-testing, Interactive, Click-through and Always-on-top modes, native context menu, click reactions and a speech bubble. Includes the window-strategy spike.</p><p class="small muted">Done when: a test sprite walks, sits and sleeps on your desktop and clicks pass through around it.</p></li>
+    <li><h4>Processing worker</h4><p>Python package with JSON-RPC over stdio: probe and validate, FFmpeg proxy and frame extraction, detection with selection, segmentation with a checksummed model manager, refinement replay, normalisation and stabilisation, loop finder, atlas builder. pytest suite and a PyInstaller build on Windows CI.</p><p class="small muted">Done when: fixture photos and videos produce clean atlases offline, with tests passing.</p></li>
+    <li><h4>Create a Pet wizard</h4><p>All 8 steps as mocked: profile, photos (crop, main reference, view tags), videos (trim, speed, behaviour), background review with Erase and Restore brushes, review, animation assignment, preview on a sample desktop, save and activate. Drafts resume.</p><p class="small muted">Done when: your real pet goes from files to the desktop without touching code.</p></li>
+    <li><h4>My Pets, Studio, Home</h4><p>Pet list, edit, rename, duplicate, delete with confirmation. Animation Studio for completeness, re-trim, replace and loop settings, plus imports: PNG, PNG sequence, sprite sheet, animated WebP, transparent WebM. Home page as mocked.</p><p class="small muted">Done when: you can replace a clip and see it on the desktop straight away.</p></li>
+    <li><h4>Packaging, docs, demo</h4><p>Per-user NSIS installer, portable exe, an uninstaller that asks whether to keep your pet data, all ten docs, a test report with measured CPU, RAM and startup time, and a demo built from your pet's media.</p><p class="small muted">Done when: every item in section 17 passes or is honestly marked.</p></li>
+  </ol>
+  <div class="grid2">
+    <div class="card"><h4>Not in Phase 1 (shown disabled in the UI)</h4><ul class="clean small"><li>Several pets on screen at once, routines, personality, care stats, mouse following (P2)</li><li>Built-in pet library (P2, needs properly licensed real-animal footage)</li><li>Feed, water, play and tricks unless your pet has clips for them</li><li>AI generation and .furpet packages (P3), wallpaper and Desktop Only (P4), chat and reminders (P5)</li></ul></div>
+    <div class="card"><h4>What I need from you for Phase 1</h4><ul class="clean small"><li>Approval of, or changes to, this design.</li><li>Media of your pet: 5–10 photos, plus 2–4 clips of 3–10 seconds (walking side-on, sleeping, sitting). These stay out of git unless you say otherwise.</li><li>About 15 minutes on your Windows PC at the end of each milestone to run the checklist.</li><li>Answers to the decisions below.</li></ul></div>
+  </div>
+</section>
+
+<!-- 17 -->
+<section class="sec" id="s17">
+  <h2><span class="num">17</span>Phase 1 acceptance and testing checklist</h2>
+  <p>Your 20 criteria, each with how it will be checked. "Your PC" means a manual check on real Windows hardware, because I can't observe it from here.</p>
+  <div class="tscroll"><table class="t">
+    <thead><tr><th>#</th><th>Criterion</th><th>Automated check</th><th>Manual check</th></tr></thead>
+    <tbody>
+      <tr><td class="n">1</td><td>Launches as a real Windows desktop app</td><td>Windows CI: build, install silently, Playwright launch smoke test</td><td>Your PC: install and launch</td></tr>
+      <tr><td class="n">2</td><td>Create a personalised pet profile</td><td>Playwright end-to-end test + DB assertions</td><td>Your PC</td></tr>
+      <tr><td class="n">3</td><td>Upload photos of your real pet</td><td>End-to-end test with fixture photos; format and size validation unit tests</td><td>Your PC, with your photos</td></tr>
+      <tr><td class="n">4</td><td>Upload videos of your real pet</td><td>End-to-end test with fixture clips (MP4, MOV/HEVC, WebM)</td><td>Your PC, with your clips</td></tr>
+      <tr><td class="n">5</td><td>Background removed locally</td><td>pytest: mask accuracy (IoU) above a set threshold on labelled fixtures; run with networking blocked</td><td>Your PC, Wi-Fi off</td></tr>
+      <tr><td class="n">6</td><td>Preview the processed pet</td><td>End-to-end screenshot of the preview step</td><td>Your PC</td></tr>
+      <tr><td class="n">7</td><td>Assign assets to behaviours</td><td>End-to-end test + assignment DB assertions</td><td>Your PC</td></tr>
+      <tr><td class="n">8</td><td>Your own pet appears on the desktop</td><td>Window exists with transparent and frameless flags</td><td><b>Your PC only</b></td></tr>
+      <tr><td class="n">9</td><td>Transparent background</td><td>Window options asserted</td><td><b>Your PC only</b> (visual)</td></tr>
+      <tr><td class="n">10</td><td>Drag and resize</td><td>Bounds-maths unit tests (work area, DPI, clamping)</td><td>Your PC</td></tr>
+      <tr><td class="n">11</td><td>Plays available animations</td><td>State machine and fallback unit tests</td><td>Your PC (visual)</td></tr>
+      <tr><td class="n">12</td><td>Transparent areas don't block windows underneath</td><td>Hit-test unit tests on alpha masks</td><td><b>Your PC only</b>: click a desktop icon through the empty area</td></tr>
+      <tr><td class="n">13</td><td>Profile saved after restart</td><td>End-to-end relaunch test</td><td>Your PC: reboot</td></tr>
+      <tr><td class="n">14</td><td>System tray controls work</td><td>Menu wiring unit tests</td><td><b>Your PC only</b></td></tr>
+      <tr><td class="n">15</td><td>Works offline after setup</td><td>CI run with networking blocked</td><td>Your PC, Wi-Fi off</td></tr>
+      <tr><td class="n">16</td><td>Closing settings doesn't close the pet</td><td>End-to-end test</td><td>Your PC</td></tr>
+      <tr><td class="n">17</td><td>Exit stops all processes</td><td>CI script: no app or worker processes left after quit</td><td>Your PC: Task Manager</td></tr>
+      <tr><td class="n">18</td><td>Edit or replace animations</td><td>End-to-end test</td><td>Your PC</td></tr>
+      <tr><td class="n">19</td><td>No paid AI subscription needed</td><td>Core build makes no outbound requests (asserted in tests)</td><td>—</td></tr>
+      <tr><td class="n">20</td><td>Limitations documented</td><td>—</td><td>Review PROJECT_STATUS.md and USER_GUIDE.md</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Performance (CPU, RAM, GPU, startup time) is measured on the Windows CI runner and on your PC, and recorded with the hardware it ran on. Animation states without clips are listed as missing, never as complete.</p>
+</section>
+
+<!-- decisions -->
+<section class="sec" id="decide">
+  <h2><span class="num">→</span>Decisions I need from you</h2>
+  <div class="decide">
+    <div class="card"><span class="q">1</span><div><h4>Background-removal model delivery</h4><p class="small">Bundle the default model in the installer, so it's fully offline from first launch but the installer is bigger. Or download it on first use, after asking, for a smaller installer. <b>I recommend bundling the default and offering High detail as an optional download.</b></p></div></div>
+    <div class="card"><span class="q">2</span><div><h4>Windows CI runner</h4><p class="small">Can I add a GitHub Actions workflow that builds and tests on Windows? On a private repo this uses your plan's included minutes. Without it I can't produce a working Windows installer from this environment.</p></div></div>
+    <div class="card"><span class="q">3</span><div><h4>Your pet's media</h4><p class="small">Please share 5–10 photos and 2–4 short clips. Should I keep them out of the repository (my default) or store them in a private location you choose?</p></div></div>
+    <div class="card"><span class="q">4</span><div><h4>HEIC photo support</h4><p class="small">Should iPhone HEIC photos be accepted directly? This adds an LGPL-licensed decoder. Otherwise, HEIC photos need converting to JPG first.</p></div></div>
+    <div class="card"><span class="q">5</span><div><h4>Name and screenshot</h4><p class="small">Keep "Furever Pet Desktop Companion" as the working name for now? And please re-attach the screenshot you meant to send.</p></div></div>
+  </div>
+  <div class="callout"><p><b>To start Phase 1</b>, reply with your approval (or the changes you want) and your answers to the five decisions. I won't write production code until then.</p></div>
+  <h3>Sources for section 2 and the limitations</h3>
+  <ul class="clean sources">
+    <li><a href="https://www.fureverdock.com/" target="_blank" rel="noopener">FureverDock homepage (search-indexed summary)</a></li>
+    <li><a href="https://www.fureverdock.com/terms" target="_blank" rel="noopener">FureverDock Terms of Service</a> · <a href="https://www.fureverdock.com/privacy" target="_blank" rel="noopener">Privacy Policy</a></li>
+    <li><a href="https://www.fureverdock.com/guides/turn-your-cat-photo-into-a-desktop-pet" target="_blank" rel="noopener">FureverDock: How to Turn Your Cat's Photos Into a Desktop Pet</a></li>
+    <li><a href="https://electronjs.org/docs/latest/tutorial/custom-window-interactions" target="_blank" rel="noopener">Electron: custom window interactions (click-through)</a> · <a href="https://www.github.com/electron/electron/issues/1335" target="_blank" rel="noopener">electron/electron#1335</a></li>
+    <li><a href="https://www.theregister.com/2025/04/14/windows_11_24h2_hold/" target="_blank" rel="noopener">The Register: Windows 11 24H2 wallpaper-app compatibility hold</a> · <a href="https://learn.microsoft.com/en-us/answers/questions/1691371/are-the-desktop-animations-not-available-in-window" target="_blank" rel="noopener">Microsoft Q&amp;A on the WorkerW message</a></li>
+  </ul>
+</section>
+
+</div>
+
+<script>
+(function(){
+  // App mockup theme toggle (applies to the app mockups only)
+  var L=document.getElementById('mt-light'), D=document.getElementById('mt-dark');
+  function set(dark){document.body.classList.toggle('app-dark',dark);L.setAttribute('aria-pressed',String(!dark));D.setAttribute('aria-pressed',String(dark));}
+  L.addEventListener('click',function(){set(false)}); D.addEventListener('click',function(){set(true)});
+
+  // Placeholder walk cycle used in the Animation Studio mockup
+  function leg(x,ang,fill,paw){return '<g transform="rotate('+ang.toFixed(1)+' '+x+' 54)"><rect x="'+(x-5)+'" y="52" width="10" height="34" rx="5" fill="'+fill+'"/><ellipse cx="'+x+'" cy="86" rx="6" ry="3.2" fill="'+paw+'"/></g>';}
+  function walkCat(p){
+    var s=Math.sin(p*2*Math.PI), a=24*s, bob=1.4*Math.abs(s);
+    return '<svg viewBox="0 0 150 100" xmlns="http://www.w3.org/2000/svg">'+
+      '<ellipse cx="78" cy="92" rx="52" ry="4.5" fill="#000" opacity=".14"/>'+
+      '<g transform="translate(0 '+(-bob).toFixed(2)+')">'+
+      leg(58,-a,'#C97B39','#E9C397')+leg(100,a,'#C97B39','#E9C397')+
+      '<path d="M42 44C24 40 16 26 22 12" stroke="#D98A42" stroke-width="7" fill="none" stroke-linecap="round"/>'+
+      '<ellipse cx="78" cy="48" rx="38" ry="17" fill="#E39A4E"/>'+
+      '<ellipse cx="82" cy="58" rx="22" ry="6" fill="#F5DDBB"/>'+
+      '<path d="M64 33q4 8 2 15M76 32q4 8 2 15M88 33q4 8 2 14" stroke="#B9652B" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+      leg(50,a,'#E39A4E','#F3D3AA')+leg(106,-a,'#E39A4E','#F3D3AA')+
+      '<path d="M108 26 108 8l12 12z" fill="#E39A4E"/><path d="M121 21 131 9l1 17z" fill="#E39A4E"/>'+
+      '<circle cx="119" cy="34" r="15" fill="#E39A4E"/>'+
+      '<path d="M114 22l1 5M119 21v6M124 22l-1 5" stroke="#B9652B" stroke-width="2" stroke-linecap="round"/>'+
+      '<ellipse cx="127" cy="40" rx="8" ry="5.5" fill="#F5DDBB"/>'+
+      '<ellipse cx="123" cy="32" rx="2.4" ry="3" fill="#7D9B3E"/><ellipse cx="123.4" cy="32.2" rx=".8" ry="2.4" fill="#1E1A14"/>'+
+      '<path d="M131 37h4l-2 2.5z" fill="#D7827A"/>'+
+      '</g></svg>';
+  }
+  var N=12, frames=[], i;
+  for(i=0;i<N;i++) frames.push(walkCat(i/N));
+  var tl=document.getElementById('timeline'), stage=document.getElementById('studio-pet'), fno=document.getElementById('frame-no');
+  if(tl&&stage){
+    var html=''; for(i=0;i<N;i++) html+='<div class="fr checker'+(i===0?' cur':'')+'">'+frames[i]+'</div>';
+    tl.innerHTML=html; stage.innerHTML=frames[0];
+    var cells=tl.querySelectorAll('.fr'), cur=0;
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(!reduce){
+      setInterval(function(){
+        cells[cur].classList.remove('cur'); cur=(cur+1)%N; cells[cur].classList.add('cur');
+        stage.innerHTML=frames[cur]; if(fno) fno.textContent=String(cur+1);
+      },1000/10);
+    }
+  }
+})();
+</script>
+
+</body>
+</html>
