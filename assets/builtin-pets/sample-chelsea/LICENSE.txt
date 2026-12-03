@@ -1,0 +1,9 @@
+Chelsea the cat — sample pet bundled with the app.
+
+Source: scikit-image 0.26.0, skimage/data/chelsea.png
+Source SHA-256: 596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb
+Licence as documented by scikit-image: "No copyright restrictions. CC0 by the photographer
+(Stefan van der Walt)." https://creativecommons.org/publicdomain/zero/1.0/
+
+Changes: background removed with the birefnet-general-lite model (BiRefNet, MIT licence) via rembg (MIT),
+cropped to the subject, and the photographer's left and top crop edges softened.

@@ -1,0 +1,10 @@
+{
+  "key": "sample-chelsea",
+  "name": "Chelsea (sample)",
+  "species": "cat",
+  "image": "cutout.png",
+  "note": "Sample photo, CC0. A close-up, so only her face and chest are in the picture.",
+  "credit": "Photo of Chelsea the cat by Stefan van der Walt, from scikit-image. Background removed with BiRefNet (MIT).",
+  "license": "CC0-1.0",
+  "sourceUrl": "https://github.com/scikit-image/scikit-image/blob/v0.26.0/skimage/data/chelsea.png"
+}

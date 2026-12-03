@@ -1,0 +1,27 @@
+// Kept free of runtime dependencies so sandboxed preload scripts can import it cheaply.
+/** IPC channel names. Every invoke handler validates its payload in the main process. */
+export const IPC = {
+  appGetInfo: 'app:get-info',
+  appQuit: 'app:quit',
+  appOpenDataFolder: 'app:open-data-folder',
+  appNavigate: 'app:navigate',
+  settingsGet: 'settings:get',
+  settingsUpdate: 'settings:update',
+  settingsChanged: 'settings:changed',
+  petsList: 'pets:list',
+  petsActivate: 'pets:activate',
+  petsChanged: 'pets:changed',
+  placementGet: 'placement:get',
+  placementUpdate: 'placement:update',
+  placementReset: 'placement:reset',
+  placementChanged: 'placement:changed',
+  displaysList: 'displays:list',
+  overlayInit: 'overlay:init',
+  overlayUpdate: 'overlay:update',
+  overlayHover: 'overlay:hover',
+  overlayDragStart: 'overlay:drag-start',
+  overlayDragEnd: 'overlay:drag-end',
+  overlayContextMenu: 'overlay:context-menu',
+  overlayWheelResize: 'overlay:wheel-resize',
+  overlayReady: 'overlay:ready',
+} as const

@@ -1,0 +1,61 @@
+# Windows: tests on a real Windows desktop session and the x64 installer as a downloadable artifact.
+# Runs only when app code changes (or on demand / version tags) to keep runner minutes low.
+# Public repository: GitHub-hosted runner minutes are free. No code signing (would be a paid service).
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'assets/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/windows.yml'
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - run: npm run build
+      - name: UI tests (Electron on Windows)
+        run: npm run test:e2e
+      - name: Build installer
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyPetDesktop-Windows-x64-${{ github.sha }}
+          path: apps/desktop/dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-results
+          path: |
+            apps/desktop/test-results
+            apps/desktop/playwright-report
+          retention-days: 7

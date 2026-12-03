@@ -1,0 +1,166 @@
+import { FolderOpen } from 'lucide-react'
+import { PET_OPACITY_MAX, PET_OPACITY_MIN, PET_SCALE_MAX, PET_SCALE_MIN, type Theme } from '@mypet/shared-types'
+import { useApp } from '../state'
+import { Button, Card, ComingBadge, Kbd, SectionTitle, Slider, Switch, cx } from '../ui'
+import { PageHeader } from './Home'
+
+const THEMES: { value: Theme; label: string }[] = [
+  { value: 'system', label: 'Match Windows' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
+
+export function SettingsPage() {
+  const { settings, info, activePet, placement, displays, updateSettings, updatePlacement, resetPlacement, openDataFolder } =
+    useApp()
+  if (!settings || !info) return null
+  const d = settings.display
+  const pct = (v: number): string => `${Math.round(v * 100)}%`
+  const currentDisplay = placement?.displayKey ?? displays.find((x) => x.primary)?.key ?? ''
+
+  return (
+    <>
+      <PageHeader title="Settings" subtitle="Changes apply straight away and are remembered." />
+
+      <Card className="mb-5">
+        <SectionTitle hint={activePet ? `These apply to ${activePet.name}.` : 'Choose a pet first to change its size.'}>
+          Desktop pet
+        </SectionTitle>
+        <div className="divide-y divide-line">
+          <Switch label="Show pet on desktop" checked={d.petVisible} onChange={(v) => void updateSettings({ display: { petVisible: v } })} />
+          <Switch
+            label="Keep pet on top of other windows"
+            description="When off, open windows can cover your pet."
+            checked={d.alwaysOnTop}
+            onChange={(v) => void updateSettings({ display: { alwaysOnTop: v } })}
+          />
+          <Switch
+            label="Desktop only"
+            description={
+              <>
+                Show your pet only on the desktop, behind every window. <ComingBadge>Phase 4</ComingBadge>
+              </>
+            }
+            checked={false}
+            disabled
+            onChange={() => undefined}
+          />
+          <Switch
+            label="Let clicks pass through pet"
+            description={
+              <>
+                Your pet can't be dragged or clicked while this is on. Turn it off from the tray icon, or press{' '}
+                <Kbd>{info.recoveryShortcut}</Kbd>.
+              </>
+            }
+            checked={d.interaction === 'click-through'}
+            onChange={(v) => void updateSettings({ display: { interaction: v ? 'click-through' : 'interactive' } })}
+          />
+          <Slider
+            label="Size"
+            value={placement?.scale ?? 1}
+            min={PET_SCALE_MIN}
+            max={PET_SCALE_MAX}
+            step={0.05}
+            format={pct}
+            disabled={!activePet}
+            onCommit={(scale) => activePet && void updatePlacement({ petId: activePet.id, scale })}
+          />
+          <Slider
+            label="Opacity"
+            value={placement?.opacity ?? 1}
+            min={PET_OPACITY_MIN}
+            max={PET_OPACITY_MAX}
+            step={0.05}
+            format={pct}
+            disabled={!activePet}
+            onCommit={(opacity) => activePet && void updatePlacement({ petId: activePet.id, opacity })}
+          />
+          {displays.length > 1 && (
+            <div className="flex items-center justify-between gap-6 py-3">
+              <label htmlFor="display-select" className="text-sm font-medium">
+                Show on display
+              </label>
+              <select
+                id="display-select"
+                className="rounded-lg border border-line bg-card px-3 py-2 text-sm"
+                value={currentDisplay}
+                disabled={!activePet}
+                onChange={(e) => activePet && void updatePlacement({ petId: activePet.id, displayKey: e.target.value })}
+              >
+                {displays.map((x) => (
+                  <option key={x.key} value={x.key}>
+                    {x.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-6 py-3">
+            <div>
+              <p className="text-sm font-medium">Position</p>
+              <p className="mt-0.5 text-sm text-muted">Drag your pet to move it, or put it back in the bottom-right corner.</p>
+            </div>
+            <Button disabled={!activePet} onClick={() => void resetPlacement()}>
+              Reset position
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="mb-5">
+        <SectionTitle>Startup</SectionTitle>
+        <div className="divide-y divide-line">
+          <Switch
+            label="Start with Windows"
+            description={info.launchAtLoginSupported ? 'Your pet appears when you sign in.' : 'Available in the installed app.'}
+            checked={settings.startup.launchAtLogin}
+            disabled={!info.launchAtLoginSupported}
+            onChange={(v) => void updateSettings({ startup: { launchAtLogin: v } })}
+          />
+          <Switch
+            label="Start quietly"
+            description="When starting with Windows, show only the pet, not this window."
+            checked={settings.startup.startHidden}
+            disabled={!info.launchAtLoginSupported || !settings.startup.launchAtLogin}
+            onChange={(v) => void updateSettings({ startup: { startHidden: v } })}
+          />
+        </div>
+      </Card>
+
+      <Card className="mb-5">
+        <SectionTitle>Appearance</SectionTitle>
+        <div role="radiogroup" aria-label="Theme" className="inline-flex rounded-xl border border-line bg-soft p-1">
+          {THEMES.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="radio"
+              aria-checked={settings.appearance.theme === t.value}
+              onClick={() => void updateSettings({ appearance: { theme: t.value } })}
+              className={cx(
+                'rounded-lg px-4 py-1.5 text-sm font-medium',
+                settings.appearance.theme === t.value ? 'bg-card shadow-sm' : 'text-muted hover:text-ink',
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      <Card>
+        <SectionTitle hint="Your pets, photos and settings stay on this computer. Nothing is uploaded and nothing is tracked.">
+          Privacy and data
+        </SectionTitle>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <code className="min-w-0 break-all rounded-lg bg-soft px-3 py-2 text-xs">{info.dataDir}</code>
+          <Button onClick={() => void openDataFolder()}>
+            <FolderOpen size={18} aria-hidden="true" />
+            Open data folder
+          </Button>
+        </div>
+      </Card>
+    </>
+  )
+}

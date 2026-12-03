@@ -1,0 +1,108 @@
+import { app, dialog, Menu, session } from 'electron'
+import { join, sep } from 'node:path'
+import { DatabaseTooNewError } from '@mypet/database'
+import { APP_CONFIG } from '@mypet/shared-types'
+import windowIcon from '../../resources/icon.png?asset'
+import trayIconPng from '../../resources/tray.png?asset'
+import trayIconIco from '../../resources/tray.ico?asset'
+import { loadBuiltinPets } from './builtin-pets'
+import { AppController } from './controller'
+import { openDatabase } from './db'
+import { Logger } from './logger'
+import { builtinPetsDir, dataPathsFor, ensureDataDirs, resolveDataRoot } from './paths'
+import { handleAssetProtocol, registerAssetScheme } from './protocol'
+import { hardenSession, hardenWebContents } from './security'
+import { PetService } from './services/pet-service'
+import { SettingsService } from './services/settings-service'
+
+// ---- before ready: identity, data folder, sandbox, custom scheme ------------------------
+app.setName(APP_CONFIG.appName)
+if (process.platform === 'win32') app.setAppUserModelId(APP_CONFIG.appId)
+
+const paths = dataPathsFor(
+  resolveDataRoot({
+    env: process.env,
+    platform: process.platform,
+    appData: app.getPath('appData'),
+    folderName: APP_CONFIG.dataFolderName,
+  }),
+)
+ensureDataDirs(paths)
+// Keep Chromium's own profile data inside the same folder, so one folder holds everything.
+app.setPath('userData', paths.electron)
+
+const log = new Logger(paths.logs, !app.isPackaged)
+process.on('uncaughtException', (err) => log.error('Uncaught exception', err))
+process.on('unhandledRejection', (err) => log.error('Unhandled rejection', err))
+
+// Sandbox every renderer. The only exception is when the OS sandbox is explicitly disabled with
+// --no-sandbox (required by Chromium when running as root in CI containers); the product never
+// passes it, and each window still requests `sandbox: true`.
+if (!app.commandLine.hasSwitch('no-sandbox')) app.enableSandbox()
+registerAssetScheme()
+hardenWebContents(log)
+
+let controller: AppController | null = null
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => controller?.openApp())
+  // The app lives in the tray: closing every window must not quit it.
+  app.on('window-all-closed', () => {})
+  app.on('before-quit', () => controller?.beginQuit())
+  app.on('will-quit', () => controller?.shutdown())
+  app.whenReady().then(start, fatal)
+}
+
+function start(): void {
+  log.info('Starting', { version: app.getVersion(), platform: process.platform, dataDir: paths.root })
+  hardenSession(session.defaultSession)
+  if (app.isPackaged) Menu.setApplicationMenu(null)
+
+  let db
+  try {
+    db = openDatabase(paths, log)
+  } catch (err) {
+    log.error('Could not open the pet library', err)
+    const detail =
+      err instanceof DatabaseTooNewError
+        ? err.message
+        : `The pet library in ${paths.root} could not be opened. Nothing was deleted. ` +
+          'Restart your computer and try again; if it keeps happening, see the Help section of the user guide.'
+    dialog.showErrorBox(`${APP_CONFIG.appName} cannot start`, detail)
+    app.exit(1)
+    return
+  }
+  app.on('will-quit', () => db.close())
+
+  const builtinDir = builtinPetsDir(app.isPackaged, process.resourcesPath, app.getAppPath())
+  const builtins = loadBuiltinPets(builtinDir, (dir, err) => log.warn('Skipping invalid sample pet', { dir, err: String(err) }))
+  handleAssetProtocol({ builtin: builtinDir, pets: paths.pets }, log)
+
+  const settings = new SettingsService(db)
+  const pets = new PetService(db, builtins)
+  pets.seedBuiltins()
+
+  controller = new AppController({
+    db,
+    paths,
+    log,
+    settings,
+    pets,
+    preload: { app: join(__dirname, '../preload/app.js'), pet: join(__dirname, '../preload/pet.js') },
+    icons: { window: unpacked(windowIcon), tray: unpacked(process.platform === 'win32' ? trayIconIco : trayIconPng) },
+  })
+  controller.start({ hidden: process.argv.includes('--hidden') })
+}
+
+/** Icons are unpacked next to the asar archive so the OS can read them directly. */
+function unpacked(path: string): string {
+  return app.isPackaged ? path.replace(`app.asar${sep}`, `app.asar.unpacked${sep}`) : path
+}
+
+function fatal(err: unknown): void {
+  log.error('Startup failed', err)
+  dialog.showErrorBox(`${APP_CONFIG.appName} cannot start`, String(err instanceof Error ? err.message : err))
+  app.exit(1)
+}

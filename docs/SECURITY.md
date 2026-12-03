@@ -1,0 +1,51 @@
+# Security and Privacy
+
+## Privacy promises
+
+- **Local-first.** Pets, photos, videos and settings stay in one folder on your computer
+  (`%LOCALAPPDATA%\MyPetDesktop` on Windows). There is no account and no cloud storage.
+- **No telemetry, analytics or crash reporting.** The app makes no network requests of its
+  own. Chromium's automatic spell-check dictionary download is switched off. (During
+  development, a run of the packaged app showed it contacting Google's CDN for dictionaries;
+  that was fixed and a re-run showed no connections.)
+- **No uploads.** Photos are never sent to an external AI service. Any optional online feature
+  in a later phase will ask first, every time.
+- **Your files are never deleted** without explicit confirmation. Uninstalling asks whether to
+  keep your pets and settings, and defaults to keeping them.
+- The log file (`logs/main.log`) stays on your computer. It records app events (start-up,
+  errors, blocked requests), not your photos.
+- No API keys or credentials are stored in the repository or the app.
+
+## Electron hardening
+
+| Measure | Where |
+|---|---|
+| `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true` for every window, plus `app.enableSandbox()` | `windows/*.ts`, `index.ts` |
+| Strict Content Security Policy: `script-src 'self'`, no `unsafe-eval`, no remote origins; images only from the app or `mypet-asset:` | `electron.vite.config.ts` |
+| Minimal preload APIs: the main window gets `window.mypet`, the pet window gets `window.petHost`; no raw `ipcRenderer` | `preload/*.ts` |
+| Every IPC call checks the sender's window and page URL and validates its arguments with zod | `main/ipc.ts` |
+| Navigation away from the app's own pages is blocked, and the check fails closed if it errors. `window.open` is denied; plain `https:` links open in the default browser. `<webview>` is blocked | `main/security.ts` |
+| All permission requests (camera, microphone, notifications from pages, etc.) are denied, and downloads are cancelled | `main/security.ts` |
+| `mypet-asset://` serves only `.png/.webp/.jpg` files inside two fixed folders. It rejects dot segments, encoded separators, hidden files and unknown hosts, resolves symlinks and re-checks containment, caps size at 64 MB and sets `nosniff` | `main/asset-path.ts`, `main/protocol.ts` |
+| PNG headers are checked before use, and images over 8192 px per side are refused | `desktop-overlay/src/png.ts` |
+| The dev-server URL is honoured only in unpackaged builds and only for `http://localhost` | `main/pages.ts` |
+| Single-instance lock | `main/index.ts` |
+| Packaged binary fuses: `RunAsNode` off, `NODE_OPTIONS` ignored, `--inspect` ignored, app loaded only from the asar, cookie encryption on | `electron-builder.config.cjs` |
+| No application menu in packaged builds (no reload or devtools shortcuts); DevTools are disabled in packaged builds | `main/index.ts`, `windows/*.ts` |
+
+The Chromium OS sandbox is turned off only when `--no-sandbox` is passed. The automated
+Linux UI tests do this because Chromium refuses to run as root in containers. The product
+never passes it.
+
+## Known gaps
+
+- **The installer is not code-signed.** Windows SmartScreen will warn on first run. Signing
+  needs a paid certificate and will not be added without your approval.
+- ASAR integrity validation is not enabled yet. It will be evaluated together with the
+  Windows installer in milestone 1E.
+- Dependency audit: `npm audit` is turned off in `.npmrc` to keep installs quiet. Run
+  `npm audit --omit=dev` before each release.
+
+## Reporting a problem
+
+Open an issue in the repository. Do not attach personal photos.

@@ -1,0 +1,32 @@
+/* The pet window must stay fully transparent: nothing here may paint a background. */
+html,
+body,
+#stage {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  cursor: default;
+}
+body.over-pet {
+  cursor: grab;
+}
+body.dragging {
+  cursor: grabbing;
+}
+canvas,
+img {
+  display: block;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.fallback-img {
+  position: absolute;
+}
