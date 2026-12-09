@@ -6,6 +6,8 @@ name: Windows build
 on:
   workflow_dispatch:
   push:
+    # Both filters are needed: with only `tags`, GitHub ignores branch pushes entirely.
+    branches: ['**']
     tags: ['v*']
     paths:
       - 'apps/**'
