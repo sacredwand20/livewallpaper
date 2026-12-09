@@ -66,7 +66,25 @@ Bugs found by these tests and fixed during 1A:
 ### Windows (GitHub Actions `windows-latest`)
 
 The `Windows build` workflow runs the same typecheck, unit tests and UI tests on Windows, then
-builds the installer. Results are recorded here after each run. **Pending: first run.**
+builds the installer.
+
+**Milestone 1A, 9 December 2026:** commit `d7cff0b`,
+[run 48264944078](https://github.com/sacredwand20/livewallpaper/actions/runs/48264944078),
+Microsoft Windows Server 2025 runner, Node 22.23.5, Electron 45.6.0. The job took 3 min 19 s.
+
+| Check | Result |
+|---|---|
+| `npm ci`, typecheck, build | Pass |
+| Unit tests | **60 / 60 passed** |
+| UI tests (Electron on a real Windows desktop session, with DWM compositing and per-pixel hit-testing enabled) | **7 / 7 passed**. This includes the pixel check: the pet window's corner alpha is 0 and the pet's alpha is above 200 |
+| NSIS installer | Built: `MyPetDesktop-Setup-0.1.0-x64.exe` (per-user, `oneClick=false`, unsigned). Artifact `MyPetDesktop-Windows-x64-d7cff0b…` is 123.5 MB zipped and kept until 23 December 2026 |
+
+The same commit's Linux run ([48264944141](https://github.com/sacredwand20/livewallpaper/actions/runs/48264944141)) also passed all steps.
+
+What CI can't show: the runner is a Windows Server session driven by synthetic input. Real
+mouse clicks passing through to desktop icons, the tray, display scaling, several monitors,
+start with Windows, and the installer and uninstaller dialogs still need the manual checklist
+below.
 
 ## Manual Windows checklist (milestone 1A)
 

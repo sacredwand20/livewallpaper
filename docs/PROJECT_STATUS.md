@@ -1,13 +1,15 @@
 # Project Status
 
-_Last updated: 3 December 2026. Current phase: **Phase 1**, milestone **1A (Foundation)**:
-built, with automated tests passing on Linux. Waiting for the first Windows CI run and the
-manual Windows check._
+_Last updated: 9 December 2026. Current phase: **Phase 1**, milestone **1A (Foundation)**:
+built, with automated tests passing on Linux and on Windows (GitHub Actions). The Windows
+installer is available as a CI artifact. The manual check on a real Windows PC is still
+pending._
 
 ## Verified Complete
 
-**Automated verification only, in a Linux container** (details and the full list in
-[TESTING.md](TESTING.md)). Nothing below has been checked on a real Windows PC yet.
+**Automated verification only** (details in [TESTING.md](TESTING.md)): a Linux container
+and a GitHub Actions Windows Server 2025 runner. Nothing below has been checked by hand on a
+real Windows PC yet.
 
 - Phase 0 design: **approved** on 3 December 2026.
 - 1A monorepo and toolchain, pinned versions: typecheck and build pass.
@@ -22,13 +24,15 @@ manual Windows check._
   renderer isolation, IPC validation, protocol refusal and navigation blocking.
 - Packaged Linux build starts, opens its database with the bundled SQLite binary, and makes no
   outbound network connections (checked by hand).
+- **Windows CI** (run 48264944078, 9 December 2026): typecheck, 60/60 unit tests and 7/7 UI tests
+  passed on Windows, including the transparent-pixel check, and the x64 NSIS installer
+  `MyPetDesktop-Setup-0.1.0-x64.exe` was built.
 
 ## In Progress
 
-- **Milestone 1A, Windows verification:** the `Windows build` workflow (tests on
-  `windows-latest` plus the installer artifact) runs on this push. Results will be added to
-  [TESTING.md](TESTING.md).
-- **Manual Windows checklist** W1–W20 in [TESTING.md](TESTING.md): needs you, on your PC.
+- **Manual Windows checklist** W1–W20 in [TESTING.md](TESTING.md): needs you, on your PC,
+  using the installer artifact from the `Windows build` run (see
+  [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md)).
 
 ## Pending
 
@@ -43,10 +47,9 @@ manual Windows check._
 
 - **Reference screenshot:** your FureverDock screenshot has not arrived in either message.
   Nothing in 1A depends on it.
-- **Windows-only behaviour** can't be verified in this Linux container: transparency on the
-  real desktop, per-pixel click-through, tray, DPI scaling, multi-monitor, start with Windows,
-  and the installer and uninstaller. It is covered by the Windows CI run (partly) and the
-  manual checklist.
+- **Windows-only behaviour** that CI can't show needs the manual checklist: real clicks
+  passing through to desktop icons, the tray, DPI scaling, several monitors, start with
+  Windows, and the installer and uninstaller dialogs.
 - **Openly licensed full-body animal photos and videos:** the image hosts that offer them are
   unreachable from this development environment, and other candidates had unclear licences.
   The only sample is a CC0 face close-up, so walking and video features (1C/1D) will need
@@ -71,6 +74,6 @@ manual Windows check._
 
 ## Next Action
 
-1. Check the first `Windows build` run (GitHub → Actions) and record its results.
-2. You: optionally download the installer artifact and run the manual checklist (W1–W20).
-3. Start **milestone 1B (Photo pet)**.
+1. You (optional, any time): download the installer artifact and run the manual checklist
+   (W1–W20). Problems you find will be fixed before 1E.
+2. Start **milestone 1B (Photo pet)**.

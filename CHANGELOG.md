@@ -2,7 +2,7 @@
 
 ## 0.1.0: Phase 1, milestone 1A (foundation), 3 December 2026
 
-Status: automated tests pass on Linux; manual verification on Windows pending.
+Status: automated tests pass on Linux and Windows (GitHub Actions); manual verification on a Windows PC pending.
 
 ### Added
 
