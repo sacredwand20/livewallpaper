@@ -437,6 +437,7 @@ export class AppController {
       await this.d.animations.delete(id)
     },
     previewBehavior: (id, behavior) => this.previewBehavior(id, behavior),
+    petActivity: () => this.behavior.snapshot().map(({ petId, behavior, walking }) => ({ petId, behavior, walking })),
   }
 
   /** Show a behaviour on the desktop for a while (walking moves the pet), then carry on as usual. */

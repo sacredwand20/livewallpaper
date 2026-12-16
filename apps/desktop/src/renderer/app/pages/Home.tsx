@@ -1,5 +1,6 @@
-import { Camera, MousePointer2, Move, PawPrint, Scaling } from 'lucide-react'
-import { VISUAL_KIND_LABELS } from '@mypet/shared-types'
+import { useEffect, useState } from 'react'
+import { Camera, Eye, EyeOff, MousePointer2, Move, PawPrint, Scaling } from 'lucide-react'
+import { BEHAVIOR_LABELS, VISUAL_KIND_LABELS, type PetActivity } from '@mypet/shared-types'
 import { useApp } from '../state'
 import { Badge, Button, Card, Kbd, PetPreview, SectionTitle, StatusBadge, Switch } from '../ui'
 
@@ -18,6 +19,7 @@ export function HomePage() {
   const own = pets.filter((p) => p.origin === 'user')
   const onDesktop = pets.filter((p) => p.isActive)
   const visible = settings?.display.petVisible ?? true
+  const activity = usePetActivity(onDesktop.length > 0)
 
   return (
     <>
@@ -66,9 +68,18 @@ export function HomePage() {
                       <Badge title={VISUAL_KIND_LABELS[p.visualKind].hint}>{VISUAL_KIND_LABELS[p.visualKind].label}</Badge>
                     </div>
                     {p.note && <p className="mt-1 text-sm text-muted">{p.note}</p>}
+                    {visible && !p.isHidden && activity[p.id] && (
+                      <p className="mt-1 text-sm" data-testid="pet-activity">
+                        Now: {activity[p.id]?.walking ? 'Walking around' : BEHAVIOR_LABELS[activity[p.id]!.behavior]}
+                      </p>
+                    )}
                     <div className="mt-2 flex flex-wrap gap-2">
                       <Button className="py-1.5" onClick={() => navigate({ page: 'pet', petId: p.id })}>
                         Open
+                      </Button>
+                      <Button className="py-1.5" onClick={() => void window.mypet.setPetHidden(p.id, !p.isHidden)}>
+                        {p.isHidden ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
+                        {p.isHidden ? 'Show' : 'Hide'}
                       </Button>
                       <Button variant="ghost" className="py-1.5" onClick={() => void resetPlacement(p.id)}>
                         Bring back to default spot
@@ -114,4 +125,25 @@ export function HomePage() {
       </Card>
     </>
   )
+}
+
+/** What the pets on the desktop are doing, refreshed every few seconds while this page is open. */
+function usePetActivity(enabled: boolean): Record<string, PetActivity> {
+  const [map, setMap] = useState<Record<string, PetActivity>>({})
+  useEffect(() => {
+    if (!enabled) return
+    let live = true
+    const load = (): void =>
+      void window.mypet
+        .petActivity()
+        .then((list) => live && setMap(Object.fromEntries(list.map((a) => [a.petId, a]))))
+        .catch(() => undefined)
+    load()
+    const t = setInterval(load, 3000)
+    return () => {
+      live = false
+      clearInterval(t)
+    }
+  }, [enabled])
+  return map
 }

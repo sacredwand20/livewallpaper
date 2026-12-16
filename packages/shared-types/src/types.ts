@@ -186,6 +186,14 @@ export interface MyPetApi {
   deleteAnimation(animationId: string): Promise<void>
   /** Show a behaviour on the desktop for a few seconds (the pet must be on the desktop). */
   previewBehavior(petId: string, behavior: Behavior): Promise<void>
+  /** What each pet on the desktop is doing now. */
+  petActivity(): Promise<PetActivity[]>
+}
+
+export interface PetActivity {
+  petId: string
+  behavior: Behavior
+  walking: boolean
 }
 
 /** API exposed to the transparent pet window by its preload script. */

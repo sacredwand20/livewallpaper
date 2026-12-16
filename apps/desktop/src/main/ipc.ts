@@ -45,6 +45,7 @@ import {
   type Settings,
   type VideoAnimationRequest,
 } from '@mypet/shared-types'
+import type { PetActivity } from '@mypet/shared-types'
 import { isPageUrl, type PageName } from './pages'
 import type { PoseEdit } from './services/processing-service'
 import type { PetWindowManager } from './windows/pet-window'
@@ -99,6 +100,7 @@ export interface AppHandlers {
   retryAnimation(animationId: string): void
   deleteAnimation(animationId: string): Promise<void>
   previewBehavior(petId: string, behavior: Behavior): void
+  petActivity(): PetActivity[]
 }
 
 /** Only our own top-level page, in our own window, may call the API. */
@@ -164,6 +166,7 @@ export function registerIpc(app: AppHandlers, pets: PetWindowManager): void {
   handle(P.animRetry, (id) => app.retryAnimation(UuidSchema.parse(id)))
   handle(P.animDelete, (id) => app.deleteAnimation(UuidSchema.parse(id)))
   handle(P.petPreviewBehavior, (id, behavior) => app.previewBehavior(PetIdSchema.parse(id), BehaviorSchema.parse(behavior)))
+  handle(P.petActivity, () => app.petActivity())
 
   // ---- pet windows ----
   const isPetWindow = (wc: WebContents): boolean => !!pets.findByWebContents(wc)

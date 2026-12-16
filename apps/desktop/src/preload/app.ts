@@ -63,6 +63,7 @@ const api: MyPetApi = {
   retryAnimation: (id) => invoke(P.animRetry, id),
   deleteAnimation: (id) => invoke(P.animDelete, id),
   previewBehavior: (id, behavior) => invoke(P.petPreviewBehavior, id, behavior),
+  petActivity: () => invoke(P.petActivity),
 }
 
 contextBridge.exposeInMainWorld('mypet', api)

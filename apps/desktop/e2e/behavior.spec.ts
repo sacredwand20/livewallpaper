@@ -46,6 +46,8 @@ test('petting the sample pet shows hearts; reactions can be turned off; activity
   await strokePet(pet)
   await expect(pet.locator('body')).toHaveAttribute('data-effect', 'hearts')
   await expect(pet.locator('body')).toHaveAttribute('data-behavior', 'petted')
+  // Home shows what each pet on the desktop is doing.
+  await expect(page.getByTestId('pet-activity')).toHaveText(/^Now: (Being petted|Idle \/ standing)$/)
   // The hearts float away and the window is fully transparent again.
   await expect(pet.locator('.heart')).toHaveCount(0, { timeout: 5000 })
 

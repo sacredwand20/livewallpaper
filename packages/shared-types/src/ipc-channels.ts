@@ -64,4 +64,5 @@ export const IPC_PETS = {
   animRetry: 'anim:retry',
   animDelete: 'anim:delete',
   petPreviewBehavior: 'pet:preview-behavior',
+  petActivity: 'pet:activity',
 } as const
