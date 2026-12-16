@@ -189,6 +189,8 @@ export function registerIpc(app: AppHandlers, pets: PetWindowManager): void {
   on(IPC.overlayDragStart, (s) => pets.startDrag(s))
   on(IPC.overlayDragEnd, (s) => pets.stopDrag(s, true))
   on(IPC.overlayContextMenu, (s) => pets.handleContextMenu(s))
+  on(IPC.overlayPetted, (s) => pets.handlePetted(s))
+  on(IPC.overlayPoke, (s) => pets.handlePoke(s))
   on(IPC.overlayWheelResize, (s, dir) => {
     const v = WheelDirectionSchema.safeParse(dir)
     if (v.success) pets.handleWheel(s, v.data)

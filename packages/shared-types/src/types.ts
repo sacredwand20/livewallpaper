@@ -90,6 +90,12 @@ export interface AppInfo {
 
 export type AppPage = 'home' | 'pets' | 'create' | 'pet' | 'studio' | 'wallpapers' | 'activities' | 'companion' | 'settings' | 'help'
 
+/** Where the main window should go (sent by the tray or a pet's menu). */
+export interface NavTarget {
+  page: AppPage
+  petId?: string
+}
+
 /** Hit testing used by the overlay: per-pixel alpha, or the whole window where forwarding is unsupported. */
 export type HitTestMode = 'alpha' | 'window'
 
@@ -111,6 +117,10 @@ export interface OverlayUpdate {
   name?: string
   /** What the pet should do now (sent by the behaviour engine). */
   play?: { behavior: Behavior; facing?: 'left' | 'right'; once?: boolean }
+  /** A short visual reaction drawn over the pet (e.g. hearts when it is petted). */
+  effect?: 'hearts'
+  /** True while the window is being moved across the screen by the behaviour engine. */
+  moving?: boolean
   /** Short message shown in a speech bubble next to the pet. */
   bubble?: { text: string; ms: number } | null
   paused?: boolean
@@ -133,7 +143,7 @@ export interface MyPetApi {
   onSettingsChanged(cb: (settings: Settings) => void): () => void
   onPetsChanged(cb: () => void): () => void
   onPlacementChanged(cb: (placement: PetPlacement) => void): () => void
-  onNavigate(cb: (page: AppPage) => void): () => void
+  onNavigate(cb: (target: NavTarget) => void): () => void
   // ---- personalised pets ----
   getPet(petId: string): Promise<PetDetail>
   createPet(profile: PetProfile): Promise<PetDetail>
@@ -186,6 +196,10 @@ export interface PetHostApi {
   dragEnd(): void
   contextMenu(): void
   wheelResize(direction: 1 | -1): void
+  /** The mouse stroked back and forth over the pet. */
+  petted(): void
+  /** The pet was double-clicked. */
+  poke(): void
   ready(): void
   onUpdate(cb: (update: OverlayUpdate) => void): () => void
 }

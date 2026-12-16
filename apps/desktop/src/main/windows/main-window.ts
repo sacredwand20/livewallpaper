@@ -1,5 +1,5 @@
 import { app, BrowserWindow, nativeTheme, type WebContents } from 'electron'
-import { APP_CONFIG, IPC, type AppPage } from '@mypet/shared-types'
+import { APP_CONFIG, IPC, type AppPage, type NavTarget } from '@mypet/shared-types'
 import { loadPage } from '../pages'
 import type { Logger } from '../logger'
 
@@ -26,16 +26,17 @@ export class MainWindowController {
     return this.win && !this.win.isDestroyed() ? this.win : null
   }
 
-  show(page?: AppPage): void {
+  show(to?: AppPage | NavTarget): void {
+    const target: NavTarget | undefined = typeof to === 'string' ? { page: to } : to
     const existing = this.window
     if (existing) {
       if (existing.isMinimized()) existing.restore()
       existing.show()
       existing.focus()
-      if (page) existing.webContents.send(IPC.appNavigate, page)
+      if (target) existing.webContents.send(IPC.appNavigate, target)
       return
     }
-    this.create(page)
+    this.create(target)
   }
 
   send(channel: string, payload?: unknown): void {
@@ -43,7 +44,7 @@ export class MainWindowController {
     if (w && !w.webContents.isLoading()) w.webContents.send(channel, payload)
   }
 
-  private create(page?: AppPage): void {
+  private create(target?: NavTarget): void {
     const dark = nativeTheme.shouldUseDarkColors
     const win = new BrowserWindow({
       width: 1120,
@@ -74,6 +75,6 @@ export class MainWindowController {
       if (this.win === win) this.win = null
     })
     win.webContents.on('render-process-gone', (_e, details) => this.deps.log.error('Main window renderer gone', details))
-    loadPage(win, 'app', page).catch((err) => this.deps.log.error('Failed to load main window', err))
+    loadPage(win, 'app', target ? (target.petId ? `${target.page}/${target.petId}` : target.page) : undefined).catch((err) => this.deps.log.error('Failed to load main window', err))
   }
 }

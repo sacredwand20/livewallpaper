@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import { IPC, IPC_PETS as P } from '@mypet/shared-types/ipc-channels'
-import type { AppPage, JobInfo, MyPetApi, PetPlacement, Settings } from '@mypet/shared-types'
+import type { JobInfo, MyPetApi, NavTarget, PetPlacement, Settings } from '@mypet/shared-types'
 
 function subscribe<T>(channel: string, cb: (value: T) => void): () => void {
   const listener = (_e: IpcRendererEvent, value: T): void => cb(value)
@@ -26,7 +26,7 @@ const api: MyPetApi = {
   onSettingsChanged: (cb) => subscribe<Settings>(IPC.settingsChanged, cb),
   onPetsChanged: (cb) => subscribe<void>(IPC.petsChanged, () => cb()),
   onPlacementChanged: (cb) => subscribe<PetPlacement>(IPC.placementChanged, cb),
-  onNavigate: (cb) => subscribe<AppPage>(IPC.appNavigate, cb),
+  onNavigate: (cb) => subscribe<NavTarget>(IPC.appNavigate, cb),
 
   getPet: (id) => invoke(P.petGet, id),
   createPet: (profile) => invoke(P.petCreate, profile),

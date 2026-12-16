@@ -28,22 +28,34 @@ export const NoticeSettingsSchema = z.object({
   trayHintShown: z.boolean(),
 })
 
+export const ActivitySettingsSchema = z.object({
+  /** Pets choose what to do on their own (sit, sleep, walk...). Off: they stay in their idle pose. */
+  autonomous: z.boolean(),
+  /** Pets that have sleeping artwork nap while you're away from the computer. */
+  sleepWhenAway: z.boolean(),
+  /** Minutes without keyboard or mouse use before you count as away. */
+  awayMinutes: z.number().int().min(1).max(120),
+})
+export type ActivitySettings = z.infer<typeof ActivitySettingsSchema>
+
 export const SettingsSchema = z.object({
   display: DisplaySettingsSchema,
   startup: StartupSettingsSchema,
   appearance: AppearanceSettingsSchema,
   notices: NoticeSettingsSchema,
+  activity: ActivitySettingsSchema,
 })
 export type Settings = z.infer<typeof SettingsSchema>
 export type SettingsSection = keyof Settings
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices']
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity']
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   display: { petVisible: true, interaction: 'interactive', alwaysOnTop: true },
   startup: { launchAtLogin: false, startHidden: false },
   appearance: { theme: 'system' },
   notices: { trayHintShown: false },
+  activity: { autonomous: true, sleepWhenAway: true, awayMinutes: 5 },
 })
 
 export const SettingsPatchSchema = z
@@ -52,6 +64,7 @@ export const SettingsPatchSchema = z
     startup: StartupSettingsSchema.partial().strict().optional(),
     appearance: AppearanceSettingsSchema.partial().strict().optional(),
     notices: NoticeSettingsSchema.partial().strict().optional(),
+    activity: ActivitySettingsSchema.partial().strict().optional(),
   })
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -61,6 +74,7 @@ const SECTION_SCHEMAS = {
   startup: StartupSettingsSchema,
   appearance: AppearanceSettingsSchema,
   notices: NoticeSettingsSchema,
+  activity: ActivitySettingsSchema,
 } as const
 
 /**
@@ -89,6 +103,7 @@ export function applySettingsPatch(current: Settings, patch: SettingsPatch): Set
     startup: { ...current.startup, ...patch.startup },
     appearance: { ...current.appearance, ...patch.appearance },
     notices: { ...current.notices, ...patch.notices },
+    activity: { ...current.activity, ...patch.activity },
   }
   return SettingsSchema.parse(next)
 }

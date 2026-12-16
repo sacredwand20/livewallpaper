@@ -10,6 +10,8 @@ const api: PetHostApi = {
   dragEnd: () => ipcRenderer.send(IPC.overlayDragEnd),
   contextMenu: () => ipcRenderer.send(IPC.overlayContextMenu),
   wheelResize: (direction) => ipcRenderer.send(IPC.overlayWheelResize, direction === 1 ? 1 : -1),
+  petted: () => ipcRenderer.send(IPC.overlayPetted),
+  poke: () => ipcRenderer.send(IPC.overlayPoke),
   ready: () => ipcRenderer.send(IPC.overlayReady),
   onUpdate: (cb) => {
     const listener = (_e: IpcRendererEvent, update: OverlayUpdate): void => cb(update)

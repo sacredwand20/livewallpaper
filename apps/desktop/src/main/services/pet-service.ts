@@ -17,6 +17,7 @@ import {
   BEHAVIORS,
   DEFAULT_PET_BEHAVIOR,
   DEFAULT_PROFILE,
+  movementOf,
   PetBehaviorSettingsSchema,
   type AnimationInfo,
   type Behavior,
@@ -223,12 +224,14 @@ export class PetService {
     for (const r of this.behaviors.listForPet(id)) {
       if ((BEHAVIORS as readonly string[]).includes(r.behavior)) behaviors[r.behavior as Behavior] = { kind: r.kind, id: r.assetId }
     }
+    const settings = this.behaviorSettings(p)
+    const model = this.visualModel(id)
     return {
       id: p.id,
       name: p.name,
       origin: p.origin,
       profile: this.profileOf(p),
-      behavior: this.behaviorSettings(p),
+      behavior: settings,
       visualKind: summary?.visualKind ?? 'static-photo',
       isActive: p.isActive,
       isHidden: p.isHidden,
@@ -237,6 +240,8 @@ export class PetService {
       animations,
       media: media.map((m) => this.mediaInfo(m, animRecords.filter((a) => a.mediaId === m.id).length)),
       behaviors,
+      abilities: model ? (Object.keys(model.behaviors) as Behavior[]) : [],
+      movement: model ? movementOf(model, settings) : 'stays',
       createdAt: p.createdAt,
       updatedAt: p.updatedAt,
     }

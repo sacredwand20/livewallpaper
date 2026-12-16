@@ -119,6 +119,12 @@ export const DEFAULT_PROFILE: Readonly<Omit<PetProfile, 'name'>> = Object.freeze
   notes: null,
 })
 
+/** A time of day, "HH:MM" (24-hour clock). */
+export const TimeOfDaySchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 07:30.')
+export const MAX_MEALTIMES = 4
+export const WALK_SPEED_MIN = 0.25
+export const WALK_SPEED_MAX = 3
+
 /** Per-pet behaviour preferences (stored as JSON on the pet). */
 export const PetBehaviorSettingsSchema = z.object({
   photoMotion: z.enum(PHOTO_MOTIONS),
@@ -130,6 +136,12 @@ export const PetBehaviorSettingsSchema = z.object({
   glideWhenNoWalk: z.boolean(),
   followMouse: z.boolean(),
   reactToMouse: z.boolean(),
+  /** How fast the pet moves across the screen while walking (1 = normal), to match its steps. */
+  walkSpeed: z.number().min(WALK_SPEED_MIN).max(WALK_SPEED_MAX),
+  /** When the pet mostly sleeps (if it has sleeping artwork). Null: no bedtime. */
+  bedtime: z.object({ from: TimeOfDaySchema, to: TimeOfDaySchema }).strict().nullable(),
+  /** When the pet likes to eat and drink (if it has artwork for that). */
+  mealtimes: z.array(TimeOfDaySchema).max(MAX_MEALTIMES),
 })
 export type PetBehaviorSettings = z.infer<typeof PetBehaviorSettingsSchema>
 export const DEFAULT_PET_BEHAVIOR: Readonly<PetBehaviorSettings> = Object.freeze({
@@ -139,6 +151,9 @@ export const DEFAULT_PET_BEHAVIOR: Readonly<PetBehaviorSettings> = Object.freeze
   glideWhenNoWalk: false,
   followMouse: false,
   reactToMouse: true,
+  walkSpeed: 1,
+  bedtime: { from: '23:00', to: '07:00' },
+  mealtimes: ['08:00', '18:00'],
 })
 export const PetBehaviorPatchSchema = PetBehaviorSettingsSchema.partial().strict()
 
@@ -274,8 +289,22 @@ export interface PetDetail {
   animations: AnimationInfo[]
   media: MediaInfo[]
   behaviors: Partial<Record<Behavior, BehaviorAssignment>>
+  /** Behaviours the pet has its own artwork for (assigned, or a photo labelled with it). */
+  abilities: Behavior[]
+  /** How it gets around: its own walking animation, gliding (simulated), or it stays in place. */
+  movement: PetMovement
   createdAt: string
   updatedAt: string
+}
+
+export type PetMovement = 'walks' | 'glides' | 'stays'
+
+/** Whether a pet can move across the screen, and how. Only its own walking animation counts as walking. */
+export function movementOf(model: Pick<VisualModel, 'assets' | 'behaviors'>, settings: Pick<PetBehaviorSettings, 'roam' | 'glideWhenNoWalk'>): PetMovement {
+  if (!settings.roam) return 'stays'
+  const key = model.behaviors.walk
+  if (key && model.assets.some((a) => a.key === key && a.kind === 'animation' && a.urls.length > 1)) return 'walks'
+  return settings.glideWhenNoWalk ? 'glides' : 'stays'
 }
 
 /** Artwork the desktop window needs to draw a pet. */

@@ -1,31 +1,78 @@
 import { Menu, Tray, nativeImage, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
-import { APP_CONFIG, PET_SCALE_DEFAULT, type AppPage, type Settings } from '@mypet/shared-types'
+import {
+  APP_CONFIG,
+  BEHAVIOR_LABELS,
+  PET_SCALE_DEFAULT,
+  type AppPage,
+  type Behavior,
+  type NavTarget,
+  type PetBehaviorSettings,
+  type PetMovement,
+  type Settings,
+} from '@mypet/shared-types'
 
-/** Everything the tray and the pet's right-click menu can do. */
+/** What the pet's menu needs to know about one pet. */
+export interface PetMenuInfo {
+  name: string
+  builtin: boolean
+  /** Behaviours it has its own artwork for. */
+  abilities: Behavior[]
+  movement: PetMovement
+  /** It has its own walking animation. */
+  walks: boolean
+  /** It can move when asked (its own walking animation, or gliding is allowed). */
+  canWalk: boolean
+  settings: PetBehaviorSettings
+  current: Behavior | null
+  scale: number
+  opacity: number
+  displayKey: string | null
+}
+
+export interface DesktopPetEntry {
+  id: string
+  name: string
+  hidden: boolean
+}
+
+/** Everything the tray and the pets' right-click menus can do. */
 export interface MenuActions {
   settings(): Settings
-  activePet(): { id: string; name: string } | null
-  scaleOf(petId: string): number
-  openApp(page?: AppPage): void
-  setPetVisible(visible: boolean): void
+  desktopPets(): DesktopPetEntry[]
+  petInfo(petId: string): PetMenuInfo | null
+  displays(): { key: string; label: string }[]
+  openApp(to?: AppPage | NavTarget): void
+  setPetsVisible(visible: boolean): void
   setClickThrough(on: boolean): void
   setAlwaysOnTop(on: boolean): void
   resizePet(petId: string, direction: 1 | -1 | 0): void
+  setPetOpacity(petId: string, opacity: number): void
+  moveToDisplay(petId: string, displayKey: string): void
   resetPetPosition(petId: string): void
+  bringPetsBack(): void
+  doBehavior(petId: string, behavior: Behavior): void
+  wakePet(petId: string): void
+  updatePetBehavior(petId: string, patch: Partial<PetBehaviorSettings>): void
+  setPetHidden(petId: string, hidden: boolean): void
+  removePet(petId: string): void
   quit(): void
 }
+
+/** Behaviours offered under "Do something" (reactions and walking are handled separately). */
+const NOT_OFFERED: ReadonlySet<Behavior> = new Set<Behavior>(['idle', 'walk', 'run', 'wake', 'petted', 'held'])
+const OPACITIES = [1, 0.85, 0.7, 0.5]
 
 function sharedItems(a: MenuActions): MenuItemConstructorOptions[] {
   const s = a.settings()
   return [
     {
-      label: 'Let clicks pass through pet',
+      label: 'Let clicks pass through pets',
       type: 'checkbox',
       checked: s.display.interaction === 'click-through',
       click: (item) => a.setClickThrough(item.checked),
     },
     {
-      label: 'Keep pet on top of windows',
+      label: 'Keep pets on top of windows',
       type: 'checkbox',
       checked: s.display.alwaysOnTop,
       click: (item) => a.setAlwaysOnTop(item.checked),
@@ -35,52 +82,125 @@ function sharedItems(a: MenuActions): MenuItemConstructorOptions[] {
 
 export function buildTrayMenu(a: MenuActions, shortcutLabel: string | null): Menu {
   const s = a.settings()
-  const pet = a.activePet()
+  const pets = a.desktopPets()
+  const only = pets.length === 1 ? pets[0] : undefined
   const items: MenuItemConstructorOptions[] = [
     { label: `Open ${APP_CONFIG.appName}`, click: () => a.openApp() },
     { type: 'separator' },
-    pet
+    pets.length
       ? {
-          label: `Show ${pet.name} on desktop`,
+          label: only ? `Show ${only.name} on desktop` : 'Show pets on desktop',
           type: 'checkbox',
           checked: s.display.petVisible,
-          click: (item) => a.setPetVisible(item.checked),
+          click: (item) => a.setPetsVisible(item.checked),
         }
       : { label: 'No pet on the desktop yet', enabled: false },
+  ]
+  if (pets.length > 1) {
+    items.push({
+      label: 'Pets on desktop',
+      enabled: s.display.petVisible,
+      submenu: pets.map((p) => ({ label: p.name, type: 'checkbox', checked: !p.hidden, click: (item) => a.setPetHidden(p.id, !item.checked) })),
+    })
+  }
+  items.push(
     ...sharedItems(a),
     {
-      label: 'Bring pet back to the screen',
-      enabled: !!pet,
+      label: pets.length > 1 ? 'Bring pets back to the screen' : 'Bring pet back to the screen',
+      enabled: pets.length > 0,
       ...(shortcutLabel ? { sublabel: shortcutLabel } : {}),
-      click: () => pet && a.resetPetPosition(pet.id),
+      click: () => a.bringPetsBack(),
     },
     { type: 'separator' },
     { label: 'Settings', click: () => a.openApp('settings') },
     { label: 'Help', click: () => a.openApp('help') },
     { type: 'separator' },
     { label: `Quit ${APP_CONFIG.appName}`, click: () => a.quit() },
-  ]
+  )
   return Menu.buildFromTemplate(items)
 }
 
-export function popupPetMenu(a: MenuActions, petId: string, petName: string, win: BrowserWindow): void {
-  const scale = a.scaleOf(petId)
-  const menu = Menu.buildFromTemplate([
-    { label: petName, enabled: false },
+/** The menu items for one pet (exported for tests). */
+export function petMenuTemplate(a: MenuActions, petId: string, info: PetMenuInfo): MenuItemConstructorOptions[] {
+  const tricks = info.abilities.filter((b) => !NOT_OFFERED.has(b))
+  const doSomething: MenuItemConstructorOptions[] = tricks.map((b) => ({ label: BEHAVIOR_LABELS[b], click: () => a.doBehavior(petId, b) }))
+  if (info.canWalk) {
+    if (doSomething.length) doSomething.push({ type: 'separator' })
+    doSomething.push({ label: info.walks ? 'Walk somewhere' : 'Glide somewhere', click: () => a.doBehavior(petId, 'walk') })
+    if (info.walks && info.abilities.includes('run')) doSomething.push({ label: 'Run somewhere', click: () => a.doBehavior(petId, 'run') })
+  }
+  if (!doSomething.length) doSomething.push({ label: info.builtin ? 'Sample pets only sit still' : `${info.name} has no other poses or animations yet`, enabled: false })
+  if (!info.builtin) {
+    doSomething.push({ type: 'separator' }, { label: 'Teach new things in the Animation Studio…', click: () => a.openApp({ page: 'studio', petId }) })
+  }
+
+  const asleep = info.current === 'sleep' || info.current === 'lie'
+  const displays = a.displays()
+  const items: MenuItemConstructorOptions[] = [
+    { label: info.name, enabled: false },
     { type: 'separator' },
-    { label: 'Make bigger', accelerator: 'Ctrl+Scroll Up', registerAccelerator: false, click: () => a.resizePet(petId, 1) },
-    { label: 'Make smaller', accelerator: 'Ctrl+Scroll Down', registerAccelerator: false, click: () => a.resizePet(petId, -1) },
-    { label: 'Normal size', enabled: Math.abs(scale - PET_SCALE_DEFAULT) > 0.001, click: () => a.resizePet(petId, 0) },
+    ...(asleep ? [{ label: `Wake ${info.name} up`, click: () => a.wakePet(petId) }] : []),
+    { label: 'Do something', submenu: doSomething },
+    {
+      label: 'Stay in one place',
+      type: 'checkbox',
+      checked: !info.settings.roam,
+      enabled: info.canWalk || !info.settings.roam,
+      click: (item) => a.updatePetBehavior(petId, { roam: !item.checked }),
+    },
+    {
+      label: 'Follow my mouse',
+      type: 'checkbox',
+      checked: info.settings.followMouse,
+      enabled: info.movement !== 'stays',
+      click: (item) => a.updatePetBehavior(petId, { followMouse: item.checked }),
+    },
+    { type: 'separator' },
+    {
+      label: 'Size',
+      submenu: [
+        { label: 'Make bigger', accelerator: 'Ctrl+Scroll Up', registerAccelerator: false, click: () => a.resizePet(petId, 1) },
+        { label: 'Make smaller', accelerator: 'Ctrl+Scroll Down', registerAccelerator: false, click: () => a.resizePet(petId, -1) },
+        { label: 'Normal size', enabled: Math.abs(info.scale - PET_SCALE_DEFAULT) > 0.001, click: () => a.resizePet(petId, 0) },
+      ],
+    },
+    {
+      label: 'See-through',
+      submenu: OPACITIES.map((o) => ({
+        label: o === 1 ? 'Solid' : `${Math.round(o * 100)}%`,
+        type: 'radio',
+        checked: Math.abs(info.opacity - o) < 0.01,
+        click: () => a.setPetOpacity(petId, o),
+      })),
+    },
+    ...(displays.length > 1
+      ? [
+          {
+            label: 'Move to display',
+            submenu: displays.map((d): MenuItemConstructorOptions => ({ label: d.label, type: 'radio', checked: d.key === info.displayKey, click: () => a.moveToDisplay(petId, d.key) })),
+          },
+        ]
+      : []),
+    { label: 'Move back to the default spot', click: () => a.resetPetPosition(petId) },
     { type: 'separator' },
     ...sharedItems(a),
-    { label: 'Move back to the default spot', click: () => a.resetPetPosition(petId) },
-    { label: 'Hide pet', click: () => a.setPetVisible(false) },
     { type: 'separator' },
+    { label: `Hide ${info.name} for now`, click: () => a.setPetHidden(petId, true) },
+    { label: `Take ${info.name} off the desktop`, click: () => a.removePet(petId) },
+    ...(a.desktopPets().length > 1 ? [{ label: 'Hide all pets', click: () => a.setPetsVisible(false) }] : []),
+    { type: 'separator' },
+    { label: info.builtin ? `About ${info.name}…` : `Edit ${info.name}…`, click: () => a.openApp({ page: 'pet', petId }) },
     { label: `Open ${APP_CONFIG.appName}`, click: () => a.openApp() },
     { label: 'Settings', click: () => a.openApp('settings') },
     { label: `Quit ${APP_CONFIG.appName}`, click: () => a.quit() },
-  ])
-  menu.popup({ window: win })
+  ]
+  return items
+}
+
+export function popupPetMenu(a: MenuActions, petId: string, win: BrowserWindow): void {
+  const info = a.petInfo(petId)
+  if (!info) return
+  Menu.buildFromTemplate(petMenuTemplate(a, petId, info)).popup({ window: win })
 }
 
 export function createTray(iconPath: string, onClick: () => void): Tray {

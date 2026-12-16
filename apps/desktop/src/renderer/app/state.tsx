@@ -67,8 +67,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   const [jobs, setJobs] = useState<JobInfo[]>([])
   const [route, setRoute] = useState<Route>(() => {
-    const h = window.location.hash.slice(1) as AppPage
-    return { page: h || 'home' }
+    const [page, petId] = window.location.hash.slice(1).split('/') as [AppPage | '', string | undefined]
+    return petId ? { page: page || 'home', petId } : { page: page || 'home' }
   })
   const toastId = useRef(0)
 
@@ -116,7 +116,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       api.onSettingsChanged((s) => setSettings(s)),
       api.onPetsChanged(() => void refreshPets()),
       api.onJobsChanged((j) => setJobs(j)),
-      api.onNavigate((page) => setRoute({ page })),
+      api.onNavigate((t) => setRoute(t.petId ? { page: t.page, petId: t.petId } : { page: t.page })),
       api.onPlacementChanged((p) => setPlacement((cur) => (cur && cur.petId !== p.petId ? cur : p))),
     ]
     const onFocus = (): void => void refreshDisplays()

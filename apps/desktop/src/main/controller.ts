@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, globalShortcut, nativeTheme, Notification, shell, type Tray } from 'electron'
+import { app, BrowserWindow, dialog, globalShortcut, nativeTheme, Notification, powerMonitor, screen, shell, type Tray } from 'electron'
 import type Database from 'better-sqlite3'
 import { PlacementRepository } from '@mypet/database'
 import { stepScale } from '@mypet/desktop-overlay'
@@ -7,19 +7,23 @@ import {
   BEHAVIOR_LABELS,
   IPC,
   IPC_PETS,
+  MAX_PETS_ON_DESKTOP,
   PET_SCALE_DEFAULT,
+  movementOf,
   type AppInfo,
   type AppPage,
   type Behavior,
   type FilePickKind,
+  type NavTarget,
   type PetDetail,
   type Settings,
 } from '@mypet/shared-types'
+import { BehaviorEngine, type EnginePet } from './behavior/behavior-engine'
 import { registerIpc, type AppHandlers } from './ipc'
 import { buildTrayMenu, createTray, popupPetMenu, type MenuActions } from './menus'
 import type { Logger } from './logger'
 import type { DataPaths } from './paths'
-import type { PetService } from './services/pet-service'
+import type { PetService, PetVisual } from './services/pet-service'
 import type { AnimationService } from './services/animation-service'
 import type { ProcessingService } from './services/processing-service'
 import type { SettingsService } from './services/settings-service'
@@ -36,7 +40,11 @@ export interface ControllerDeps {
   animations: AnimationService
   preload: { app: string; pet: string }
   icons: { window: string; tray: string }
+  /** Speeds up pets' decisions (development and automated tests only). */
+  timeScale?: number
 }
+
+const AWAY_POLL_MS = 15_000
 
 const supportsTransparentClickThrough = process.platform === 'win32' || process.platform === 'darwin'
 
@@ -65,6 +73,10 @@ export class AppController {
   private readonly placements: PlacementRepository
   readonly mainWindow: MainWindowController
   readonly petWindows: PetWindowManager
+  readonly behavior: BehaviorEngine
+  private awayTimer: NodeJS.Timeout | null = null
+  private locked = false
+  private suspended = false
 
   constructor(private readonly d: ControllerDeps) {
     this.placements = new PlacementRepository(d.db)
@@ -82,11 +94,27 @@ export class AppController {
       hitTestMode: supportsTransparentClickThrough ? 'alpha' : 'window',
       log: d.log,
       onPlacementChanged: (p) => this.mainWindow.send(IPC.placementChanged, p),
-      onContextMenu: (petId, win) => {
-        const pet = d.pets.get(petId)
-        if (pet) popupPetMenu(this.menuActions, petId, pet.name, win)
+      onContextMenu: (petId, win) => popupPetMenu(this.menuActions, petId, win),
+      events: {
+        hover: (id, over) => this.behavior.hover(id, over),
+        held: (id, on) => this.behavior.held(id, on),
+        petted: (id) => this.behavior.petted(id),
+        poke: (id) => this.behavior.poke(id),
       },
     })
+    const w = this.petWindows
+    this.behavior = new BehaviorEngine(
+      {
+        play: (id, play) => w.play(id, play),
+        effect: (id, effect) => w.effect(id, effect),
+        setMoving: (id, moving) => w.setMoving(id, moving),
+        frame: (id) => w.frame(id),
+        moveX: (id, x) => w.moveX(id, x),
+        saveSpot: (id) => w.saveSpot(id),
+        cursor: () => screen.getCursorScreenPoint(),
+      },
+      { timeScale: d.timeScale ?? 1 },
+    )
   }
 
   get launchAtLoginSupported(): boolean {
@@ -107,6 +135,8 @@ export class AppController {
 
     registerIpc(this.handlers, this.petWindows)
     settings.onChange((next, prev) => this.onSettingsChanged(next, prev))
+    this.behavior.setActivity(settings.get().activity)
+    this.watchPower()
 
     this.applyLoginItem()
     this.syncPetWindows()
@@ -119,29 +149,72 @@ export class AppController {
   }
 
   shutdown(): void {
+    if (this.awayTimer) clearInterval(this.awayTimer)
+    this.awayTimer = null
+    this.behavior.dispose()
     globalShortcut.unregisterAll()
     this.petWindows.closeAll()
     this.tray?.destroy()
     this.tray = null
   }
 
-  openApp(page?: AppPage): void {
-    this.mainWindow.show(page)
+  openApp(to?: AppPage | NavTarget): void {
+    this.mainWindow.show(to)
+  }
+
+  /**
+   * Pets pause while the screen is locked or the computer sleeps, and nap (if they can) while
+   * you're away. Only the time since the last keyboard or mouse use is read, never what you do.
+   */
+  private watchPower(): void {
+    const apply = (): void => {
+      const paused = this.locked || this.suspended
+      this.behavior.setPaused(paused)
+      this.petWindows.setPaused(paused)
+    }
+    powerMonitor.on('lock-screen', () => ((this.locked = true), apply()))
+    powerMonitor.on('unlock-screen', () => ((this.locked = false), apply()))
+    powerMonitor.on('suspend', () => ((this.suspended = true), apply()))
+    powerMonitor.on('resume', () => ((this.suspended = false), apply()))
+    const poll = (): void => {
+      const { awayMinutes } = this.d.settings.get().activity
+      try {
+        this.behavior.setAway(powerMonitor.getSystemIdleTime() >= awayMinutes * 60)
+      } catch (err) {
+        this.d.log.warn('Could not read idle time', err)
+      }
+    }
+    this.awayTimer = setInterval(poll, AWAY_POLL_MS)
   }
 
   /** Recovery shortcut: make pets visible, clickable and on-screen, and open the app. */
   recover(): void {
     this.d.log.info('Recovery shortcut used')
     this.d.settings.update({ display: { petVisible: true, interaction: 'interactive' } })
-    for (const v of this.d.pets.activeVisuals()) this.petWindows.resetPosition(v.pet.id)
+    this.bringPetsBack()
     this.openApp()
+  }
+
+  private bringPetsBack(): void {
+    this.behavior.stopWalking()
+    for (const v of this.d.pets.activeVisuals()) this.petWindows.resetPosition(v.pet.id)
   }
 
   // ---- state sync ----------------------------------------------------------------------
 
   private syncPetWindows(): void {
-    if (!this.d.settings.get().display.petVisible) this.petWindows.closeAll()
-    else this.petWindows.sync(this.d.pets.activeVisuals())
+    if (!this.d.settings.get().display.petVisible) {
+      this.petWindows.closeAll()
+      this.behavior.sync([])
+      return
+    }
+    const visuals = this.d.pets.activeVisuals()
+    this.petWindows.sync(visuals)
+    this.behavior.sync(visuals.map((v) => this.enginePet(v)))
+  }
+
+  private enginePet(v: PetVisual): EnginePet {
+    return { id: v.pet.id, profile: this.d.pets.profileOf(v.pet), settings: this.d.pets.behaviorSettings(v.pet), model: v.model }
   }
 
   /** Something about a pet changed (new photo finished, profile edited...). */
@@ -160,6 +233,7 @@ export class AppController {
       this.syncPetWindows()
     }
     if (JSON.stringify(next.startup) !== JSON.stringify(prev.startup)) this.applyLoginItem()
+    if (JSON.stringify(next.activity) !== JSON.stringify(prev.activity)) this.behavior.setActivity(next.activity)
     this.mainWindow.send(IPC.settingsChanged, next)
     this.refreshTray()
   }
@@ -188,6 +262,12 @@ export class AppController {
   }
 
   private setPetActive(petId: string, active: boolean): void {
+    if (active) {
+      const others = this.d.pets.pets.listActive().filter((p) => p.id !== petId)
+      if (others.length >= MAX_PETS_ON_DESKTOP) {
+        throw new Error(`Up to ${MAX_PETS_ON_DESKTOP} pets can be on your desktop at once. Take one off first.`)
+      }
+    }
     this.d.pets.setActive(petId, active)
     if (active && !this.d.settings.get().display.petVisible) this.d.settings.update({ display: { petVisible: true } })
     this.syncPetWindows()
@@ -353,25 +433,15 @@ export class AppController {
     previewBehavior: (id, behavior) => this.previewBehavior(id, behavior),
   }
 
-  private previewTimers = new Map<string, NodeJS.Timeout>()
-
-  /** Show a behaviour on the desktop for a while, then go back to the usual idle artwork. */
+  /** Show a behaviour on the desktop for a while (walking moves the pet), then carry on as usual. */
   private previewBehavior(petId: string, behavior: Behavior): void {
     const visual = this.d.pets.visual(petId)
     if (!visual) throw new Error('This pet has nothing to show yet.')
     if (!visual.model.behaviors[behavior]) throw new Error(`Nothing is chosen for "${BEHAVIOR_LABELS[behavior]}" yet.`)
-    if (!this.petWindows.play(petId, { behavior })) throw new Error('Put this pet on your desktop first, then try the preview again.')
     const asset = visual.model.assets.find((a) => a.key === visual.model.behaviors[behavior])
     const clipMs = asset && asset.kind === 'animation' && asset.fps > 0 ? (asset.urls.length / asset.fps / asset.speed) * 1000 : 0
     const ms = Math.min(20_000, Math.max(6000, clipMs * 2))
-    clearTimeout(this.previewTimers.get(petId))
-    this.previewTimers.set(
-      petId,
-      setTimeout(() => {
-        this.previewTimers.delete(petId)
-        this.petWindows.play(petId, { behavior: 'idle' })
-      }, ms),
-    )
+    if (!this.behavior.command(petId, behavior, ms)) throw new Error('Put this pet on your desktop first, then try the preview again.')
   }
 
   private quit(): void {
@@ -381,20 +451,62 @@ export class AppController {
 
   private readonly menuActions: MenuActions = {
     settings: () => this.d.settings.get(),
-    activePet: () => {
-      const v = this.d.pets.activeVisual()
-      return v ? { id: v.pet.id, name: v.pet.name } : null
+    desktopPets: () =>
+      this.d.pets.pets
+        .listActive()
+        .filter((p) => !!this.d.pets.visual(p.id))
+        .map((p) => ({ id: p.id, name: p.name, hidden: p.isHidden })),
+    petInfo: (petId) => {
+      const v = this.d.pets.visual(petId)
+      if (!v) return null
+      const settings = this.d.pets.behaviorSettings(v.pet)
+      const walks = movementOf(v.model, { roam: true, glideWhenNoWalk: false }) === 'walks'
+      const placement = this.placements.get(petId)
+      return {
+        name: v.pet.name,
+        builtin: v.pet.origin === 'builtin',
+        abilities: Object.keys(v.model.behaviors) as Behavior[],
+        movement: movementOf(v.model, settings),
+        walks,
+        canWalk: walks || settings.glideWhenNoWalk,
+        settings,
+        current: this.behavior.snapshot().find((x) => x.petId === petId)?.behavior ?? null,
+        scale: placement.scale,
+        opacity: placement.opacity,
+        displayKey: this.petWindows.frame(petId)?.displayKey ?? placement.displayKey,
+      }
     },
-    scaleOf: (petId) => this.placements.get(petId).scale,
-    openApp: (page) => this.openApp(page),
-    setPetVisible: (visible) => this.d.settings.update({ display: { petVisible: visible } }),
+    displays: () => this.petWindows.displayInfo().map((d) => ({ key: d.key, label: d.label })),
+    openApp: (to) => this.openApp(to),
+    setPetsVisible: (visible) => this.d.settings.update({ display: { petVisible: visible } }),
     setClickThrough: (on) => this.d.settings.update({ display: { interaction: on ? 'click-through' : 'interactive' } }),
     setAlwaysOnTop: (on) => this.d.settings.update({ display: { alwaysOnTop: on } }),
     resizePet: (petId, direction) => {
       const scale = direction === 0 ? PET_SCALE_DEFAULT : stepScale(this.placements.get(petId).scale, direction)
       this.petWindows.setScale(petId, scale)
     },
+    setPetOpacity: (petId, opacity) => this.petWindows.setOpacity(petId, opacity),
+    moveToDisplay: (petId, key) => this.guardMenu(() => this.petWindows.setDisplay(petId, key)),
     resetPetPosition: (petId) => this.petWindows.resetPosition(petId),
+    bringPetsBack: () => this.bringPetsBack(),
+    doBehavior: (petId, behavior) => this.behavior.command(petId, behavior),
+    wakePet: (petId) => this.behavior.wake(petId),
+    updatePetBehavior: (petId, patch) =>
+      this.guardMenu(() => {
+        this.d.pets.updateBehavior(petId, patch)
+        this.petChanged(petId)
+      }),
+    setPetHidden: (petId, hidden) => this.guardMenu(() => this.setPetHidden(petId, hidden)),
+    removePet: (petId) => this.guardMenu(() => this.setPetActive(petId, false)),
     quit: () => this.quit(),
+  }
+
+  /** Menu clicks have nowhere to show an error, so log it instead of crashing. */
+  private guardMenu(fn: () => unknown): void {
+    try {
+      fn()
+    } catch (err) {
+      this.d.log.warn('Menu action failed', err)
+    }
   }
 }

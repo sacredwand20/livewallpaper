@@ -23,6 +23,8 @@ export const IPC = {
   overlayDragEnd: 'overlay:drag-end',
   overlayContextMenu: 'overlay:context-menu',
   overlayWheelResize: 'overlay:wheel-resize',
+  overlayPetted: 'overlay:petted',
+  overlayPoke: 'overlay:poke',
   overlayReady: 'overlay:ready',
 } as const
 

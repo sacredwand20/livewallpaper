@@ -52,6 +52,14 @@ interface PetWindow {
   restarts: number
 }
 
+/** Pointer activity on a pet, for the behaviour engine. */
+export interface PetWindowEvents {
+  hover(petId: string, over: boolean): void
+  held(petId: string, on: boolean): void
+  petted(petId: string): void
+  poke(petId: string): void
+}
+
 export interface PetWindowDeps {
   preload: string
   placements: PlacementRepository
@@ -60,6 +68,7 @@ export interface PetWindowDeps {
   log: Logger
   onPlacementChanged: (placement: PetPlacement) => void
   onContextMenu: (petId: string, win: BrowserWindow) => void
+  events: PetWindowEvents
 }
 
 interface ScreenDisplay extends DisplayLike {
@@ -274,10 +283,53 @@ export class PetWindowManager {
 
   /** Ask a pet on the desktop to do something (e.g. preview an animation). False if it isn't showing. */
   play(petId: string, play: NonNullable<OverlayUpdate['play']>): boolean {
-    const state = this.pets.get(petId)
-    if (!state || state.win.isDestroyed() || !state.ready || !state.win.isVisible()) return false
+    const state = this.showing(petId)
+    if (!state) return false
     this.sendUpdate(state, { play })
     return true
+  }
+
+  private showing(petId: string): PetWindow | null {
+    const state = this.pets.get(petId)
+    return state && !state.win.isDestroyed() && state.ready && state.win.isVisible() ? state : null
+  }
+
+  effect(petId: string, effect: NonNullable<OverlayUpdate['effect']>): void {
+    const state = this.showing(petId)
+    if (state) this.sendUpdate(state, { effect })
+  }
+
+  setMoving(petId: string, moving: boolean): void {
+    const state = this.pets.get(petId)
+    if (state) this.sendUpdate(state, { moving })
+  }
+
+  /** Stop drawing (screen locked, computer asleep) or start again. */
+  setPaused(paused: boolean): void {
+    for (const state of this.pets.values()) this.sendUpdate(state, { paused })
+  }
+
+  /** Where a pet's window is, for walking. Null while it's hidden or being dragged. */
+  frame(petId: string): { bounds: Rect; area: Rect; displayKey: string } | null {
+    const state = this.showing(petId)
+    if (!state || state.drag) return null
+    const bounds = toRect(state.win.getBounds())
+    const display = this.displayMatching(bounds)
+    return { bounds, area: display.workArea, displayKey: display.key }
+  }
+
+  /** Move a pet sideways (walking). Its size and height on screen stay the same. */
+  moveX(petId: string, x: number): void {
+    const state = this.pets.get(petId)
+    if (!state || state.win.isDestroyed() || state.drag) return
+    const b = state.win.getBounds()
+    if (b.x !== Math.round(x)) state.win.setBounds({ x: Math.round(x), y: b.y, width: b.width, height: b.height })
+  }
+
+  /** Remember where a pet is now (after it walked somewhere). */
+  saveSpot(petId: string): void {
+    const state = this.pets.get(petId)
+    if (state && !state.win.isDestroyed() && !state.drag) this.savePosition(state)
   }
 
   private sendUpdate(state: PetWindow, update: OverlayUpdate): void {
@@ -314,6 +366,17 @@ export class PetWindowManager {
     if (state.hover === over) return
     state.hover = over
     this.applyMouseMode(state)
+    this.deps.events.hover(state.petId, over)
+  }
+
+  handlePetted(state: PetWindow): void {
+    if (this.deps.settings().display.interaction === 'click-through' || state.drag) return
+    this.deps.events.petted(state.petId)
+  }
+
+  handlePoke(state: PetWindow): void {
+    if (this.deps.settings().display.interaction === 'click-through' || state.drag) return
+    this.deps.events.poke(state.petId)
   }
 
   handleContextMenu(state: PetWindow): void {
@@ -347,6 +410,7 @@ export class PetWindowManager {
     }, DRAG_INTERVAL_MS)
     state.drag = { timer, offset, size }
     this.applyMouseMode(state)
+    this.deps.events.held(state.petId, true)
   }
 
   stopDrag(state: PetWindow, persist: boolean): void {
@@ -354,6 +418,7 @@ export class PetWindowManager {
     this.clearDrag(state)
     this.applyMouseMode(state)
     if (persist && !state.win.isDestroyed()) this.savePosition(state)
+    this.deps.events.held(state.petId, false)
   }
 
   private clearDrag(state: PetWindow): void {
