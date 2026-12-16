@@ -136,7 +136,7 @@ export class AnimationService {
     }
   }
 
-  /** Delete the app's copy of a video. Animations made from it are kept. */
+  /** Delete the app's copy of a video or sound. Animations made from a video are kept. */
   async deleteMedia(mediaId: string): Promise<void> {
     const media = this.pets.media.get(mediaId)
     if (!media) return
@@ -146,6 +146,7 @@ export class AnimationService {
       if (a.mediaId === media.id && a.status === 'pending') await this.processing.cancelForTarget(a.id)
     }
     this.pets.media.delete(media.id)
+    if (media.kind === 'sound') this.pets.forgetSound(media.petId, media.id)
     await this.pets.files.removeStored(media.petId, media.storedFile)
     await this.pets.files.removeDir(this.pets.files.mediaDir(media.petId, media.id))
     this.notify.pet(media.petId)

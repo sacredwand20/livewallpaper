@@ -119,7 +119,7 @@ function start(): void {
     processing,
     animations,
     wallpapers: new WallpaperService(db, paths.wallpapers),
-    preload: { app: join(__dirname, '../preload/app.js'), pet: join(__dirname, '../preload/pet.js'), wallpaper: join(__dirname, '../preload/wallpaper.js') },
+    preload: { app: join(__dirname, '../preload/app.js'), pet: join(__dirname, '../preload/pet.js'), wallpaper: join(__dirname, '../preload/wallpaper.js'), bubble: join(__dirname, '../preload/bubble.js') },
     icons: { window: unpacked(windowIcon), tray: unpacked(process.platform === 'win32' ? trayIconIco : trayIconPng) },
     helperExe: helperPath(app.isPackaged, process.resourcesPath, app.getAppPath()),
     // Faster pet decisions for development and automated tests; ignored in the installed app.

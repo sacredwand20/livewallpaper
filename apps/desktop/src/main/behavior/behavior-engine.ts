@@ -108,6 +108,7 @@ const PET_WINDOW_MARGIN = 12
 
 export class BehaviorEngine {
   private readonly brains = new Map<string, Brain>()
+  private focus = false
   private activity: ActivitySettings = { autonomous: true, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true, quietHours: null }
   private paused = false
   private away = false
@@ -341,6 +342,18 @@ export class BehaviorEngine {
     return true
   }
 
+  /** The pet is saying something (a reminder): it stops and sits, if it can, for a moment. */
+  speak(petId: string): void {
+    const b = this.brains.get(petId)
+    if (!b || this.paused || b.mode === 'away' || b.held) return
+    this.command(petId, b.abilities.has('sit') ? 'sit' : 'idle', 6000)
+  }
+
+  /** Focus sessions: pets stay calm, as in quiet hours. */
+  setFocus(on: boolean): void {
+    this.focus = on
+  }
+
   /** Wake a sleeping pet (from its menu). */
   wake(petId: string): void {
     const b = this.brains.get(petId)
@@ -356,10 +369,11 @@ export class BehaviorEngine {
 
   private routine(b: Brain): RoutineState {
     const d = this.clock()
-    return routineAt(d.getHours() * 60 + d.getMinutes(), b.pet.settings.bedtime, b.pet.settings.mealtimes, {
+    const r = routineAt(d.getHours() * 60 + d.getMinutes(), b.pet.settings.bedtime, b.pet.settings.mealtimes, {
       routines: b.pet.settings.routines,
       quietHours: this.activity.quietHours,
     })
+    return this.focus ? { ...r, quiet: true } : r
   }
 
   private decide(b: Brain): void {

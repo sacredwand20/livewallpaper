@@ -203,6 +203,8 @@ export class PetWindowManager {
         webSecurity: true,
         spellcheck: false,
         backgroundThrottling: false,
+        // The pet's own sounds play without a click first.
+        autoplayPolicy: 'no-user-gesture-required',
         devTools: !app.isPackaged,
       },
     })
@@ -316,6 +318,11 @@ export class PetWindowManager {
   effect(petId: string, effect: NonNullable<OverlayUpdate['effect']>): void {
     const state = this.showing(petId)
     if (state) this.sendUpdate(state, { effect })
+  }
+
+  sound(petId: string, sound: NonNullable<OverlayUpdate['sound']>): void {
+    const state = this.showing(petId)
+    if (state) this.sendUpdate(state, { sound })
   }
 
   setMoving(petId: string, moving: boolean): void {

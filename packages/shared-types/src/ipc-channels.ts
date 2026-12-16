@@ -36,6 +36,8 @@ export const IPC_PETS = {
   petUpdateBehavior: 'pet:update-behavior',
   petDelete: 'pet:delete',
   petDuplicate: 'pet:duplicate',
+  soundImport: 'pet:sound-import',
+  soundAssign: 'pet:sound-assign',
   petSetActive: 'pet:set-active',
   petSetHidden: 'pet:set-hidden',
   petSetMainPose: 'pet:set-main-pose',
@@ -90,4 +92,29 @@ export const IPC_WALLPAPER = {
   pagePetted: 'wallpaper-page:petted',
   pagePoke: 'wallpaper-page:poke',
   pageUpdate: 'wallpaper-page:update',
+} as const
+
+/** Reminders, tasks and the focus timer (app page), and the speech-bubble window's channels. */
+export const IPC_ACTIVITIES = {
+  status: 'activities:status',
+  changed: 'activities:changed',
+  reminderCreate: 'activities:reminder-create',
+  reminderUpdate: 'activities:reminder-update',
+  reminderDelete: 'activities:reminder-delete',
+  taskCreate: 'activities:task-create',
+  taskUpdate: 'activities:task-update',
+  taskDelete: 'activities:task-delete',
+  taskClearDone: 'activities:task-clear-done',
+  pomodoro: 'activities:pomodoro',
+  setFocus: 'activities:set-focus',
+  bubbleAct: 'activities:bubble-act',
+  careGet: 'activities:care-get',
+  careAct: 'activities:care-act',
+  careChanged: 'activities:care-changed',
+  testBubble: 'activities:test-bubble',
+  // the bubble window
+  pageReady: 'bubble:ready',
+  pageShow: 'bubble:show',
+  pageAct: 'bubble:act',
+  pageResize: 'bubble:resize',
 } as const

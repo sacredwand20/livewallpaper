@@ -188,6 +188,46 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 5,
+    name: 'reminders and tasks',
+    sql: `
+      CREATE TABLE reminders (
+        id             TEXT PRIMARY KEY,
+        kind           TEXT NOT NULL CHECK (kind IN ('break', 'water', 'stretch', 'bedtime', 'custom')),
+        text           TEXT NOT NULL CHECK (length(text) BETWEEN 1 AND 200),
+        schedule_json  TEXT NOT NULL,
+        enabled        INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+        pet_id         TEXT REFERENCES pets(id) ON DELETE SET NULL,
+        last_shown_at  TEXT,
+        snoozed_until  TEXT,
+        created_at     TEXT NOT NULL,
+        updated_at     TEXT NOT NULL
+      );
+      CREATE TABLE tasks (
+        id            TEXT PRIMARY KEY,
+        title         TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 200),
+        due_at        TEXT,
+        done          INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0, 1)),
+        done_at       TEXT,
+        notified      INTEGER NOT NULL DEFAULT 0 CHECK (notified IN (0, 1)),
+        snoozed_until TEXT,
+        created_at    TEXT NOT NULL
+      );
+    `,
+  },
+  {
+    version: 6,
+    name: 'optional pet care',
+    sql: `
+      CREATE TABLE pet_care (
+        pet_id      TEXT PRIMARY KEY REFERENCES pets(id) ON DELETE CASCADE,
+        stats_json  TEXT NOT NULL,
+        last_ask_at TEXT,
+        updated_at  TEXT NOT NULL
+      );
+    `,
+  },
 ]
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0)

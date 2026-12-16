@@ -4,7 +4,7 @@ import { constants as fsConstants, createReadStream } from 'node:fs'
 import { copyFile, mkdir, open, readdir, rm, stat, unlink } from 'node:fs/promises'
 import { basename, extname, isAbsolute, join } from 'node:path'
 
-export type MediaType = 'photo' | 'video' | 'animated' | 'heic'
+export type MediaType = 'photo' | 'video' | 'animated' | 'heic' | 'sound'
 
 export interface Sniffed {
   type: MediaType
@@ -16,6 +16,7 @@ export const LIMITS = {
   photoBytes: 60 * 1024 * 1024,
   videoBytes: 2 * 1024 * 1024 * 1024,
   animatedBytes: 100 * 1024 * 1024,
+  soundBytes: 10 * 1024 * 1024,
 } as const
 
 export class ImportError extends Error {
@@ -46,6 +47,11 @@ export function sniffBytes(head: Uint8Array): Sniffed | null {
     return ascii(12, 16) === 'VP8X' && ((b[20] ?? 0) & 0x02) !== 0 ? { type: 'animated', ext: '.webp' } : { type: 'photo', ext: '.webp' }
   }
   if (ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a') return { type: 'animated', ext: '.gif' }
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE') return { type: 'sound', ext: '.wav' }
+  if (ascii(0, 4) === 'OggS') return { type: 'sound', ext: '.ogg' }
+  if (ascii(0, 4) === 'fLaC') return { type: 'sound', ext: '.flac' }
+  if (ascii(0, 3) === 'ID3' || (b[0] === 0xff && ((b[1] ?? 0) & 0xe6) === 0xe2)) return { type: 'sound', ext: '.mp3' }
+  if (ascii(4, 8) === 'ftyp' && ['M4A ', 'M4B '].includes(ascii(8, 12))) return { type: 'sound', ext: '.m4a' }
   if (ascii(4, 8) === 'ftyp') {
     const brand = ascii(8, 12)
     if (['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1', 'avif'].includes(brand)) return { type: 'heic', ext: brand === 'avif' ? '.avif' : '.heic' }
@@ -120,13 +126,15 @@ export class PetFiles {
     if (!info.isFile()) throw new ImportError('not_file', `"${basename(source)}" is not a file.`)
     const sniffed = await sniffFile(source)
     const name = basename(source)
+    if (!sniffed && allowed.length === 1 && allowed[0] === 'sound') throw new ImportError('unsupported', `"${name}" isn't a sound MyPet can play. Use MP3, WAV, OGG, M4A or FLAC.`)
     if (!sniffed) throw new ImportError('unsupported', `"${name}" isn't a supported photo or video. Use JPG, PNG, WebP, MP4, MOV or WebM.`)
     if (sniffed.type === 'heic' && !allowed.includes('heic')) throw new ImportError('heic', `"${name}" is a HEIC photo. ${HEIC_HELP}`)
     if (!allowed.includes(sniffed.type)) {
-      const want = allowed.includes('video') ? 'a photo or video' : allowed.includes('animated') ? 'an animation' : 'a photo'
+      const want = allowed.includes('sound') ? 'a sound (MP3, WAV, OGG, M4A or FLAC)' : allowed.includes('video') ? 'a photo or video' : allowed.includes('animated') ? 'an animation' : 'a photo'
       throw new ImportError('wrong_type', `"${name}" isn't ${want}.`)
     }
-    const limit = sniffed.type === 'video' ? LIMITS.videoBytes : sniffed.type === 'animated' ? LIMITS.animatedBytes : LIMITS.photoBytes
+    const limit =
+      sniffed.type === 'video' ? LIMITS.videoBytes : sniffed.type === 'animated' ? LIMITS.animatedBytes : sniffed.type === 'sound' ? LIMITS.soundBytes : LIMITS.photoBytes
     if (info.size > limit) throw new ImportError('too_large', `"${name}" is larger than ${Math.round(limit / 1024 / 1024)} MB.`)
     if (info.size === 0) throw new ImportError('empty', `"${name}" is empty.`)
 

@@ -218,6 +218,51 @@ Help page says so; use the tray icon instead.
 - **Appearance:** match Windows, light or dark.
 - **Privacy and data:** shows where your data is stored and opens the folder.
 
+## Reminders, tasks and the focus timer
+
+Open **Activities** (or **Reminders and tasks…** in the tray menu).
+
+- **Focus timer:** **Start focus** runs a session (25 minutes by default) followed by a break; after
+  four sessions you get a longer break. While a session runs, pets stay calm and break, water and
+  stretch reminders wait until it ends. **Focus mode** does the same without a timer. You can pause,
+  finish early or stop, and change the lengths. The tray can start and stop it too.
+- **Reminders:** *Take a break*, *Drink some water*, *Stretch* and *Bedtime* are ready to switch on.
+  Add your own with **Add reminder**: every few minutes **at the computer** (time away doesn't
+  count, and the count starts again when you're back), or at a time of day on the days you pick.
+  Choose which pet says it.
+- **Tasks:** add things to do, with an optional due time. The pet tells you when one is due.
+- **Speech bubbles:** the pet stops, sits (if it can) and says it in a bubble above it. The bubble
+  never takes the keyboard from what you're typing. Answer with **Done**, **Snooze** or **Dismiss**
+  (or Esc), in the bubble or under **Messages** on the Activities page. With no pet on the desktop,
+  a Windows notification appears instead.
+- **Quiet hours** (Settings → Pet activity) also hold break, water and stretch reminders; your own
+  reminders and tasks still come on time. **Message settings** lets you turn bubbles,
+  notifications, holding and "what I missed" on or off, and choose the snooze length.
+- **While MyPet wasn't running:** when it starts, it tells you once about reminders from the last
+  12 hours and overdue tasks.
+
+## Pet care (optional)
+
+**Settings → Pet care** is **Off** by default. **Companion mode** gives each pet gentle needs
+(food, water, energy, affection, happiness) that go down slowly only while it's on your desktop
+and never below 40%; the pet never asks. **Care mode** lets them go lower (never below 10%) and the
+pet politely asks for food, water or attention, at most every two hours. In every mode the pet
+never gets ill, runs away or dies, and nothing is taken away from you.
+
+Look after a pet from its right-click menu (**Pet**, **Feed**, **Give water**, **Play**) or from
+**Care for …** on its page. It reacts with its own eating, drinking or playing animation if it
+has one, and with hearts otherwise. **Talk** makes it say a short phrase that suits its mood and
+personality (fixed phrases, not AI). **Do a trick** lists everything else it can do.
+
+## Sounds
+
+Pets only play sounds **you** add: on a pet's page, **Sounds → Add a sound…** (MP3, WAV, OGG, M4A
+or FLAC, up to 10 MB; MyPet keeps a copy and never changes your file). Then choose which sound
+plays when the pet is petted, eats, drinks, plays, says something, falls asleep, wakes up or jumps.
+**Mute** silences one pet. **Settings → Sounds** has the volume, turns all pet sounds off, keeps
+them quiet during quiet hours and focus sessions, and can add a soft chime (a tone made by the
+app, not a recording) when a pet has a message. MyPet ships no sound recordings.
+
 ## Privacy
 
 Everything stays on your computer. There is no account, no tracking and no uploads. Photos and
@@ -225,4 +270,4 @@ videos are processed by a program bundled with the app, which has no internet ac
 
 ## Coming next
 
-- Reminders, focus sessions and tasks, optional AI features, sounds, pet care, and backup and export.
+- Optional AI features, and backup and export.

@@ -111,6 +111,7 @@ async function start(): Promise<void> {
     }
     if (update.moving !== undefined) document.body.dataset.moving = String(update.moving)
     if (update.effect === 'hearts') showHearts(player.rect)
+    if (update.sound) playSound(update.sound.url, update.sound.volume)
     if (update.paused !== undefined) renderer.setPaused(update.paused)
     if (update.maxFps !== undefined) renderer.setMaxFps(update.maxFps)
     if (update.interaction !== undefined) {
@@ -125,6 +126,17 @@ async function start(): Promise<void> {
 
   // Tell the main process to show the window once the first frame is on screen.
   requestAnimationFrame(() => requestAnimationFrame(() => host.ready()))
+}
+
+let audio: HTMLAudioElement | null = null
+
+/** One of the pet's own sounds (only one at a time). */
+function playSound(url: string, volume: number): void {
+  audio?.pause()
+  audio = new Audio(url)
+  audio.volume = Math.min(1, Math.max(0, volume))
+  document.body.dataset.sound = url.split('/').pop() ?? ''
+  void audio.play().catch(() => undefined)
 }
 
 const SVG = 'http://www.w3.org/2000/svg'

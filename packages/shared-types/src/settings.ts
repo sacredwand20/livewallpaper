@@ -57,6 +57,46 @@ export const WallpaperSettingsSchema = z.object({
 })
 export type WallpaperSettings = z.infer<typeof WallpaperSettingsSchema>
 
+export const ReminderSettingsSchema = z.object({
+  /** Reminders, due tasks and the focus timer can show messages. */
+  enabled: z.boolean(),
+  /** Show messages in a speech bubble next to a pet on the desktop. */
+  bubbles: z.boolean(),
+  /** When no pet is on the desktop, show a Windows notification instead. */
+  systemNotifications: z.boolean(),
+  /** How long "Snooze" waits. */
+  snoozeMinutes: z.number().int().min(1).max(120),
+  /** Hold repeating reminders (break, water, stretch) during focus sessions and quiet hours. */
+  holdWhenFocused: z.boolean(),
+  /** On start, tell you about reminders and tasks that came due while the app wasn't running. */
+  showMissed: z.boolean(),
+  focusMinutes: z.number().int().min(5).max(120),
+  shortBreakMinutes: z.number().int().min(1).max(60),
+  longBreakMinutes: z.number().int().min(5).max(60),
+  /** A long break after this many focus sessions. */
+  longBreakEvery: z.number().int().min(2).max(8),
+  /** Start the next break or focus session without asking. */
+  autoContinue: z.boolean(),
+})
+export type ReminderSettings = z.infer<typeof ReminderSettingsSchema>
+
+export const CareSettingsSchema = z.object({
+  /** Off: no needs. Companion: gentle needs that never drop below 40%. Care: lower, and the pet asks. */
+  mode: z.enum(['off', 'companion', 'care']),
+})
+export type CareSettings = z.infer<typeof CareSettingsSchema>
+
+export const SoundSettingsSchema = z.object({
+  /** Pets play the sounds you gave them. */
+  enabled: z.boolean(),
+  volume: z.number().min(0).max(1),
+  muteInQuietHours: z.boolean(),
+  muteWhenFocused: z.boolean(),
+  /** A soft chime (made by the app, not a recording) when a pet has a message for you. */
+  messageChime: z.boolean(),
+})
+export type SoundSettings = z.infer<typeof SoundSettingsSchema>
+
 export const SettingsSchema = z.object({
   display: DisplaySettingsSchema,
   startup: StartupSettingsSchema,
@@ -64,11 +104,14 @@ export const SettingsSchema = z.object({
   notices: NoticeSettingsSchema,
   activity: ActivitySettingsSchema,
   wallpaper: WallpaperSettingsSchema,
+  reminders: ReminderSettingsSchema,
+  care: CareSettingsSchema,
+  sound: SoundSettingsSchema,
 })
 export type Settings = z.infer<typeof SettingsSchema>
 export type SettingsSection = keyof Settings
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper']
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper', 'reminders', 'care', 'sound']
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   display: { petVisible: true, interaction: 'interactive', alwaysOnTop: true, desktopOnly: false },
@@ -77,6 +120,21 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   notices: { trayHintShown: false },
   activity: { autonomous: true, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true, quietHours: null },
   wallpaper: { enabled: false, interactive: true, pauseOnBattery: true },
+  reminders: {
+    enabled: true,
+    bubbles: true,
+    systemNotifications: true,
+    snoozeMinutes: 10,
+    holdWhenFocused: true,
+    showMissed: true,
+    focusMinutes: 25,
+    shortBreakMinutes: 5,
+    longBreakMinutes: 15,
+    longBreakEvery: 4,
+    autoContinue: false,
+  },
+  care: { mode: 'off' },
+  sound: { enabled: true, volume: 0.6, muteInQuietHours: true, muteWhenFocused: true, messageChime: false },
 })
 
 export const SettingsPatchSchema = z
@@ -87,6 +145,9 @@ export const SettingsPatchSchema = z
     notices: NoticeSettingsSchema.partial().strict().optional(),
     activity: ActivitySettingsSchema.partial().strict().optional(),
     wallpaper: WallpaperSettingsSchema.partial().strict().optional(),
+    reminders: ReminderSettingsSchema.partial().strict().optional(),
+    care: CareSettingsSchema.partial().strict().optional(),
+    sound: SoundSettingsSchema.partial().strict().optional(),
   })
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -98,6 +159,9 @@ const SECTION_SCHEMAS = {
   notices: NoticeSettingsSchema,
   activity: ActivitySettingsSchema,
   wallpaper: WallpaperSettingsSchema,
+  reminders: ReminderSettingsSchema,
+  care: CareSettingsSchema,
+  sound: SoundSettingsSchema,
 } as const
 
 /**
@@ -128,6 +192,9 @@ export function applySettingsPatch(current: Settings, patch: SettingsPatch): Set
     notices: { ...current.notices, ...patch.notices },
     activity: { ...current.activity, ...patch.activity },
     wallpaper: { ...current.wallpaper, ...patch.wallpaper },
+    reminders: { ...current.reminders, ...patch.reminders },
+    care: { ...current.care, ...patch.care },
+    sound: { ...current.sound, ...patch.sound },
   }
   return SettingsSchema.parse(next)
 }

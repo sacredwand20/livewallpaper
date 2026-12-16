@@ -13,6 +13,12 @@ export const ASSET_TYPES: Readonly<Record<string, string>> = Object.freeze({
   '.m4v': 'video/mp4',
   '.mov': 'video/quicktime',
   '.webm': 'video/webm',
+  // The user's own sounds for their pets.
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.flac': 'audio/flac',
 })
 
 export const isVideoType = (contentType: string): boolean => contentType.startsWith('video/')

@@ -1,6 +1,29 @@
 # Changelog
 
-## Unreleased: Phase 1, P4 (desktop only and live wallpaper)
+## Unreleased: Phase 1, P5 (companion features)
+
+### Added
+
+- **Activities** page: focus timer (Pomodoro: sessions, short and long breaks, pause, finish early,
+  auto-continue), focus mode, reminders (break, water, stretch, bedtime, your own; every N minutes
+  at the computer or at a time on chosen days; per-pet), tasks with due times, and message settings.
+- **Speech bubbles**: the pet on the desktop says reminders, due tasks and timer messages in a
+  bubble that never takes focus; Done, Snooze, Dismiss; a Windows notification when no pet is on
+  the desktop; missed reminders and overdue tasks reported once on start.
+- Focus sessions and quiet hours keep pets calm and hold repeating reminders.
+- Tray: start or stop the focus timer; **Reminders and tasks…**.
+- Optional **pet care**: Off (default), Companion mode (needs never below 40%, no asking) or Care
+  mode (lower, the pet asks politely); needs change only while the pet is on the desktop; nothing
+  bad ever happens. Care card on the pet's page.
+- **Sounds**: add your own recordings to a pet (MP3, WAV, OGG, M4A, FLAC; checked by their first
+  bytes, copied, max 10 MB), choose one per moment (petted, eating, drinking, playing, talking,
+  sleeping, waking, jumping), mute a pet, volume, quiet during quiet hours and focus, optional
+  generated message chime. No sound recordings are bundled.
+- Pet menu: **Pet**, **Feed**, **Give water**, **Play**, **Talk** (fixed phrases by mood and
+  personality), **Do a trick**.
+- Database migrations 5 (reminders, tasks) and 6 (pet care).
+
+## Phase 1, P4 (desktop only and live wallpaper)
 
 ### Added
 

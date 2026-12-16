@@ -27,6 +27,7 @@ import {
   type LoopMode,
   type MediaInfo,
   type PetBehaviorSettings,
+  type SoundEvent,
   type PetDetail,
   type PetProfile,
   type PetProfilePatch,
@@ -38,7 +39,7 @@ import {
   type VisualModel,
 } from '@mypet/shared-types'
 import type { BuiltinPet } from '../builtin-pets'
-import type { PetFiles } from './pet-files'
+import { ImportError, type PetFiles } from './pet-files'
 import { parseImportParams, parseVideoMeta, parseVideoRequest } from './animation-meta'
 
 export interface PetVisual {
@@ -590,6 +591,55 @@ export class PetService {
       throw err
     }
     return this.require(newId)
+  }
+
+  /** Add one of the user's sounds to a pet (copied; the original is never changed). */
+  async addSound(petId: string, source: string): Promise<MediaRecord> {
+    this.require(petId)
+    if (this.media.listForPet(petId).filter((m) => m.kind === 'sound').length >= 30) throw new Error('A pet can have up to 30 sounds.')
+    const imported = await this.files.importOriginal(petId, source, ['sound'])
+    if (this.media.findBySha(petId, imported.sha256)) {
+      await this.files.removeStored(petId, imported.storedFile)
+      throw new ImportError('duplicate', `"${imported.originalName}" is already one of this pet's sounds.`)
+    }
+    return this.media.insert({
+      id: imported.mediaId,
+      petId,
+      kind: 'sound',
+      originalName: imported.originalName,
+      storedFile: imported.storedFile,
+      sha256: imported.sha256,
+      bytes: imported.bytes,
+      width: null,
+      height: null,
+      durationMs: null,
+    })
+  }
+
+  /** Use one of the pet's own sounds for a moment, or none. */
+  assignSound(petId: string, event: SoundEvent, mediaId: string | null): void {
+    const p = this.require(petId)
+    if (mediaId) {
+      const m = this.media.get(mediaId)
+      if (!m || m.petId !== petId || m.kind !== 'sound') throw new Error("That sound doesn't belong to this pet.")
+    }
+    const sounds = { ...this.behaviorSettings(p).sounds }
+    if (mediaId) sounds[event] = mediaId
+    else delete sounds[event]
+    this.updateBehavior(petId, { sounds })
+  }
+
+  /** A sound was deleted: stop using it. */
+  forgetSound(petId: string, mediaId: string): void {
+    const p = this.get(petId)
+    if (!p) return
+    const sounds = Object.fromEntries(Object.entries(this.behaviorSettings(p).sounds).filter(([, id]) => id !== mediaId))
+    this.updateBehavior(petId, { sounds })
+  }
+
+  /** The asset URL of one of a pet's files. */
+  mediaUrl(m: MediaRecord): string {
+    return asset(m.petId, ...m.storedFile.split(/[\\/]/))
   }
 
   /** Remove a pet and the app's copies of its photos and videos (the user's own files elsewhere are untouched). */

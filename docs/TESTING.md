@@ -31,7 +31,7 @@ log is attached to the Playwright report.
 
 ## Automated test suites
 
-### Unit tests (Vitest), 138 tests
+### Unit tests (Vitest), 153 tests
 
 | File | Tests | Covers |
 |---|---|---|
@@ -44,6 +44,9 @@ log is attached to the Playwright report.
 | `packages/database/src/database.test.ts` | 19 | Wallpaper profiles, display assignments and saved app state; migrations v1→v2, idempotence, backup before upgrade, rollback of a failing migration, refusal of a newer schema, settings persistence and recovery, several active pets, hiding, profile edits, media/pose/animation repositories, behaviour assignment refuses another pet's artwork, clean-up triggers, cascade delete |
 | `apps/desktop/src/main/main-utils.test.ts` | 28 | Data folder resolution, data subfolders, sample-pet folder, the asset URL guard against 19 hostile URLs, log redaction of the home folder (account name), byte ranges for video streaming (suffix, open-ended, clamped, unsatisfiable, multi-range refused), video types served only as videos |
 | `apps/desktop/src/main/services/animation-meta.test.ts` | 5 | Frames a part of a video becomes, trim checks, stored video requests (damaged ones rejected), video details keep only preview files the app named, import settings |
+| `apps/desktop/src/main/services/pet-files.test.ts` | 2 | Files recognised by their first bytes: JPEG, MP4, HEIC, GIF; sounds (WAV, OGG, FLAC, tagged and untagged MP3, M4A); WebP and AVI aren't taken for sounds; a program is refused |
+| `apps/desktop/src/main/services/care-service.test.ts` | 5 | Care off returns nothing; Companion mode drops slowly (about 10%/h for water), never below 40%, never asks; Care mode floor 10%, asks at most every two hours, feeding helps, switching back lifts needs to 40%; only time on the desktop counts, at most an hour at once; sleeping restores energy; mood and talk phrases |
+| `apps/desktop/src/main/services/activity-service.test.ts` | 8 | With a fake clock: the usual reminders added once and off; repeating reminders count time at the computer, wait while away and restart afterwards, one bubble per reminder, snooze; break/water/stretch held during focus and quiet hours (your own aren't), and the setting to turn holding off; daily reminders on time, reported once as missed after a restart, not reported when that's off, never for times before they were made; tasks due, done from the bubble, overdue on start, snooze, re-reminded after a new due time, clear finished; the focus timer: pause and resume, survives a restart, break offer, long break after four, stop; a timer that ran out long ago stops quietly; messages off shows nothing |
 | `apps/desktop/src/main/services/pet-service.test.ts` | 2 | Duplicating a pet: every media, pose and animation gets a new id, references between them (main pose, behaviour assignments, the video an animation came from) point at the copies, files are copied under the new ids (temporary files aren't), the copy starts off the desktop, deleting the original leaves the copy whole; names are never reused; samples and pets still being processed can't be copied |
 | `apps/desktop/src/main/services/wallpaper-service.test.ts` | 4 | Wallpaper files recognised by their first bytes (JPEG, PNG, APNG, GIF, WebP, animated WebP, MP4, WebM; programs refused); a picture is copied once, the original is untouched and only MyPet's copy is deleted; files that aren't what their name says are refused; scenes, the default scene, and the Windows wallpaper saved only once |
 | `apps/desktop/src/main/native/desktop-helper.test.ts` | 4 | The helper client: line splitting, command encoding (only safe words), not available off Windows, window handles from Electron's native handle |
@@ -62,7 +65,7 @@ log is attached to the Playwright report.
 The synthetic test photo is the licensed sample cat pasted onto a generated background; no
 personal media is used anywhere in the tests.
 
-### UI tests (Playwright driving Electron), 14 tests (two Windows-only)
+### UI tests (Playwright driving Electron), 17 tests (two Windows-only)
 
 `apps/desktop/e2e/app.spec.ts`:
 
@@ -81,7 +84,15 @@ personal media is used anywhere in the tests.
 | Test | What it checks |
 |---|---|
 | Petting and activity settings | Stroking the mouse back and forth over the sample cat shows floating hearts and the *petted* reaction; the hearts disappear; with reactions turned off nothing happens; **Pets do things on their own** off is saved across a restart |
+| The pet's own sound | A generated tone (a WAV written by the test, not a recording) is added to the sample pet; the same file twice and a fake `.mp3` are refused → assigned to *petted* → stroking the pet plays it in the pet window; the user's file is unchanged → with the pet muted, petting plays nothing → deleting the sound clears the assignment and keeps the user's file |
 | Walking | A pet made from **synthetic** frames (a drawn blob, not an animal) gets an approved walking animation through the real worker; its page reports it as walking; **Preview** walking moves the pet window sideways (by more than 20 px), at the same height, within the display's work area; when it stops, the saved position matches where it is; turning off "walk around" reports it staying in place |
+
+`apps/desktop/e2e/activities.spec.ts`:
+
+| Test | What it checks |
+|---|---|
+| Reminders, tasks and the focus timer | The four usual reminders exist and are off → **Show a test message** opens the bubble window above the sample pet ("Chelsea (sample) says"), without focus, and lists it on the page; **Dismiss** in the bubble hides it → a task due in 2 s makes the bubble say "Task due"; **Done** in the bubble finishes the task → a task added on the page → a daily reminder (18:30, weekdays) added, shown as "At 18:30, on weekdays", deleted → the focus timer starts (focus mode on, 24–25 min left), pauses, resumes, finishes early (1 session today), starts a break (focus mode off) and stops → tasks, reminders and today's count survive a restart |
+| Optional pet care | Care is off at first (no needs) → **Companion mode** in Settings explains its 40% floor → the sample pet's page shows **Care for Chelsea** "Feeling great" with five needs → **Feed** raises Food, and the pet on the desktop shows hearts (it has no eating artwork; another animal's is never used) → turning care off hides the needs |
 
 `apps/desktop/e2e/wallpaper.spec.ts`:
 
@@ -321,3 +332,13 @@ the PC's processor.
 | W61 | Restart Windows Explorer with the live wallpaper on; sleep and wake the computer | The live wallpaper comes back by itself within a few seconds |
 | W62 | **Set as Windows wallpaper** on a picture, then **Restore original wallpaper** | Windows shows that picture (also with MyPet closed); after Restore the original picture and its fit are back and the live wallpaper is off |
 | W63 | Turn the live wallpaper off; quit MyPet with it on | The normal Windows wallpaper shows again, with no frozen frame left behind |
+| **P5: reminders, tasks, focus timer** | | |
+| W64 | Activities → **Show a test message** with a pet on the desktop, while typing in Notepad | The bubble appears above the pet; typing in Notepad continues without interruption; Esc or × in the bubble closes it |
+| W65 | Turn on **Drink some water**, set it to 5 minutes; stay at the computer, then step away for 10 minutes | The pet says it after 5 minutes at the computer; while you're away nothing appears; the count restarts when you're back |
+| W66 | Take every pet off the desktop and show a test message | A Windows notification appears; clicking it opens Activities, where the message waits |
+| W67 | Add a daily reminder a few minutes ahead, quit MyPet, start it again after the time | One "Missed at …" message |
+| W68 | Start a focus session with a 5-minute focus time and let it finish | Pets are calm during it; at the end the pet offers a break; **Start break** in the bubble starts it; the tray item reads **Stop the focus timer** while it runs |
+| W69 | A walking pet says something | The bubble follows the pet, stays on the screen near the edges, and appears below the pet if there's no room above |
+| W70 | Settings → Pet care → Care mode; leave a pet on the desktop for a few hours | Needs go down slowly; the pet asks for water or food at most every two hours; Feed / Give water from its menu raise them; nothing bad happens |
+| W72 | Add a short recording of your pet as its *Being petted* sound and pet it; then turn on quiet hours covering now | You hear it at the chosen volume; during quiet hours it stays silent |
+| W71 | Right-click a pet: Pet, Feed, Give water, Play, Talk | It reacts (its own animation, or hearts); Talk shows a short phrase in a bubble |

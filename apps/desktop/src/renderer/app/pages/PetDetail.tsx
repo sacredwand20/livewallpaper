@@ -9,13 +9,15 @@ import { PoseCard } from '../components/PoseCard'
 import { PoseEditor } from '../components/PoseEditor'
 import { ProfileForm } from '../components/ProfileForm'
 import { DesktopBehaviorCard } from '../components/DesktopBehaviorCard'
+import { CareCard } from '../components/CareCard'
+import { SoundsCard } from '../components/SoundsCard'
 import { MOTION_INFO, MotionPreview } from './CreatePet'
 
 const api = window.mypet
 
 export function PetDetailPage() {
   const { route, navigate, guard, toast, settings, refreshPets } = useApp()
-  const { pet, error } = usePet(route.petId)
+  const { pet, error, reload } = usePet(route.petId)
   const [editing, setEditing] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [savingProfile, setSavingProfile] = useState(false)
@@ -171,6 +173,18 @@ export function PetDetailPage() {
       )}
 
       {!builtin && <DesktopBehaviorCard pet={pet} />}
+
+      {!builtin && (
+        <div className="mb-5">
+          <SoundsCard pet={pet} onChange={() => void reload()} />
+        </div>
+      )}
+
+      {ready && (
+        <div className="mb-5">
+          <CareCard pet={{ id: pet.id, name: pet.name, isActive: pet.isActive }} />
+        </div>
+      )}
 
       {!builtin && (
         <Card className="mb-5">

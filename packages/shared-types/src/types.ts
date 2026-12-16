@@ -11,11 +11,24 @@ import type {
   PetProfile,
   PetProfilePatch,
   PoseMeta,
+  SoundEvent,
   VideoAnimationRequest,
   VisualKind,
   VisualModel,
 } from './pets'
 import type { FilePickKind } from './ipc'
+import type {
+  ActivitiesStatus,
+  BubbleAction,
+  PomodoroAction,
+  Reminder,
+  ReminderCreate,
+  ReminderPatch,
+  TaskCreate,
+  TaskItem,
+  TaskPatch,
+} from './activities'
+import type { CareAction, PetCare } from './care'
 
 export interface Point {
   x: number
@@ -122,6 +135,8 @@ export interface OverlayUpdate {
   play?: { behavior: Behavior; facing?: 'left' | 'right'; once?: boolean }
   /** A short visual reaction drawn over the pet (e.g. hearts when it is petted). */
   effect?: 'hearts'
+  /** Play one of the pet's own sounds. */
+  sound?: { url: string; volume: number }
   /** True while the window is being moved across the screen by the behaviour engine. */
   moving?: boolean
   /** Short message shown in a speech bubble next to the pet. */
@@ -153,6 +168,10 @@ export interface MyPetApi {
   updatePetProfile(petId: string, patch: PetProfilePatch): Promise<PetDetail>
   updatePetBehavior(petId: string, patch: Partial<PetBehaviorSettings>): Promise<PetDetail>
   deletePet(petId: string): Promise<void>
+  /** Add one of your own sounds to a pet (MP3, WAV, OGG, M4A or FLAC, up to 10 MB). */
+  importSound(petId: string, path: string): Promise<PetDetail>
+  /** Use one of the pet's sounds for a moment (null: no sound). */
+  assignSound(petId: string, event: SoundEvent, mediaId: string | null): Promise<PetDetail>
   /** Copy one of the user's pets, with its own copies of every photo, cut-out and animation. */
   duplicatePet(petId: string): Promise<PetDetail>
   setPetActive(petId: string, active: boolean): Promise<void>
@@ -208,6 +227,26 @@ export interface MyPetApi {
   setWindowsWallpaper(id: string): Promise<WallpaperStatus>
   restoreOriginalWallpaper(): Promise<WallpaperStatus>
   wallpaperActivity(): Promise<WallpaperPetActivity[]>
+
+  // ---- reminders, tasks, focus timer ----
+  activitiesStatus(): Promise<ActivitiesStatus>
+  onActivitiesChanged(cb: (s: ActivitiesStatus) => void): () => void
+  createReminder(input: ReminderCreate): Promise<Reminder>
+  updateReminder(id: string, patch: ReminderPatch): Promise<Reminder>
+  deleteReminder(id: string): Promise<void>
+  createTask(input: TaskCreate): Promise<TaskItem>
+  updateTask(id: string, patch: TaskPatch): Promise<TaskItem>
+  deleteTask(id: string): Promise<void>
+  clearDoneTasks(): Promise<number>
+  pomodoro(action: PomodoroAction): Promise<ActivitiesStatus>
+  setFocus(on: boolean): Promise<ActivitiesStatus>
+  bubbleAct(id: string, action: BubbleAction): Promise<void>
+  /** Show a sample message so you can see where bubbles appear. */
+  testBubble(): Promise<void>
+  /** A pet's needs (null when pet care is off). */
+  getCare(petId: string): Promise<PetCare | null>
+  /** Feed, water, play with or pet a pet: it reacts on the desktop if it's there. */
+  careFor(petId: string, action: CareAction): Promise<PetCare | null>
 }
 
 export interface WallpaperPetActivity {

@@ -1,7 +1,7 @@
 import { FolderOpen } from 'lucide-react'
 import { PET_OPACITY_MAX, PET_OPACITY_MIN, PET_SCALE_MAX, PET_SCALE_MIN, type Theme } from '@mypet/shared-types'
 import { useApp } from '../state'
-import { Button, Card, Kbd, SectionTitle, Slider, Switch, cx, inputClass } from '../ui'
+import { Button, Card, Kbd, SectionTitle, Segmented, Slider, Switch, cx, inputClass } from '../ui'
 import { PageHeader } from './Home'
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -168,6 +168,66 @@ export function SettingsPage() {
             format={(v) => `${v} min`}
             disabled={!settings.activity.sleepWhenAway}
             onCommit={(awayMinutes) => void updateSettings({ activity: { awayMinutes } })}
+          />
+        </div>
+      </Card>
+
+      <Card className="mb-5">
+        <SectionTitle hint="Optional. Pets never get ill, run away or die, whatever you choose.">Pet care</SectionTitle>
+        <Segmented
+          label="Pet care"
+          value={settings.care.mode}
+          options={[
+            { value: 'off', label: 'Off' },
+            { value: 'companion', label: 'Companion mode' },
+            { value: 'care', label: 'Care mode' },
+          ]}
+          onChange={(mode) => void updateSettings({ care: { mode } })}
+        />
+        <p className="mt-2 text-sm text-muted" data-testid="care-mode-hint">
+          {settings.care.mode === 'off'
+            ? 'No needs. Feed, Give water and Play in the pet menu still make your pet react.'
+            : settings.care.mode === 'companion'
+              ? 'Gentle: food, water, energy and affection go down slowly while the pet is on your desktop, never below 40%, and the pet never asks.'
+              : 'Needs can go lower (never below 10%), and the pet politely asks for food, water or attention, at most every two hours.'}
+        </p>
+        <p className="mt-1 text-sm text-muted">Reminders, tasks and the focus timer are on the Activities page.</p>
+      </Card>
+
+      <Card className="mb-5">
+        <SectionTitle hint="Pets only play sounds you added yourself, on each pet's page.">Sounds</SectionTitle>
+        <div className="divide-y divide-line">
+          <Switch label="Pet sounds" checked={settings.sound.enabled} onChange={(v) => void updateSettings({ sound: { enabled: v } })} />
+          <div className="py-3">
+            <Slider
+              label="Volume"
+              value={settings.sound.volume}
+              min={0}
+              max={1}
+              step={0.05}
+              format={(v) => `${Math.round(v * 100)}%`}
+              disabled={!settings.sound.enabled}
+              onCommit={(volume) => void updateSettings({ sound: { volume } })}
+            />
+          </div>
+          <Switch
+            label="Quiet during quiet hours"
+            checked={settings.sound.muteInQuietHours}
+            disabled={!settings.sound.enabled}
+            onChange={(v) => void updateSettings({ sound: { muteInQuietHours: v } })}
+          />
+          <Switch
+            label="Quiet during focus sessions"
+            checked={settings.sound.muteWhenFocused}
+            disabled={!settings.sound.enabled}
+            onChange={(v) => void updateSettings({ sound: { muteWhenFocused: v } })}
+          />
+          <Switch
+            label="Soft chime when a pet has a message"
+            description="A short tone made by the app."
+            checked={settings.sound.messageChime}
+            disabled={!settings.sound.enabled}
+            onChange={(v) => void updateSettings({ sound: { messageChime: v } })}
           />
         </div>
       </Card>

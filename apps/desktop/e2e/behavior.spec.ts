@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch, mainPage, petPage, petWindow, waitForPetVisible } from './helpers'
@@ -69,6 +69,72 @@ test('petting the sample pet shows hearts; reactions can be turned off; activity
   app = await launch(dataDir)
   const again = await mainPage(app)
   expect((await again.evaluate(() => window.mypet.getSettings())).activity.autonomous).toBe(false)
+})
+
+/** A short generated tone as a WAV file (no recording). */
+function toneWav(file: string): void {
+  const rate = 8000
+  const samples = rate / 4
+  const data = Buffer.alloc(samples * 2)
+  for (let i = 0; i < samples; i++) data.writeInt16LE(Math.round(Math.sin((i / rate) * 2 * Math.PI * 440) * 8000), i * 2)
+  const h = Buffer.alloc(44)
+  h.write('RIFF', 0, 'latin1')
+  h.writeUInt32LE(36 + data.length, 4)
+  h.write('WAVEfmt ', 8, 'latin1')
+  h.writeUInt32LE(16, 16)
+  h.writeUInt16LE(1, 20)
+  h.writeUInt16LE(1, 22)
+  h.writeUInt32LE(rate, 24)
+  h.writeUInt32LE(rate * 2, 28)
+  h.writeUInt16LE(2, 32)
+  h.writeUInt16LE(16, 34)
+  h.write('data', 36, 'latin1')
+  h.writeUInt32LE(data.length, 40)
+  writeFileSync(file, Buffer.concat([h, data]))
+}
+
+test('a pet plays its own sound when petted; muting it and deleting the sound silence it', async () => {
+  app = await launch(dataDir)
+  const page = await app.firstWindow()
+  await page.getByRole('button', { name: 'Try the sample pet' }).click()
+  await waitForPetVisible(app)
+  const pet = await petPage(app)
+  const petId = await page.evaluate(async () => (await window.mypet.listPets())[0]!.id)
+  const wav = join(dataDir, 'purr.wav')
+  toneWav(wav)
+  const before = readFileSync(wav)
+
+  const detail = await page.evaluate(([id, path]) => window.mypet.importSound(id, path), [petId, wav] as const)
+  const sound = detail.media.find((m) => m.kind === 'sound')!
+  expect(sound.originalName).toBe('purr.wav')
+  // The same file twice is refused; a file that only pretends to be a sound is refused.
+  await expect(page.evaluate(([id, path]) => window.mypet.importSound(id, path), [petId, wav] as const)).rejects.toThrow(/already one of this pet's sounds/)
+  const fake = join(dataDir, 'fake.mp3')
+  writeFileSync(fake, 'MZ not a sound')
+  await expect(page.evaluate(([id, path]) => window.mypet.importSound(id, path), [petId, fake] as const)).rejects.toThrow(/isn't a sound MyPet can play/)
+  await page.evaluate(([id, m]) => window.mypet.assignSound(id, 'petted', m), [petId, sound.id] as const)
+
+  await strokePet(pet)
+  await expect(pet.locator('body')).toHaveAttribute('data-sound', /\.wav$/)
+  expect(readFileSync(wav).equals(before)).toBe(true)
+
+  // Muted pet: no sound.
+  await page.evaluate((id) => window.mypet.updatePetBehavior(id, { muted: true }), petId)
+  await pet.evaluate(() => delete document.body.dataset.sound)
+  await pet.mouse.move(0, 0)
+  await pet.waitForTimeout(3200)
+  await strokePet(pet)
+  await expect(pet.locator('body')).toHaveAttribute('data-behavior', 'petted')
+  await pet.waitForTimeout(500)
+  expect(await pet.evaluate(() => document.body.dataset.sound)).toBeUndefined()
+
+  // Deleting the sound stops using it (and keeps the user's file).
+  await page.evaluate((id) => window.mypet.updatePetBehavior(id, { muted: false }), petId)
+  await page.evaluate((m) => window.mypet.deleteMedia(m), sound.id)
+  const after = await page.evaluate((id) => window.mypet.getPet(id), petId)
+  expect(after.behavior.sounds).toEqual({})
+  expect(after.media.filter((m) => m.kind === 'sound')).toHaveLength(0)
+  expect(existsSync(wav)).toBe(true)
 })
 
 test('a pet with its own walking animation walks across the screen and remembers where it stopped', async () => {

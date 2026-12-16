@@ -1,4 +1,4 @@
-import { CircleHelp, Clapperboard, House, Image as ImageIcon, PawPrint, Plus, Settings as SettingsIcon, X } from 'lucide-react'
+import { CircleHelp, Clapperboard, House, ListChecks, Image as ImageIcon, PawPrint, Plus, Settings as SettingsIcon, X } from 'lucide-react'
 import { APP_CONFIG, type AppPage } from '@mypet/shared-types'
 import { useApp } from './state'
 import { cx } from './ui'
@@ -10,6 +10,7 @@ import { CreatePetPage } from './pages/CreatePet'
 import { PetDetailPage } from './pages/PetDetail'
 import { StudioPage } from './pages/Studio'
 import { WallpapersPage } from './pages/Wallpapers'
+import { ActivitiesPage } from './pages/Activities'
 import { ErrorBoundary } from './components/ErrorBoundary'
 
 const NAV: { page: AppPage; label: string; icon: typeof House }[] = [
@@ -18,6 +19,7 @@ const NAV: { page: AppPage; label: string; icon: typeof House }[] = [
   { page: 'create', label: 'Create My Pet', icon: Plus },
   { page: 'studio', label: 'Animation Studio', icon: Clapperboard },
   { page: 'wallpapers', label: 'Wallpapers', icon: ImageIcon },
+  { page: 'activities', label: 'Activities', icon: ListChecks },
   { page: 'settings', label: 'Settings', icon: SettingsIcon },
   { page: 'help', label: 'Help', icon: CircleHelp },
 ]
@@ -77,6 +79,8 @@ export function App() {
               <StudioPage key={route.petId ?? 'pick'} />
             ) : page === 'wallpapers' ? (
               <WallpapersPage />
+            ) : page === 'activities' ? (
+              <ActivitiesPage />
             ) : page === 'settings' ? (
               <SettingsPage />
             ) : page === 'help' ? (

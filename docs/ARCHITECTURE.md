@@ -201,6 +201,32 @@ files or the shell.
   Display changes, resume from sleep, Explorer restarts and windows closed by Windows trigger a
   re-sync (at most 3 recoveries a minute).
 
+## Reminders, tasks and the focus timer (P5)
+
+- `services/activity-service.ts` (`ActivityService`, no Electron, injectable clock): reminders
+  (`reminders` table, migration 5) repeat every N minutes **at the computer** (the count restarts
+  after you've been away) or at a time on chosen days; tasks (`tasks`) remind once at their due
+  time. Snoozing stores `snoozed_until`. On start, daily reminders from the last 12 hours and
+  overdue tasks are reported once as missed (optional). The Pomodoro state is in `app_state`, so a
+  running timer survives a restart; one that ran out long before is stopped quietly.
+- Focus mode (a running focus session, or switched on by hand) and quiet hours hold break, water
+  and stretch reminders, and make the behaviour engine treat the time as quiet.
+- Messages wait in a queue (one per reminder or task). The controller shows the oldest in
+  `windows/bubble-window.ts`: one transparent, frameless window shown **inactive** above the pet
+  that says it (the reminder's pet if it's on screen, otherwise the newest pet on screen), which
+  follows the pet window's `move` events and stays inside the display. The pet stops and sits for a
+  moment. With no pet on screen, a Windows notification is shown once instead. Every message can
+  also be answered on the Activities page.
+- The tray offers **Start a focus session** / **Stop the focus timer** and **Reminders and tasks…**.
+
+## Pet care (P5)
+
+- Pure rules in `packages/desktop-overlay/src/care.ts` (decay per hour, floors per mode, effects of
+  feeding and so on, mood, talk phrases); `services/care-service.ts` stores needs per pet in
+  `pet_care` (migration 6) and is ticked every minute with the pets on screen. Time while the pets
+  are paused, locked, asleep, off the desktop or the app is closed doesn't count, and at most an
+  hour is counted at once. In Care mode the pet asks through the same speech-bubble queue.
+
 ## Data
 
 Everything lives in one folder:

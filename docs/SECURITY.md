@@ -69,6 +69,17 @@ Photos and videos are processed by a separate Python program bundled with the ap
 | The wallpaper page is sandboxed like the pet window; its bridge can only report pointer events on its own pets | `preload/wallpaper.ts`, `main/wallpaper-ipc.ts` |
 | The helper is unsigned like the rest of the app | |
 
+## Reminders, tasks and speech bubbles
+
+| Measure | Where |
+|---|---|
+| Reminders, tasks and the focus timer are stored only in the local database; message history is kept in memory for at most 24 hours | `services/activity-service.ts` |
+| "Away" for repeating reminders uses only the system idle time (the same reading as for naps), never keys or app contents | `main/controller.ts` |
+| The bubble window is sandboxed, never takes focus when it appears, and its bridge can only answer the bubble it is showing, with one of that bubble's own choices | `preload/bubble.ts`, `main/activities-ipc.ts` |
+| Everything the app page sends (reminder text, schedules, task titles and due times) is validated with zod (lengths, times, limits of 50 reminders and 500 tasks) | `shared-types/src/activities.ts` |
+| Bubble text is set with `textContent`, never as HTML | `renderer/bubble/main.ts` |
+| Sounds are recognised by their first bytes (never by name), at most 10 MB, copied into the pet's folder and served only from there; only sounds of the same pet can be assigned to it | `services/pet-files.ts`, `services/pet-service.ts` |
+
 ## Known gaps
 
 - **The installer is not code-signed.** Windows SmartScreen will warn on first run. Signing

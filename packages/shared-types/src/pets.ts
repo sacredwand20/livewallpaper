@@ -123,6 +123,21 @@ export const DEFAULT_PROFILE: Readonly<Omit<PetProfile, 'name'>> = Object.freeze
 export const TimeOfDaySchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 07:30.')
 export const MAX_MEALTIMES = 4
 export const MAX_FAVORITES = 5
+
+/** Moments a pet can have its own sound for. */
+export const SOUND_EVENTS = ['petted', 'eat', 'drink', 'play', 'talk', 'sleep', 'wake', 'jump'] as const
+export type SoundEvent = (typeof SOUND_EVENTS)[number]
+export const SOUND_EVENT_LABELS: Record<SoundEvent, string> = {
+  petted: 'Being petted',
+  eat: 'Eating',
+  drink: 'Drinking',
+  play: 'Playing',
+  talk: 'Saying something',
+  sleep: 'Falling asleep',
+  wake: 'Waking up',
+  jump: 'Jumping',
+}
+export const MAX_SOUND_BYTES = 10 * 1024 * 1024
 export const WALK_SPEED_MIN = 0.25
 export const WALK_SPEED_MAX = 3
 
@@ -147,6 +162,10 @@ export const PetBehaviorSettingsSchema = z.object({
   routines: z.boolean(),
   /** Things the pet does more often (only those it has its own artwork for). */
   favorites: z.array(z.enum(BEHAVIORS)).max(MAX_FAVORITES),
+  /** The pet's own sounds (media ids) for moments like being petted or eating. */
+  sounds: z.partialRecord(z.enum(SOUND_EVENTS), z.uuid()),
+  /** No sounds from this pet. */
+  muted: z.boolean(),
 })
 export type PetBehaviorSettings = z.infer<typeof PetBehaviorSettingsSchema>
 export const DEFAULT_PET_BEHAVIOR: Readonly<PetBehaviorSettings> = Object.freeze({
@@ -161,6 +180,8 @@ export const DEFAULT_PET_BEHAVIOR: Readonly<PetBehaviorSettings> = Object.freeze
   mealtimes: ['08:00', '18:00'],
   routines: true,
   favorites: [],
+  sounds: {},
+  muted: false,
 })
 export const PetBehaviorPatchSchema = PetBehaviorSettingsSchema.partial().strict()
 

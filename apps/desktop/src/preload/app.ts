@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import { IPC, IPC_PETS as P, IPC_WALLPAPER as W } from '@mypet/shared-types/ipc-channels'
-import type { JobInfo, MyPetApi, NavTarget, PetPlacement, Settings, WallpaperStatus } from '@mypet/shared-types'
+import { IPC, IPC_ACTIVITIES as A, IPC_PETS as P, IPC_WALLPAPER as W } from '@mypet/shared-types/ipc-channels'
+import type { ActivitiesStatus, JobInfo, MyPetApi, NavTarget, PetPlacement, Settings, WallpaperStatus } from '@mypet/shared-types'
 
 function subscribe<T>(channel: string, cb: (value: T) => void): () => void {
   const listener = (_e: IpcRendererEvent, value: T): void => cb(value)
@@ -34,6 +34,8 @@ const api: MyPetApi = {
   updatePetBehavior: (id, patch) => invoke(P.petUpdateBehavior, id, patch),
   deletePet: (id) => invoke(P.petDelete, id),
   duplicatePet: (id) => invoke(P.petDuplicate, id),
+  importSound: (id, path) => invoke(P.soundImport, id, path),
+  assignSound: (id, event, mediaId) => invoke(P.soundAssign, id, event, mediaId),
   setPetActive: (id, on) => invoke(P.petSetActive, id, on),
   setPetHidden: (id, on) => invoke(P.petSetHidden, id, on),
   setMainPose: (id, pose) => invoke(P.petSetMainPose, id, pose),
@@ -78,6 +80,21 @@ const api: MyPetApi = {
   setWindowsWallpaper: (id) => invoke(W.setWindowsWallpaper, id),
   restoreOriginalWallpaper: () => invoke(W.restoreOriginal),
   wallpaperActivity: () => invoke(W.activity),
+  activitiesStatus: () => invoke(A.status),
+  onActivitiesChanged: (cb) => subscribe<ActivitiesStatus>(A.changed, cb),
+  createReminder: (input) => invoke(A.reminderCreate, input),
+  updateReminder: (id, patch) => invoke(A.reminderUpdate, id, patch),
+  deleteReminder: (id) => invoke(A.reminderDelete, id),
+  createTask: (input) => invoke(A.taskCreate, input),
+  updateTask: (id, patch) => invoke(A.taskUpdate, id, patch),
+  deleteTask: (id) => invoke(A.taskDelete, id),
+  clearDoneTasks: () => invoke(A.taskClearDone),
+  pomodoro: (action) => invoke(A.pomodoro, action),
+  setFocus: (on) => invoke(A.setFocus, on),
+  bubbleAct: (id, action) => invoke(A.bubbleAct, { id, action }),
+  testBubble: () => invoke(A.testBubble),
+  getCare: (petId) => invoke(A.careGet, petId),
+  careFor: (petId, action) => invoke(A.careAct, petId, action),
 }
 
 contextBridge.exposeInMainWorld('mypet', api)

@@ -21,7 +21,9 @@ import {
   PlacementUpdateSchema,
   PoseEditSchema,
   PoseMetaSchema,
+  SOUND_EVENTS,
   UuidSchema,
+  type SoundEvent,
   WheelDirectionSchema,
   type AddMediaResult,
   type AnimationImportRequest,
@@ -73,6 +75,8 @@ export interface AppHandlers {
   updatePetBehavior(petId: string, patch: Partial<PetBehaviorSettings>): PetDetail
   deletePet(petId: string): Promise<void>
   duplicatePet(petId: string): Promise<PetDetail>
+  importSound(petId: string, path: string): Promise<PetDetail>
+  assignSound(petId: string, event: SoundEvent, mediaId: string | null): PetDetail
   setPetActive(petId: string, active: boolean): void
   setPetHidden(petId: string, hidden: boolean): void
   setMainPose(petId: string, poseId: string): PetDetail
@@ -139,6 +143,8 @@ export function registerIpc(app: AppHandlers, pets: PetWindowManager): void {
   handle(P.petUpdateBehavior, (id, patch) => app.updatePetBehavior(PetIdSchema.parse(id), PetBehaviorPatchSchema.parse(patch)))
   handle(P.petDelete, (id) => app.deletePet(PetIdSchema.parse(id)))
   handle(P.petDuplicate, (id) => app.duplicatePet(PetIdSchema.parse(id)))
+  handle(P.soundImport, (id, path) => app.importSound(PetIdSchema.parse(id), z.string().min(1).max(4096).parse(path)))
+  handle(P.soundAssign, (id, event, mediaId) => app.assignSound(PetIdSchema.parse(id), z.enum(SOUND_EVENTS).parse(event), UuidSchema.nullable().parse(mediaId)))
   handle(P.petSetActive, (id, on) => app.setPetActive(PetIdSchema.parse(id), BooleanSchema.parse(on)))
   handle(P.petSetHidden, (id, on) => app.setPetHidden(PetIdSchema.parse(id), BooleanSchema.parse(on)))
   handle(P.petSetMainPose, (id, pose) => app.setMainPose(PetIdSchema.parse(id), UuidSchema.parse(pose)))

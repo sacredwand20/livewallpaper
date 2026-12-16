@@ -24,6 +24,13 @@ import {
 import { BehaviorEngine, type EnginePet } from './behavior/behavior-engine'
 import { DesktopHelper, hwndOf } from './native/desktop-helper'
 import { registerWallpaperIpc, type WallpaperHandlers } from './wallpaper-ipc'
+import { registerActivitiesIpc } from './activities-ipc'
+import { ActivityService } from './services/activity-service'
+import { BubbleWindow } from './windows/bubble-window'
+import { CareService } from './services/care-service'
+import { talkLine } from '@mypet/desktop-overlay'
+import { SOUND_EVENTS, type CareAction, type PetCare, type SoundEvent } from '@mypet/shared-types'
+import { IPC_ACTIVITIES } from '@mypet/shared-types'
 import type { WallpaperService } from './services/wallpaper-service'
 import { WallpaperManager } from './windows/wallpaper-window'
 import { registerIpc, type AppHandlers } from './ipc'
@@ -46,7 +53,7 @@ export interface ControllerDeps {
   processing: ProcessingService
   animations: AnimationService
   wallpapers: WallpaperService
-  preload: { app: string; pet: string; wallpaper: string }
+  preload: { app: string; pet: string; wallpaper: string; bubble: string }
   icons: { window: string; tray: string }
   /** Speeds up pets' decisions (development and automated tests only). */
   timeScale?: number
@@ -94,6 +101,14 @@ export class AppController {
   private fullscreenTimer: NodeJS.Timeout | null = null
   readonly helper: DesktopHelper
   readonly wallpapers: WallpaperManager
+  readonly activities: ActivityService
+  readonly bubble: BubbleWindow
+  readonly care: CareService
+  private careTimer: NodeJS.Timeout | null = null
+  private activityTimer: NodeJS.Timeout | null = null
+  /** Bubbles already shown as a Windows notification (when no pet was on screen). */
+  private notified = new Set<string>()
+  private spokenBubble: string | null = null
 
   constructor(private readonly d: ControllerDeps) {
     this.placements = new PlacementRepository(d.db)
@@ -124,7 +139,11 @@ export class AppController {
     const w = this.petWindows
     this.behavior = new BehaviorEngine(
       {
-        play: (id, play) => w.play(id, play),
+        play: (id, play) => {
+          const ok = w.play(id, play)
+          if (ok && (SOUND_EVENTS as readonly string[]).includes(play.behavior)) this.playSound(id, play.behavior as SoundEvent)
+          return ok
+        },
         effect: (id, effect) => w.effect(id, effect),
         setMoving: (id, moving) => w.setMoving(id, moving),
         frame: (id) => w.frame(id),
@@ -148,6 +167,27 @@ export class AppController {
       icon: d.icons.window,
       onStatus: () => this.wallpaperStatusChanged(),
     })
+    this.activities = new ActivityService({
+      db: d.db,
+      reminderSettings: () => d.settings.get().reminders,
+      activitySettings: () => d.settings.get().activity,
+      speaker: (preferred) => this.speaker(preferred),
+      changed: () => this.activitiesChanged(),
+    })
+    this.care = new CareService({
+      db: d.db,
+      mode: () => d.settings.get().care.mode,
+      ask: (petId, text) => this.activities.say(petId, d.pets.get(petId)?.name ?? 'Your pet', text, { type: 'care', petId }),
+    })
+    this.bubble = new BubbleWindow({
+      preload: d.preload.bubble,
+      log: d.log,
+      petWindow: (petId) => {
+        const win = this.petWindows.windowOf(petId)
+        return win && !win.isDestroyed() && win.isVisible() ? win : null
+      },
+      onTop: () => true,
+    })
   }
 
   get launchAtLoginSupported(): boolean {
@@ -168,6 +208,12 @@ export class AppController {
 
     registerIpc(this.handlers, this.petWindows)
     registerWallpaperIpc(this.wallpaperHandlers, this.wallpapers)
+    registerActivitiesIpc(
+      this.activities,
+      this.bubble,
+      { get: (petId) => this.care.get(petId), act: (petId, action) => this.careFor(petId, action) },
+      (wc) => this.mainWindow.isWebContents(wc),
+    )
     settings.onChange((next, prev) => this.onSettingsChanged(next, prev))
     this.behavior.setActivity(settings.get().activity)
     this.wallpapers.setActivity(settings.get().activity)
@@ -177,6 +223,10 @@ export class AppController {
     this.applyLoginItem()
     this.syncPetWindows()
     this.wallpapers.start()
+    this.activities.seedDefaults()
+    this.activities.start()
+    this.activityTimer = setInterval(() => this.activities.tick(), 5000 / Math.max(1, this.d.timeScale ?? 1))
+    this.careTimer = setInterval(() => this.careTick(), 60_000 / Math.max(1, this.d.timeScale ?? 1))
     this.refreshTray()
     if (!hidden) this.mainWindow.show()
   }
@@ -190,6 +240,11 @@ export class AppController {
     this.awayTimer = null
     if (this.fullscreenTimer) clearInterval(this.fullscreenTimer)
     this.fullscreenTimer = null
+    if (this.activityTimer) clearInterval(this.activityTimer)
+    this.activityTimer = null
+    if (this.careTimer) clearInterval(this.careTimer)
+    this.careTimer = null
+    this.bubble.dispose()
     this.wallpapers.dispose()
     this.helper.stop()
     this.behavior.dispose()
@@ -221,6 +276,7 @@ export class AppController {
         const away = powerMonitor.getSystemIdleTime() >= awayMinutes * 60
         this.behavior.setAway(away)
         this.wallpapers.setAway(away)
+        this.activities.setAway(away)
       } catch (err) {
         this.d.log.warn('Could not read idle time', err)
       }
@@ -288,6 +344,126 @@ export class AppController {
     const visuals = this.d.pets.activeVisuals()
     this.petWindows.sync(visuals)
     this.behavior.sync(visuals.map((v) => this.enginePet(v)))
+    this.presentBubble()
+  }
+
+  // ---- reminders and speech bubbles ------------------------------------------------------------
+
+  /** The pet that says something: the preferred one if it's on screen, else the newest pet on screen. */
+  private speaker(preferred: string | null): { petId: string; petName: string } | null {
+    if (!this.d.settings.get().display.petVisible) return null
+    const shown = this.petWindows.shownWindows().filter(({ win }) => !win.isDestroyed() && win.isVisible())
+    const pick = shown.find((s) => s.petId === preferred) ?? shown[shown.length - 1]
+    const pet = pick ? this.d.pets.get(pick.petId) : undefined
+    return pick && pet ? { petId: pick.petId, petName: pet.name } : null
+  }
+
+  // ---- pet care and talking -------------------------------------------------------------------
+
+  private careTick(): void {
+    // Locked, asleep, paused or in a full-screen app: that time doesn't count.
+    if (this.locked || this.suspended || this.userPaused || this.fullscreen) return this.care.tick([])
+    const now = this.behavior.snapshot()
+    const pets = this.petWindows.shownWindows().map(({ petId }) => {
+      const b = now.find((x) => x.petId === petId)?.behavior
+      return { petId, sleeping: b === 'sleep' || b === 'lie' }
+    })
+    this.care.tick(pets)
+  }
+
+  /** When one of the pet's own sounds may play now (sounds on, the pet not muted, not quiet or focused...). */
+  private lastSound = new Map<string, number>()
+
+  private playSound(petId: string, event: SoundEvent): void {
+    const s = this.d.settings.get().sound
+    if (!s.enabled || s.volume <= 0) return
+    if (this.locked || this.suspended || this.userPaused || this.fullscreen) return
+    if ((s.muteWhenFocused && this.activities.focus) || (s.muteInQuietHours && this.activities.quietNow())) return
+    const pet = this.d.pets.get(petId)
+    if (!pet) return
+    const bs = this.d.pets.behaviorSettings(pet)
+    const mediaId = bs.sounds[event]
+    if (bs.muted || !mediaId) return
+    const media = this.d.pets.media.get(mediaId)
+    if (!media || media.petId !== petId || media.kind !== 'sound') return
+    // At most one sound every 3 seconds per pet.
+    const t = Date.now()
+    if (t - (this.lastSound.get(petId) ?? 0) < 3000) return
+    this.lastSound.set(petId, t)
+    this.petWindows.sound(petId, { url: this.d.pets.mediaUrl(media), volume: s.volume })
+  }
+
+  /** Feed, water, play with or pet a pet. On the desktop it reacts with its own artwork, or with hearts. */
+  private careFor(petId: string, action: CareAction): PetCare | null {
+    this.d.pets.require(petId)
+    const result = this.care.act(petId, action)
+    if (this.petWindows.windowOf(petId)) {
+      if (action === 'pet') this.behavior.petted(petId)
+      else {
+        const behavior = action === 'feed' ? 'eat' : action === 'water' ? 'drink' : 'play'
+        const own = !!this.d.pets.visual(petId)?.model.behaviors[behavior]
+        if (!own || !this.behavior.command(petId, behavior)) this.petWindows.effect(petId, 'hearts')
+      }
+    }
+    this.mainWindow.send(IPC_ACTIVITIES.careChanged, result)
+    return result
+  }
+
+  /** "Talk": a fixed phrase chosen by mood and personality (AI chat, when set up, is separate). */
+  private talk(petId: string): void {
+    const pet = this.d.pets.require(petId)
+    const care = this.care.get(petId)
+    const text = talkLine(care?.mood ?? null, this.d.pets.profileOf(pet).personality)
+    this.activities.say(petId, pet.name, text, { type: 'talk', petId })
+  }
+
+  private activitiesChanged(): void {
+    this.behavior.setFocus(this.activities.focus)
+    this.mainWindow.send(IPC_ACTIVITIES.changed, this.activities.status())
+    this.presentBubble()
+    this.refreshTray()
+  }
+
+  /**
+   * Show the oldest waiting message: in a speech bubble above a pet that's on screen, or, if no pet
+   * is on screen (or bubbles are off), once as a Windows notification. It stays on the Activities page
+   * until answered either way.
+   */
+  private presentBubble(): void {
+    const head = this.activities.head()
+    const set = this.d.settings.get().reminders
+    if (!head) {
+      this.bubble.show(null)
+      this.spokenBubble = null
+      return
+    }
+    const snd = this.d.settings.get().sound
+    head.chime =
+      snd.enabled &&
+      snd.messageChime &&
+      !(snd.muteWhenFocused && this.activities.focus) &&
+      !(snd.muteInQuietHours && this.activities.quietNow())
+    if (set.bubbles) {
+      if (!head.petId || !this.bubble.show(head)) {
+        const who = this.speaker(head.petId)
+        if (who) Object.assign(head, who)
+      }
+      if (head.petId && this.bubble.show(head)) {
+        if (this.spokenBubble !== head.id) {
+          this.spokenBubble = head.id
+          this.behavior.speak(head.petId)
+          this.playSound(head.petId, 'talk')
+        }
+        return
+      }
+    } else {
+      this.bubble.show(null)
+    }
+    if (!set.systemNotifications || this.notified.has(head.id) || !Notification.isSupported()) return
+    this.notified.add(head.id)
+    const n = new Notification({ title: head.petName ? `${head.petName}: ${head.title}` : head.title, body: head.text, silent: false })
+    n.on('click', () => this.openApp('activities'))
+    n.show()
   }
 
   private enginePet(v: PetVisual): EnginePet {
@@ -317,6 +493,7 @@ export class AppController {
       this.wallpapers.setActivity(next.activity)
     }
     this.wallpapers.settingsChanged(next, prev)
+    if (JSON.stringify(next.reminders) !== JSON.stringify(prev.reminders) || next.activity.quietHours !== prev.activity.quietHours) this.activitiesChanged()
     this.mainWindow.send(IPC.settingsChanged, next)
     this.refreshTray()
   }
@@ -449,12 +626,23 @@ export class AppController {
     deletePet: async (id) => {
       await this.d.processing.cancelForPet(id)
       this.petWindows.close(id)
+      this.activities.petRemoved(id)
       await this.d.pets.delete(id)
       this.d.wallpapers.repo.removePet(id)
       this.wallpapers.sync()
       this.syncPetWindows()
       this.mainWindow.send(IPC.petsChanged)
       this.refreshTray()
+    },
+    importSound: async (id, path) => {
+      await this.d.pets.addSound(id, path)
+      this.petChanged(id)
+      return this.detail(id)
+    },
+    assignSound: (id, event, mediaId) => {
+      this.d.pets.assignSound(id, event, mediaId)
+      this.petChanged(id)
+      return this.detail(id)
     },
     duplicatePet: async (id) => {
       const copy = await this.d.pets.duplicate(id)
@@ -599,6 +787,10 @@ export class AppController {
     removePet: (petId) => this.guardMenu(() => this.setPetActive(petId, false)),
     wallpaperOn: () => (this.wallpapers.supported ? this.d.settings.get().wallpaper.enabled : null),
     setWallpaperOn: (on) => this.guardMenu(() => this.setWallpaperEnabled(on)),
+    focusTimerRunning: () => this.activities.status().pomodoro.phase !== 'idle',
+    careFor: (petId, action) => this.guardMenu(() => void this.careFor(petId, action)),
+    talk: (petId) => this.guardMenu(() => this.talk(petId)),
+    setFocusTimer: (on) => this.activities.pomodoro(on ? 'start-focus' : 'stop'),
     quit: () => this.quit(),
   }
 

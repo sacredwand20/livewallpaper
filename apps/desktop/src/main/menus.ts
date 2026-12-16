@@ -5,6 +5,7 @@ import {
   PET_SCALE_DEFAULT,
   type AppPage,
   type Behavior,
+  type CareAction,
   type NavTarget,
   type PetBehaviorSettings,
   type PetMovement,
@@ -60,6 +61,13 @@ export interface MenuActions {
   /** Live wallpaper: null where it isn't available (not Windows, or no helper). */
   wallpaperOn(): boolean | null
   setWallpaperOn(on: boolean): void
+  /** The focus timer is running (a session or a break). */
+  /** Feed, water, play with or pet a pet (it reacts with its own artwork, or hearts). */
+  careFor(petId: string, action: CareAction): void
+  /** The pet says something in a speech bubble. */
+  talk(petId: string): void
+  focusTimerRunning(): boolean
+  setFocusTimer(on: boolean): void
   quit(): void
 }
 
@@ -119,6 +127,11 @@ export function buildTrayMenu(a: MenuActions, shortcutLabel: string | null): Men
     },
     { type: 'separator' },
     ...wallpaperItems(a),
+    a.focusTimerRunning()
+      ? { label: 'Stop the focus timer', click: () => a.setFocusTimer(false) }
+      : { label: 'Start a focus session', click: () => a.setFocusTimer(true) },
+    { label: 'Reminders and tasks…', click: () => a.openApp('activities') },
+    { type: 'separator' },
     { label: 'Settings', click: () => a.openApp('settings') },
     { label: 'Help', click: () => a.openApp('help') },
     { type: 'separator' },
@@ -155,7 +168,12 @@ export function petMenuTemplate(a: MenuActions, petId: string, info: PetMenuInfo
     { label: info.name, enabled: false },
     { type: 'separator' },
     ...(asleep ? [{ label: `Wake ${info.name} up`, click: () => a.wakePet(petId) }] : []),
-    { label: 'Do something', submenu: doSomething },
+    { label: `Pet ${info.name}`, click: () => a.careFor(petId, 'pet') },
+    { label: 'Feed', click: () => a.careFor(petId, 'feed') },
+    { label: 'Give water', click: () => a.careFor(petId, 'water') },
+    { label: 'Play', click: () => a.careFor(petId, 'play') },
+    { label: 'Talk', click: () => a.talk(petId) },
+    { label: 'Do a trick', submenu: doSomething },
     {
       label: 'Stay in one place',
       type: 'checkbox',

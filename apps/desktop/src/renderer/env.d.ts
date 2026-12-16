@@ -1,4 +1,4 @@
-import type { MyPetApi, PetHostApi, WallpaperHostApi } from '@mypet/shared-types'
+import type { BubbleHostApi, MyPetApi, PetHostApi, WallpaperHostApi } from '@mypet/shared-types'
 
 declare global {
   interface Window {
@@ -8,6 +8,8 @@ declare global {
     petHost: PetHostApi
     /** Live wallpaper bridge (preload/wallpaper.ts). */
     wallpaperHost: WallpaperHostApi
+    /** Speech-bubble bridge (preload/bubble.ts). */
+    bubbleHost: BubbleHostApi
   }
 }
 
