@@ -50,6 +50,8 @@ export interface MenuActions {
   moveToDisplay(petId: string, displayKey: string): void
   resetPetPosition(petId: string): void
   bringPetsBack(): void
+  paused(): boolean
+  setPaused(on: boolean): void
   doBehavior(petId: string, behavior: Behavior): void
   wakePet(petId: string): void
   updatePetBehavior(petId: string, patch: Partial<PetBehaviorSettings>): void
@@ -104,6 +106,7 @@ export function buildTrayMenu(a: MenuActions, shortcutLabel: string | null): Men
     })
   }
   items.push(
+    { label: 'Pause pets', type: 'checkbox', checked: a.paused(), enabled: pets.length > 0, click: (item) => a.setPaused(item.checked) },
     ...sharedItems(a),
     {
       label: pets.length > 1 ? 'Bring pets back to the screen' : 'Bring pet back to the screen',

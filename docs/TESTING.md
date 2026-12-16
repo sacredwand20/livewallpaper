@@ -31,13 +31,15 @@ log is attached to the Playwright report.
 
 ## Automated test suites
 
-### Unit tests (Vitest), 93 tests
+### Unit tests (Vitest), 121 tests
 
 | File | Tests | Covers |
 |---|---|---|
 | `packages/desktop-overlay/src/geometry.test.ts` | 12 | Pet and window size from image and scale (aspect clamps, extremes), feet-anchored placement on the work area, clamping, normalised anchor round-trips, resize keeps the feet, dragging clamped above the taskbar, display re-identification when monitors change or are unplugged, scale steps |
 | `packages/desktop-overlay/src/hit-test.test.ts` | 10 | Alpha mask (threshold, downsampling keeps 1-px details clickable, bad input), image placement inside the window, window point → pet hit test, PNG header reader |
 | `packages/desktop-overlay/src/cache.test.ts` | 2 | The pet window's decoded-frame budget: least recently used animations are released first, never the one on screen |
+| `packages/desktop-overlay/src/behavior.test.ts` | 15 | Behaviour choice offers only what the pet has its own artwork for (a photo-only pet never walks unless gliding is allowed; gliding never runs), personality and activity level shift the odds, bedtime and mealtimes (including across midnight), fewer repeats, durations that finish an animation's pass, walking ranges per resting spot, walk targets inside the display and away from other pets, walking beside the mouse, steady steps, petting gesture recognition (and ignoring passes, jitter and slow strokes) |
+| `apps/desktop/src/main/behavior/behavior-engine.test.ts` | 13 | The engine with fake timers and a fake window host: photo-only pets never move; a pet with its own walking animation walks within its display, faces the way it goes and saves its spot; "walk around" off; gliding only when allowed; hover stops walking and looks at you; petting hearts and reactions setting; double-click; picked up shows "held" (not for a quick click); naps while away and wakes; autonomous off keeps pets idle but menu commands work; pauses while locked; a sleepy pet mostly sleeps at bedtime; several pets |
 | `packages/desktop-overlay/src/model.test.ts` | 5 | The model box shared by all of a pet's poses (feet on one ground line), stage size rounding and cap, behaviour fallbacks that only use the same pet's artwork |
 | `packages/database/src/database.test.ts` | 18 | Migrations v1→v2, idempotence, backup before upgrade, rollback of a failing migration, refusal of a newer schema, settings persistence and recovery, several active pets, hiding, profile edits, media/pose/animation repositories, behaviour assignment refuses another pet's artwork, clean-up triggers, cascade delete |
 | `apps/desktop/src/main/main-utils.test.ts` | 28 | Data folder resolution, data subfolders, sample-pet folder, the asset URL guard against 19 hostile URLs, log redaction of the home folder (account name), byte ranges for video streaming (suffix, open-ended, clamped, unsatisfiable, multi-range refused), video types served only as videos |
@@ -57,7 +59,7 @@ log is attached to the Playwright report.
 The synthetic test photo is the licensed sample cat pasted onto a generated background; no
 personal media is used anywhere in the tests.
 
-### UI tests (Playwright driving Electron), 9 tests
+### UI tests (Playwright driving Electron), 11 tests
 
 `apps/desktop/e2e/app.spec.ts`:
 
@@ -71,6 +73,13 @@ personal media is used anywhere in the tests.
 | Hide / click-through | **Show pets on desktop** off closes the pet window and on brings it back; in click-through mode Ctrl + scroll is ignored and the mode is saved |
 | Renderer isolation | No `require` or `process` in either page; the pet page has no app API; invalid IPC input is rejected; the asset protocol serves the sample image but refuses `pet.json`, encoded traversal and unknown roots; navigating to an external site is blocked |
 
+`apps/desktop/e2e/behavior.spec.ts`:
+
+| Test | What it checks |
+|---|---|
+| Petting and activity settings | Stroking the mouse back and forth over the sample cat shows floating hearts and the *petted* reaction; the hearts disappear; with reactions turned off nothing happens; **Pets do things on their own** off is saved across a restart |
+| Walking | A pet made from **synthetic** frames (a drawn blob, not an animal) gets an approved walking animation through the real worker; its page reports it as walking; **Preview** walking moves the pet window sideways (by more than 20 px), at the same height, within the display's work area; when it stops, the saved position matches where it is; turning off "walk around" reports it staying in place |
+
 `apps/desktop/e2e/create-pet.spec.ts` and `studio.spec.ts` (need the model; skipped without it):
 
 | Test | What it checks |
@@ -79,6 +88,13 @@ personal media is used anywhere in the tests.
 | Animation Studio, end to end | All media is **synthetic** (the licensed sample cat moving over a generated background, made by `e2e/fixtures/make_media.py`). A 3-second MP4 is added (a second copy is refused) → its length, size, frame rate and 12 preview images are read by the worker → the clip dialog (the built-in player can't play this MPEG-4 Part 2 file, so the previews are shown instead) makes 0.0–0.5 s at 8 fps = 4 frames → the **real model** removes the background from each frame; the result has a transparent corner and an opaque cat, and is **not used until approved** → the editor shows all frames; **Looks good, use it** approves it for *Walking* and the pet's label becomes "Real movement from video" → an animated PNG (6 frames, timing read from the file) and 6 frame images are imported with their transparency kept; retrying a finished animation is refused → where `ffmpeg` with VP9 is installed, a transparent WebM is decoded in the app and imported with its alpha (skipped, and noted, elsewhere) → with the APNG used for *Idle*, the pet goes on the desktop, **Preview** shows walking in the pet window and it returns to idle by itself → trims beyond the last frame are refused → removing the video keeps the animation made from it and leaves the user's file unchanged → deleting the idle animation clears that behaviour → no page errors in the app window |
 
 ## Latest results
+
+### P3 (behaviour), 16 December 2026, Linux container (automated only)
+
+Commit `941b829` and later. `npm run typecheck` passes; **121/121 unit tests**; **11/11 UI
+tests** in 2.7 min under Xvfb with the bundled runtime (petting 7.3 s, walking 11.4 s, Create My
+Pet 40.4 s, Animation Studio 1.3 min, where the transparent WebM step ran). Real walking on a
+Windows desktop, DPI scaling and idle detection still need W43–W52.
 
 ### P2 (Animation Studio), 16 December 2026, Linux container (automated only)
 
@@ -254,3 +270,14 @@ the PC's processor.
 | W40 | Import a transparent WebM (if you have one) | Transparency is kept; a WebM without transparency is refused with advice to add it as a video |
 | W41 | Remove the video from the studio | Animations made from it stay; the original on your computer is untouched |
 | W42 | Leave a pet with several long animations on the desktop for an hour; note memory in Task Manager | Memory levels off (decoded frames are capped at about 192 MB per pet) |
+| **P3: a pet that lives on the desktop** | | |
+| W43 | Put a pet with an approved walking animation on the desktop and wait a few minutes | It sits, stands, walks and so on by itself; when walking it faces the way it goes and stays above the taskbar |
+| W44 | Hover over a walking pet, then drag it | It stops when the mouse is over it; while held it shows *Being picked up* (if it has that) and doesn't walk |
+| W45 | Stroke the mouse back and forth over the pet; double-click it | Hearts float up; double-click plays jump/play if it has one; nothing happens with reactions off |
+| W46 | Photo-only pet: wait; then turn on **Glide** | It never moves until gliding is on; then it slides and its page says gliding is simulated |
+| W47 | Right-click a pet: try **Do something**, **Stay in one place**, **Follow my mouse**, **See-through**, **Move to display** | Each works; only things it has artwork for are listed |
+| W48 | Leave the PC untouched for longer than **Away after** | Pets with sleeping artwork fall asleep and wake up when you move the mouse |
+| W49 | Lock the screen (Win + L) and unlock; sleep and wake the PC | Pets are still and come back afterwards; nothing is stuck |
+| W50 | Put 5 pets on the desktop, then try a 6th | The 6th is refused with a clear message; the tray lists each pet and can hide one |
+| W51 | At 125 % and 150 % display scaling, and with two monitors, let pets walk | They stay on their own display, don't drift in size, and remember where they stop |
+| W52 | Note CPU and memory in Task Manager with 1 and with 3 pets walking around | For the performance report |

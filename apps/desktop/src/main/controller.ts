@@ -77,6 +77,8 @@ export class AppController {
   private awayTimer: NodeJS.Timeout | null = null
   private locked = false
   private suspended = false
+  /** Paused from the tray: pets hold still and stop drawing until resumed. */
+  private userPaused = false
 
   constructor(private readonly d: ControllerDeps) {
     this.placements = new PlacementRepository(d.db)
@@ -168,9 +170,7 @@ export class AppController {
    */
   private watchPower(): void {
     const apply = (): void => {
-      const paused = this.locked || this.suspended
-      this.behavior.setPaused(paused)
-      this.petWindows.setPaused(paused)
+      this.applyPause()
     }
     powerMonitor.on('lock-screen', () => ((this.locked = true), apply()))
     powerMonitor.on('unlock-screen', () => ((this.locked = false), apply()))
@@ -193,6 +193,12 @@ export class AppController {
     this.d.settings.update({ display: { petVisible: true, interaction: 'interactive' } })
     this.bringPetsBack()
     this.openApp()
+  }
+
+  private applyPause(): void {
+    const paused = this.locked || this.suspended || this.userPaused
+    this.behavior.setPaused(paused)
+    this.petWindows.setPaused(paused)
   }
 
   private bringPetsBack(): void {
@@ -489,6 +495,12 @@ export class AppController {
     moveToDisplay: (petId, key) => this.guardMenu(() => this.petWindows.setDisplay(petId, key)),
     resetPetPosition: (petId) => this.petWindows.resetPosition(petId),
     bringPetsBack: () => this.bringPetsBack(),
+    paused: () => this.userPaused,
+    setPaused: (on) => {
+      this.userPaused = on
+      this.applyPause()
+      this.refreshTray()
+    },
     doBehavior: (petId, behavior) => this.behavior.command(petId, behavior),
     wakePet: (petId) => this.behavior.wake(petId),
     updatePetBehavior: (petId, patch) =>

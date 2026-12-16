@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased: Phase 1, P3 (a pet that lives on the desktop)
+
+### Added
+
+- Behaviour engine: each pet chooses what to do from its personality, activity level, bedtime and
+  mealtimes, using only its own artwork. It walks across the screen only with its own walking
+  animation (or glides, labelled simulated, if allowed), within its display and resting spot,
+  and remembers where it stops.
+- Reactions: hover stops and looks, petting (stroke the mouse) shows hearts, double-click plays a
+  jump or play, dragging shows *Being picked up*; follow the mouse.
+- Naps while you're away (system idle time only); pauses while the screen is locked, while the
+  computer sleeps and with **Pause pets** in the tray.
+- Pet page "On your desktop" settings: walk around, glide, follow mouse, reactions, mirroring,
+  walking speed, bedtime and mealtimes. Settings → Pet activity.
+- Right-click menu: Do something, Wake up, Stay in one place, Follow my mouse, Size, See-through,
+  Move to display, Hide, Take off desktop, Edit. Tray lists several pets.
+- Up to 5 pets on the desktop at once.
+
 ## 0.3.0: Phase 1, P2 (real movement from videos), 16 December 2026
 
 Status: automated tests pass in the Linux development container; the Windows CI result and the

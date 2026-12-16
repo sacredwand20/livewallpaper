@@ -31,6 +31,11 @@ real Windows PC yet._
 
 ## In Progress
 
+- **P3 a pet that lives on the desktop** (commits `004e23b`, `941b829`): behaviour engine,
+  reactions, routines, away naps, pause on lock/sleep/tray, menus and tray for several pets,
+  limit of 5, pet and activity settings. Linux: 121/121 unit tests, 11/11 UI tests (see
+  TESTING.md). Windows CI and W43–W52 pending.
+
 - **Manual Windows checklist** W1–W42 in [TESTING.md](TESTING.md) (W33–W42 are new for P2):
   needs you, on your PC, with the installer artifact.
 
@@ -38,10 +43,8 @@ real Windows PC yet._
 
 In the authorised order:
 
-- **P3 Desktop interactions:** behaviour engine (idle, walk, sit, sleep… chosen by personality,
-  activity level and routines, using only the pet's own artwork; walking across the screen only
-  with a walking animation, or gliding if the user allows it), mouse interactions (petting,
-  picking up, following), the extended right-click menu, limits for several pets.
+- **P3 remaining:** Home page with several pets and their current activity; fullscreen and
+  battery awareness; quiet hours for reactions; pet-to-pet interactions; P3 Windows CI record.
 - **P4 Desktop wallpaper:** Desktop Only mode and interactive live wallpaper (Windows-native,
   isolated, with Restore Original Wallpaper).
 - **P5 Companion features:** optional AI chat (secure key storage, explicit consent), optional AI
@@ -60,12 +63,14 @@ In the authorised order:
 
 ## Manual Verification Required
 
-All of W1–W42 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
+All of W1–W52 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
 photos (W23) and videos (W33–W38), speed on your PC (W26, W36), HEIC (W22), and that deleting
 pets and videos keeps your originals (W29, W41).
 
 ## Known Limitations
 
+- **Fullscreen apps and games** aren't detected yet; pets keep running (they pause when the
+  screen is locked or the computer sleeps, or with **Pause pets**).
 - **Photo pets don't walk.** Their movement is simulated (breathing, small sways) and labelled as
   such. Real movement comes from the user's own videos (Animation Studio), labelled "Real
   movement from video".
@@ -94,7 +99,6 @@ pets and videos keeps your originals (W29, W41).
 
 ## Continuation Point
 
-If this session ends, continue with **P3**: a behaviour engine in the main process that picks behaviours for each pet from
-its personality, activity level, routines and the artwork it has (never another animal's),
-sends `play` updates to its window, and moves the window for walking only when a walking
-animation exists (or gliding is allowed); then mouse interactions and the extended context menu.
+If this session ends, continue P3: record the Windows CI run for the latest commit in TESTING.md;
+add several pets and their current activity to the Home page; then P4 (Desktop Only mode with a
+Windows-native helper, interactive live wallpaper with Restore Original Wallpaper), then P5 and P6.

@@ -99,11 +99,54 @@ you originally chose stay where they were.
 **Desktop only** (pet visible only on the desktop, behind all windows) is planned for a later
 update. It's shown in Settings but disabled.
 
+## Your pet's own life
+
+Each pet on the desktop decides what to do next: stand, sit, lie down, sleep, groom, play and
+so on. It only does things it has its **own** photos or animations for (a photo labelled
+*Sitting*, or an animation you approved for a behaviour). It never borrows another animal's
+artwork. Its page in **My Pets** lists what it can do under **On your desktop**.
+
+- **Personality and activity level** (in its profile) change the odds: playful pets play and move
+  more, sleepy pets nap more, curious pets look around, affectionate pets walk towards your mouse.
+- **Walking around:** a pet walks across the screen only if it has its own walking animation.
+  A photo-only pet stays where it is, unless you turn on **Glide when it has no walking
+  animation**, which slides the photo along (labelled as simulated, not real walking). Walking
+  stays on the pet's display, near its resting spot (left, right or along the taskbar), and the
+  pet remembers where it stopped. **Walking speed** lets you match its steps.
+- **Bedtime and mealtimes:** at bedtime a pet with sleeping artwork mostly sleeps; around
+  mealtimes it eats and drinks (if it has that artwork). Turn bedtime off or change the times.
+- **Your mouse:** hovering stops it and it looks at you (if it can); stroke the mouse back and
+  forth over it to pet it (hearts appear); double-click for a jump or play; dragging shows
+  *Being picked up*. Turn these off with **React when I pet or double-click it**.
+  **Follow my mouse** makes it walk over to your mouse now and then.
+- **While you're away:** after a few minutes without keyboard or mouse use (Settings → Pet
+  activity), pets with sleeping artwork take a nap and wake up when you're back. Only the
+  system's idle time is read, never what you type or which apps you use.
+- Pets stop moving while the screen is locked or the computer sleeps, and when you choose
+  **Pause pets** in the tray menu.
+- **Settings → Pet activity → Pets do things on their own** off keeps every pet in its idle
+  pose; the right-click menu still works.
+
+### The right-click menu on a pet
+
+**Do something** (the things it has artwork for, and *Walk somewhere* or *Glide somewhere* when
+it can move), **Wake up** when it sleeps, **Stay in one place**, **Follow my mouse**, **Size**,
+**See-through**, **Move to display** (with several monitors), **Move back to the default spot**,
+click-through and keep-on-top, **Hide … for now**, **Take … off the desktop**, **Hide all pets**,
+**Edit …**, and the app, Settings and Quit.
+
+### Several pets
+
+Up to **5 pets** can be on the desktop at once, each with its own size, place, personality,
+routine and animations. They try not to stop on top of each other when walking. With two or
+more, the tray menu has **Pets on desktop** to hide or show each one.
+
 ## The tray icon
 
-When you close the main window, the app keeps running and your pet stays. The paw icon near
-the clock (possibly under the **^** arrow) opens a menu: open the app, show or hide the pet,
-click-through, keep on top, bring the pet back, settings, help and **Quit**.
+When you close the main window, the app keeps running and your pets stay. The paw icon near
+the clock (possibly under the **^** arrow) opens a menu: open the app, show or hide pets (and
+each pet when there are several), **Pause pets**, click-through, keep on top, bring pets back,
+settings, help and **Quit**.
 
 ## Recovery shortcut
 
@@ -116,6 +159,7 @@ Help page says so; use the tray icon instead.
 - **Desktop pet:** show/hide, keep on top, click-through, size, opacity, display, reset position.
 - **Startup:** start with Windows, and optionally start quietly (only the pet, not the
   window). Available in the installed app.
+- **Pet activity:** pets do things on their own, nap while you're away, and how long counts as away.
 - **Appearance:** match Windows, light or dark.
 - **Privacy and data:** shows where your data is stored and opens the folder.
 
@@ -126,6 +170,6 @@ videos are processed by a program bundled with the app, which has no internet ac
 
 ## Coming next
 
-- **A pet that moves on its own:** wandering, sitting and sleeping, routines and reactions to
-  your mouse, using the animations you approved.
+- **Desktop only mode and live wallpapers** (Windows), then reminders, optional AI features,
+  sounds, pet care, and backup and export.
 - **Desktop only mode and live wallpaper.**
