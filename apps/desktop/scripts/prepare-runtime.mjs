@@ -173,10 +173,10 @@ async function main() {
 
   // 1. Python
   const archive = await fetchVerified(t.url, t.sha256)
-  const unpack = mkdtempSync(join(tmpdir(), 'mypet-python-'))
-  execFileSync('tar', ['-xzf', archive, '-C', unpack], { stdio: 'inherit' })
-  renameSync(join(unpack, 'python'), join(out, 'python'))
-  rmSync(unpack, { recursive: true, force: true })
+  // Extract straight into the output folder: a rename from the OS temp folder fails
+  // when it is on another drive (C: vs D: on Windows runners).
+  execFileSync('tar', ['-xzf', archive, '-C', out], { stdio: 'inherit' })
+  if (!existsSync(join(out, 'python'))) throw new Error('The Python archive did not contain a python/ folder.')
   const py = pythonExe(join(out, 'python'))
   log(`Python ${execFileSync(py, ['-c', 'import sys; print(sys.version.split()[0])']).toString().trim()}`)
 
