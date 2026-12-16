@@ -282,6 +282,54 @@ export class AnimationService {
     return anim.id
   }
 
+  /**
+   * Import what an AI tool made from the pet's own photo: two or more frame images already in the
+   * pet's temporary folder (which this takes over), or one animated image. The animation is marked
+   * "generated" and, like every import, waits for the user's approval.
+   */
+  async importGenerated(
+    petId: string,
+    result: { dir: string; files: string[] },
+    opts: { name: string; fps: number; removeBackground: boolean; originName: string },
+  ): Promise<string> {
+    this.pets.require(petId)
+    let mediaId: string | null = null
+    let staged: { dir: string; files: string[] } | null = null
+    let params: ImportParams
+    try {
+      if (result.files.length >= 2) {
+        for (const f of result.files) {
+          const sniffed = await sniffFile(f)
+          if (sniffed?.type !== 'photo') throw new ImportError('wrong_type', 'The tool returned something that isn’t a PNG, WebP or JPG image.')
+        }
+        staged = result
+        params = { kind: 'frames', fps: opts.fps, removeBackground: opts.removeBackground, originName: opts.originName }
+      } else if (result.files.length === 1) {
+        const media = await this.importSource(petId, result.files[0] as string, 'animated')
+        mediaId = media.id
+        params = { kind: 'animated', fps: null, removeBackground: opts.removeBackground, originName: opts.originName }
+        await this.pets.files.removeDir(result.dir).catch(() => {})
+      } else {
+        throw new Error('The tool finished without making any images.')
+      }
+    } catch (err) {
+      await this.pets.files.removeDir(result.dir).catch(() => {})
+      throw err
+    }
+    const anim = this.pets.animations.insert({
+      id: randomUUID(),
+      petId,
+      mediaId,
+      name: opts.name,
+      source: 'generated',
+      approved: false,
+      paramsJson: JSON.stringify(params),
+    })
+    this.notify.pet(petId)
+    void this.runImport(anim.id, staged).catch(() => {})
+    return anim.id
+  }
+
   private async importSource(petId: string, source: string, kind: 'animated' | 'spritesheet'): Promise<MediaRecord> {
     const files = this.pets.files
     const imported = await files.importOriginal(petId, source, kind === 'animated' ? ['animated'] : ['photo'])

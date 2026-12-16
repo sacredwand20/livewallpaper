@@ -4,7 +4,6 @@ import { PageHeader } from './Home'
 
 const ROADMAP: { id: string; title: string; text: string }[] = [
   { id: 'Next', title: 'Backup and pet packages', text: 'Save all your pets and settings in one file, and share a pet with another computer.' },
-  { id: 'Later', title: 'AI-made animations (optional)', text: 'New moves for your pet made from its own photos, with a tool you run yourself, always checked by you.' },
 ]
 
 export function HelpPage() {

@@ -291,13 +291,38 @@ it can't open files, run programs, browse the web, see your screen or change set
 - **Read replies aloud** uses a voice installed on your computer (never an online voice).
   Talking to your pet by voice isn't available: speech recognition would need an online service.
 
+## Making animations with AI (optional, advanced)
+
+If you run [ComfyUI](https://github.com/comfyanonymous/ComfyUI) on your own computer, MyPet can
+ask it to make a new animation from one of your pet's photos. MyPet doesn't download, install or
+include any AI model or workflow: you set up ComfyUI, its models and a workflow yourself (a
+graphics card with plenty of memory helps a lot; on a CPU it can take hours).
+
+In **Animation Studio → Make an animation with AI → Set up…**:
+
+1. **ComfyUI address**: `http://127.0.0.1:8188` by default. Only addresses on this computer are
+   accepted. **Check ComfyUI** shows its version and graphics cards, or warns when it runs on the
+   CPU only. The line below shows this computer's memory and graphics card.
+2. **Workflow**: in ComfyUI, save your workflow with **Export (API)**, and in it put
+   `{{PET_IMAGE}}` where the photo is loaded (a *LoadImage* node's image). You can also use
+   `{{PROMPT}}` for your description and `{{SEED}}` for a random number. Then **Choose workflow…**.
+   Files saved in ComfyUI's normal (editor) format are refused with a hint.
+3. **Make it**: pick the photo, name it, describe what the pet should do (when the workflow uses
+   `{{PROMPT}}`), choose the frame rate and whether to remove the background from each frame,
+   then **Make animation**. **Stop** cancels it in ComfyUI.
+
+The pictures ComfyUI makes become a new animation in the list below, marked as made with AI and
+**not used until you approve it**, like any other. Check that it still looks like your pet; delete
+it if not. MyPet never uses another animal's animation in its place.
+
 ## Privacy
 
 Without the AI companion, everything stays on your computer. There is no account, no tracking and
 no uploads. Photos and videos are processed by a program bundled with the app, which has no
 internet access of its own. With the AI companion and an online service, only the chat text listed
-above is sent, and only after you agree.
+above is sent, and only after you agree. Making animations with AI sends the chosen photo only to
+ComfyUI on this computer.
 
 ## Coming next
 
-- Optional AI animation generation, backup and export.
+- Backup, and exporting a pet to another computer.

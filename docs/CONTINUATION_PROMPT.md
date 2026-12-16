@@ -12,7 +12,7 @@ and do not ask for approval of routine work. The complete development scope from
 personalised photo and video pets (done: P1, P2), behaviour engine and interactions (done: P3),
 Windows Desktop Only mode and interactive live wallpaper with Restore Original Wallpaper (done:
 P4), reminders, Pomodoro and tasks, optional pet care with Companion Mode, sounds and AI companion
-chat (done: P5), optional AI animation generation (P5, next), and production quality: pet packages, backup and restore, diagnostics export,
+chat and optional AI animation generation with a local ComfyUI (done: P5), and production quality (P6, next): pet packages, backup and restore, diagnostics export,
 performance presets and measurements, TROUBLESHOOTING.md, INSTALLATION_GUIDE.md,
 ASSET_LICENSES.md, DEVELOPMENT_ROADMAP.md, portable build if practical, installer with checksums,
 then a pull request for review (do not merge, no public release) (P6).
@@ -22,7 +22,7 @@ or placeholder features presented as done; no fabricated tests, screenshots or b
 commit personal media, credentials or private data; no paid services or code signing without my
 approval; no telemetry; secure Electron settings are never weakened for tests; another animal's
 artwork is never used for my pet; keep automated verification separate from the physical Windows
-checklist (W1–W77 and onwards) and never claim CI equals a real PC; commit with the session's
+checklist (W1–W81 and onwards) and never claim CI equals a real PC; commit with the session's
 trailer lines and push with retries; give short progress reports and keep going until the whole
 scope is done or the environment blocks it.
 

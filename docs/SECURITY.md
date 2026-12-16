@@ -95,6 +95,17 @@ Photos and videos are processed by a separate Python program bundled with the ap
 | Test-only stand-ins (fake key protection, local fake servers) work only in an unpackaged build with `MYPET_TEST_CHAT=1` and only with `http://127.0.0.1:<port>` addresses | `main/companion-ipc.ts` |
 | Spoken replies use only voices installed on the computer (`localService`), so the text isn't sent to an online voice | `pages/Companion.tsx` |
 
+## AI animation generation (ComfyUI)
+
+| Measure | Where |
+|---|---|
+| Off until the user sets it up; no model, workflow or custom node is downloaded, installed or bundled | `components/GenerateCard.tsx` |
+| The ComfyUI address must be on this computer (127.0.0.1, localhost, [::1]; no path, query or credentials), so the pet's photo never leaves the computer through this feature | `shared-types/src/generation.ts` |
+| The workflow file is chosen through the main process's own dialog (the page never passes a path), limited to 1 MB, must be ComfyUI's API format with `{{PET_IMAGE}}`, and is copied into the app's data folder. Placeholders are replaced in string values only | `main/generation-ipc.ts`, `services/generation-service.ts` |
+| Only the chosen pose's own cut-out of this pet is uploaded. Results are downloaded only as ComfyUI `output` files with image extensions (png, webp, jpg, gif), at most 300 files and 50 MB each, written under the pet's temporary folder with names MyPet chooses, then checked by their first bytes before import | `services/generation-service.ts`, `services/animation-service.ts` |
+| The new animation is marked as AI-made and is **not used until the user approves it** | `services/animation-service.ts` |
+| One run at a time, a 1-hour limit, cancellable (removes it from ComfyUI's queue and interrupts it); arguments are validated with zod; only the app page can use these channels | `main/generation-ipc.ts` |
+
 ## Known gaps
 
 - **The installer is not code-signed.** Windows SmartScreen will warn on first run. Signing

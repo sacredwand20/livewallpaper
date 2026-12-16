@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import { IPC, IPC_ACTIVITIES as A, IPC_COMPANION as C, IPC_PETS as P, IPC_WALLPAPER as W } from '@mypet/shared-types/ipc-channels'
+import { IPC, IPC_ACTIVITIES as A, IPC_COMPANION as C, IPC_GENERATION as G, IPC_PETS as P, IPC_WALLPAPER as W } from '@mypet/shared-types/ipc-channels'
+import type { GenerationStatus } from '@mypet/shared-types'
 import type { ActivitiesStatus, JobInfo, MyPetApi, NavTarget, PetPlacement, Settings, WallpaperStatus } from '@mypet/shared-types'
 
 function subscribe<T>(channel: string, cb: (value: T) => void): () => void {
@@ -109,6 +110,16 @@ const api: MyPetApi = {
   memoryAdd: (text) => invoke(C.memoryAdd, text),
   memoryDelete: (id) => invoke(C.memoryDelete, id),
   memoryClear: () => invoke(C.memoryClear),
+
+  checkComfy: () => invoke(G.check),
+  localHardware: () => invoke(G.hardware),
+  generationWorkflow: () => invoke(G.workflow),
+  chooseWorkflow: () => invoke(G.chooseWorkflow),
+  removeWorkflow: () => invoke(G.removeWorkflow),
+  startGeneration: (req) => invoke(G.start, req),
+  cancelGeneration: () => invoke(G.cancel),
+  generationStatus: () => invoke(G.status),
+  onGenerationChanged: (cb) => subscribe<GenerationStatus>(G.changed, cb),
 }
 
 contextBridge.exposeInMainWorld('mypet', api)

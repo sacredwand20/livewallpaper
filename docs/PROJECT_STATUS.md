@@ -6,7 +6,8 @@ the Windows CI runner. **P2 (real movement from videos, Animation Studio)** pass
 tests in the Linux container and on the Windows CI runner. **P3 (a pet that lives on the
 desktop)**, **P4 (Desktop Only mode, live wallpaper)** and the **P5 productivity, care and sound
 features** pass the automated tests on both too. The **P5 AI companion chat** passes them on
-Linux (Windows CI pending at the time of writing). Nothing has been checked by hand on a real
+Linux (Windows CI pending at the time of writing). The **P5 AI animation generation** (with a
+ComfyUI the user runs) passes them on Linux against a stand-in ComfyUI. Nothing has been checked by hand on a real
 Windows PC yet._
 
 ## Verified Complete
@@ -58,15 +59,18 @@ Windows PC yet._
   Windows CI run of this commit. Real providers need your own key or Ollama: manual checks
   W73–W77.
 
-- **Manual Windows checklist** W1–W77 in [TESTING.md](TESTING.md): needs you, on your PC, with
+- **P5 AI animation generation** (ComfyUI the user runs on this computer; their own workflow and
+  models): 174/174 unit tests and the generation UI test against a **stand-in** ComfyUI that
+  returns synthetic frames of the sample cat. No real AI model has been run: actual generation
+  quality and speed are **Manual Verification Required** (W78–W81). Waiting for Windows CI.
+
+- **Manual Windows checklist** W1–W81 in [TESTING.md](TESTING.md): needs you, on your PC, with
   the installer artifact.
 
 ## Pending
 
 In the authorised order:
 
-- **P5:** optional AI animation generation (a local tool you run yourself, such as ComfyUI;
-  nothing is downloaded or uploaded without your approval).
 - **P6 Production quality:** import/export and backup, diagnostics, performance presets,
   TROUBLESHOOTING.md, portable build if practical, final PR.
 
@@ -81,9 +85,10 @@ In the authorised order:
 
 ## Manual Verification Required
 
-All of W1–W77 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
+All of W1–W81 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
 photos (W23) and videos (W33–W38), speed on your PC (W26, W36), HEIC (W22), and that deleting
-pets and videos keeps your originals (W29, W41).
+pets and videos keeps your originals (W29, W41). AI animation generation with a real ComfyUI and
+model (W78–W81).
 
 ## Known Limitations
 
@@ -123,10 +128,13 @@ pets and videos keeps your originals (W29, W41).
   online service the app doesn't use); replies can be read aloud with installed voices. Online
   providers can't be used where the OS can't protect saved keys (Linux without a keyring).
   Replies from online providers are charged to your own account with them.
+- **AI animation generation** needs ComfyUI, a model and an API-format workflow set up by the
+  user; MyPet bundles and downloads none of them. Results depend entirely on that model and may not
+  look like the pet, which is why they wait for approval. Only ComfyUI is supported.
 - **The installer is not code-signed**, so SmartScreen will warn. Signing needs a paid
   certificate (your approval required).
 
 ## Continuation Point
 
-If this session ends (prompt in [CONTINUATION_PROMPT.md](CONTINUATION_PROMPT.md)), check the Windows CI run of
-the AI companion commit, then continue with the optional AI animation generation (P5), then P6.
+If this session ends (prompt in [CONTINUATION_PROMPT.md](CONTINUATION_PROMPT.md)), check the Windows CI runs of
+the AI companion and AI generation commits, then continue with P6.

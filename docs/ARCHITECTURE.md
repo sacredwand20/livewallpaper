@@ -249,6 +249,26 @@ main process through `IPC_COMPANION` channels (app page only, zod-validated).
 - A reply makes the pet on the desktop do its talking pose (`BehaviorEngine.speak`). **Talk** in
   the pet menu opens the page with that pet while the companion is on.
 
+## AI animation generation (P5)
+
+Optional; the user runs ComfyUI. `GenerateCard` (in Animation Studio) uses `IPC_GENERATION`
+channels (app page only, zod-validated) handled by `GenerationService`.
+
+- **`ComfyClient`** (`services/generation-service.ts`): `GET /system_stats` (version, devices,
+  memory), `POST /upload/image`, `POST /prompt` (node errors are shown), `GET /history/{id}`
+  (errors and `output` images or GIFs, ordered by node), `GET /view` (50 MB cap), and to stop,
+  `POST /queue` (delete) then `POST /interrupt`. Loopback addresses only.
+- **Workflow**: an API-format ComfyUI workflow chosen by the user, stored at
+  `<data>/generation/workflow.json`; it must contain `{{PET_IMAGE}}`, and may use `{{PROMPT}}` and
+  `{{SEED}}`.
+- **Run**: uploading → queued → running → downloading → importing → done (or failed/cancelled),
+  pushed to the page through `IPC_GENERATION.changed`. Results are written to the pet's temporary
+  folder and imported by `AnimationService.importGenerated` (several pictures become a frame
+  animation, one animated GIF/WebP is imported as such; optional background removal by the
+  worker), with source `generated` and not approved.
+- **Hardware line** (`main/generation-ipc.ts`): memory and CPU from `os`, GPU from
+  `app.getGPUInfo('complete')`; ComfyUI's own report (`/system_stats`) is what matters for speed.
+
 ## Data
 
 Everything lives in one folder:

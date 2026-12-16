@@ -29,6 +29,11 @@
   or all chats; read replies aloud with an installed voice. Text only: no tools, files or web.
   **Talk** opens the chat while the companion is on. Database migration 7 (chats, notes).
 - Validation errors now show their plain message instead of raw details.
+- Optional **Make an animation with AI** in Animation Studio, through ComfyUI run by the user on
+  this computer: address check (version, graphics cards, CPU-only warning), this computer's
+  memory and graphics card, the user's own API-format workflow with `{{PET_IMAGE}}`,
+  `{{PROMPT}}` and `{{SEED}}`, progress and Stop. Results become an AI-made animation that waits
+  for approval. Nothing is downloaded or bundled.
 
 ## Phase 1, P4 (desktop only and live wallpaper)
 

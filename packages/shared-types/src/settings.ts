@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { CompanionSettingsSchema, DEFAULT_COMPANION_SETTINGS } from './companion'
+import { DEFAULT_GENERATION_SETTINGS, GenerationSettingsSchema } from './generation'
 
 export const InteractionModeSchema = z.enum(['interactive', 'click-through'])
 export type InteractionMode = z.infer<typeof InteractionModeSchema>
@@ -109,11 +110,12 @@ export const SettingsSchema = z.object({
   care: CareSettingsSchema,
   sound: SoundSettingsSchema,
   companion: CompanionSettingsSchema,
+  generation: GenerationSettingsSchema,
 })
 export type Settings = z.infer<typeof SettingsSchema>
 export type SettingsSection = keyof Settings
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper', 'reminders', 'care', 'sound', 'companion']
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper', 'reminders', 'care', 'sound', 'companion', 'generation']
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   display: { petVisible: true, interaction: 'interactive', alwaysOnTop: true, desktopOnly: false },
@@ -138,6 +140,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   care: { mode: 'off' },
   sound: { enabled: true, volume: 0.6, muteInQuietHours: true, muteWhenFocused: true, messageChime: false },
   companion: DEFAULT_COMPANION_SETTINGS,
+  generation: DEFAULT_GENERATION_SETTINGS,
 })
 
 export const SettingsPatchSchema = z
@@ -152,6 +155,7 @@ export const SettingsPatchSchema = z
     care: CareSettingsSchema.partial().strict().optional(),
     sound: SoundSettingsSchema.partial().strict().optional(),
     companion: CompanionSettingsSchema.partial().strict().optional(),
+    generation: GenerationSettingsSchema.partial().strict().optional(),
   })
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -167,6 +171,7 @@ const SECTION_SCHEMAS = {
   care: CareSettingsSchema,
   sound: SoundSettingsSchema,
   companion: CompanionSettingsSchema,
+  generation: GenerationSettingsSchema,
 } as const
 
 /**
@@ -201,6 +206,7 @@ export function applySettingsPatch(current: Settings, patch: SettingsPatch): Set
     care: { ...current.care, ...patch.care },
     sound: { ...current.sound, ...patch.sound },
     companion: { ...current.companion, ...patch.companion },
+    generation: { ...current.generation, ...patch.generation },
   }
   return SettingsSchema.parse(next)
 }

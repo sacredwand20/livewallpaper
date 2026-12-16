@@ -135,3 +135,16 @@ export const IPC_COMPANION = {
   memoryDelete: 'companion:memory-delete',
   memoryClear: 'companion:memory-clear',
 } as const
+
+/** Optional AI animation generation with ComfyUI on this computer (app page only). */
+export const IPC_GENERATION = {
+  check: 'generation:check',
+  hardware: 'generation:hardware',
+  workflow: 'generation:workflow',
+  chooseWorkflow: 'generation:choose-workflow',
+  removeWorkflow: 'generation:remove-workflow',
+  start: 'generation:start',
+  cancel: 'generation:cancel',
+  status: 'generation:status',
+  changed: 'generation:changed',
+} as const

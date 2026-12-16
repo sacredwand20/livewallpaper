@@ -31,7 +31,7 @@ log is attached to the Playwright report.
 
 ## Automated test suites
 
-### Unit tests (Vitest), 167 tests
+### Unit tests (Vitest), 174 tests
 
 | File | Tests | Covers |
 |---|---|---|
@@ -49,6 +49,8 @@ log is attached to the Playwright report.
 | `apps/desktop/src/main/services/activity-service.test.ts` | 8 | With a fake clock: the usual reminders added once and off; repeating reminders count time at the computer, wait while away and restart afterwards, one bubble per reminder, snooze; break/water/stretch held during focus and quiet hours (your own aren't), and the setting to turn holding off; daily reminders on time, reported once as missed after a restart, not reported when that's off, never for times before they were made; tasks due, done from the bubble, overdue on start, snooze, re-reminded after a new due time, clear finished; the focus timer: pause and resume, survives a restart, break offer, long break after four, stop; a timer that ran out long ago stops quietly; messages off shows nothing |
 | `apps/desktop/src/main/services/pet-service.test.ts` | 2 | Duplicating a pet: every media, pose and animation gets a new id, references between them (main pose, behaviour assignments, the video an animation came from) point at the copies, files are copied under the new ids (temporary files aren't), the copy starts off the desktop, deleting the original leaves the copy whole; names are never reused; samples and pets still being processed can't be copied |
 | `apps/desktop/src/main/services/wallpaper-service.test.ts` | 4 | Wallpaper files recognised by their first bytes (JPEG, PNG, APNG, GIF, WebP, animated WebP, MP4, WebM; programs refused); a picture is copied once, the original is untouched and only MyPet's copy is deleted; files that aren't what their name says are refused; scenes, the default scene, and the Windows wallpaper saved only once |
+| `apps/desktop/src/main/services/companion-service.test.ts` | 14 | With fake servers: Anthropic (official SDK) sends the key, system prompt and turns with no tools and reads only text; declined requests and refused keys give plain messages; connection tests only list models (Anthropic, OpenAI, Ollama); Ollama only on this computer; nothing sent while off; an online provider needs a saved key and the user's agreement; keys stored encrypted and refused without OS protection; history, recent context and memory notes; "keep chats" off writes nothing and deletes saved chats; a failed reply saves nothing; memory limit; the pet's own identity in the prompt |
+| `apps/desktop/src/main/services/generation-service.test.ts` | 7 | Against a real stand-in ComfyUI HTTP server on 127.0.0.1: workflows must load the pet's photo through `{{PET_IMAGE}}` in API format; photo, prompt and seed filled in; the hardware ComfyUI reports; a workflow and a finished photo are needed; a full run uploads the pet's cut-out, collects only `output` images and imports them for approval; ComfyUI's own errors and unimportable files are reported; Stop asks ComfyUI to drop the run and adds nothing |
 | `apps/desktop/src/main/native/desktop-helper.test.ts` | 4 | The helper client: line splitting, command encoding (only safe words), not available off Windows, window handles from Electron's native handle |
 | `apps/desktop/src/main/worker/worker-client.test.ts` | 13 | Worker client against a fake worker: start on demand, serial jobs, progress, errors, cancel then kill after a grace period, crash recovery and restart, late exit events from a replaced process, idle shutdown, environment allowlist, home-folder redaction in messages; plus the **real Python worker** answering `hello` and refusing a path outside the data folder |
 
@@ -65,7 +67,7 @@ log is attached to the Playwright report.
 The synthetic test photo is the licensed sample cat pasted onto a generated background; no
 personal media is used anywhere in the tests.
 
-### UI tests (Playwright driving Electron), 18 tests (two Windows-only)
+### UI tests (Playwright driving Electron), 19 tests (two Windows-only)
 
 `apps/desktop/e2e/app.spec.ts`:
 
@@ -99,6 +101,12 @@ personal media is used anywhere in the tests.
 | Test | What it checks |
 |---|---|
 | AI companion | Off at first → turned on → a LAN Ollama address is refused with a plain message → the stand-in Ollama's model is found by **Test connection** and picked → a memory note is added → a chat reply arrives; the request has the pet's own name, the note, no tools and no key → the chat is still there after leaving the page → **Anthropic**: messages can't be typed until a key is saved (the key field disappears, "Key saved") and then until the user agrees (no request reaches the stand-in before) → **Test connection** only lists models → the agreement dialog lists what's never sent → after **I agree** a reply arrives through the official SDK with the key and earlier messages → the key is in neither the page nor the log → **Withdraw** blocks sending again → **Delete this chat** empties it |
+
+`apps/desktop/e2e/generation.spec.ts` (a stand-in ComfyUI on 127.0.0.1 that returns **synthetic** frames of the licensed sample cat; no real model runs):
+
+| Test | What it checks |
+|---|---|
+| Make an animation with AI | A LAN address is refused → **Check ComfyUI** reports the stand-in's version and graphics card, and the page shows this computer's hardware → a workflow in editor format is refused with the "Export (API)" hint → an API workflow with `{{PET_IMAGE}}` and `{{PROMPT}}` is accepted → **Make animation** uploads the sample pet's cut-out, sends the filled workflow, downloads the frames and adds an animation made with AI, **not approved**, with the right frame count → a second run is stopped with **Stop**, which deletes it from the queue and interrupts ComfyUI |
 
 `apps/desktop/e2e/wallpaper.spec.ts`:
 
@@ -354,3 +362,7 @@ the PC's processor.
 | W75 | Sign in to Windows as another user and copy the `.key` file into their MyPet folder | Sending says the saved key can’t be read on this computer and asks you to add it again |
 | W76 | With the companion on, right-click a pet → **Talk** | The AI Companion page opens with that pet chosen |
 | W77 | Turn on **Read replies aloud** and chat | The reply is spoken by an installed Windows voice |
+| W78 | Install ComfyUI with a model of your choice, start it, then Animation Studio → **Make an animation with AI** → **Check ComfyUI** | Its version and your graphics card are shown (or the CPU-only warning) |
+| W79 | Export a workflow from ComfyUI with **Export (API)**, put `{{PET_IMAGE}}` in its LoadImage node (and `{{PROMPT}}` in the text), choose it, and make an animation | Progress moves through the steps; a new animation marked as made with AI appears, not used until approved; ComfyUI's own output folder has the same pictures |
+| W80 | Start a long generation and press **Stop** | ComfyUI stops working on it (its queue is empty); MyPet says it was stopped |
+| W81 | Approve the generated animation for a behaviour and put the pet on the desktop | It plays like any other animation; deleting it leaves the photo it was made from |

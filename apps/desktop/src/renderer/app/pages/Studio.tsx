@@ -7,6 +7,7 @@ import { Badge, Button, Card, PetPreview, SectionTitle, cx } from '../ui'
 import { AnimationCard } from '../components/AnimationCard'
 import { AnimationEditor } from '../components/AnimationEditor'
 import { BehaviorTable } from '../components/BehaviorTable'
+import { GenerateCard } from '../components/GenerateCard'
 import { ImportAnimationDialog } from '../components/ImportAnimationDialog'
 import { VideoCard } from '../components/VideoCard'
 import { VideoClipDialog } from '../components/VideoClipDialog'
@@ -115,6 +116,8 @@ function PetStudio({ petId }: { petId: string }) {
           </div>
         )}
       </Card>
+
+      <GenerateCard pet={pet} />
 
       <Card className="mb-5">
         <div className="flex flex-wrap items-start justify-between gap-3">

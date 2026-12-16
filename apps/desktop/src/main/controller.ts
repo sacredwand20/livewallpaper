@@ -37,6 +37,9 @@ import { electronCipher, registerCompanionIpc, testChatOverrides } from './compa
 import { AnthropicClient, OllamaClient, OpenAIClient } from './services/chat-providers'
 import { CompanionService } from './services/companion-service'
 import { SecretStore } from './services/secret-store'
+import { ComfyClient, GenerationService } from './services/generation-service'
+import { registerGenerationIpc } from './generation-ipc'
+import { IPC_GENERATION } from '@mypet/shared-types'
 import type { WallpaperService } from './services/wallpaper-service'
 import { WallpaperManager } from './windows/wallpaper-window'
 import { registerIpc, type AppHandlers } from './ipc'
@@ -111,6 +114,8 @@ export class AppController {
   readonly bubble: BubbleWindow
   readonly care: CareService
   readonly companion: CompanionService
+  readonly comfy: ComfyClient
+  readonly generation: GenerationService
   private careTimer: NodeJS.Timeout | null = null
   private activityTimer: NodeJS.Timeout | null = null
   /** Bubbles already shown as a Windows notification (when no pet was on screen). */
@@ -205,6 +210,19 @@ export class AppController {
         return { id, name: p.name, species: profile.species, breed: profile.breed, personality: profile.personality, ageNote: profile.ageNote }
       },
     })
+    this.comfy = new ComfyClient(() => d.settings.get().generation.comfyUrl)
+    this.generation = new GenerationService({
+      dir: join(d.paths.root, 'generation'),
+      comfy: this.comfy,
+      poseCutout: (petId, poseId) => {
+        const pose = d.pets.poses.get(poseId)
+        if (!pose || pose.petId !== petId || pose.status !== 'ready') return null
+        return join(d.pets.files.poseDir(petId, poseId), 'cutout.png')
+      },
+      tempDir: (petId) => d.pets.files.tempDir(petId),
+      importResult: (petId, result, opts) => d.animations.importGenerated(petId, result, opts),
+      changed: (s) => this.mainWindow.send(IPC_GENERATION.changed, s),
+    })
     this.bubble = new BubbleWindow({
       preload: d.preload.bubble,
       log: d.log,
@@ -240,6 +258,7 @@ export class AppController {
       { get: (petId) => this.care.get(petId), act: (petId, action) => this.careFor(petId, action) },
       (wc) => this.mainWindow.isWebContents(wc),
     )
+    registerGenerationIpc(this.generation, this.comfy, (wc) => this.mainWindow.isWebContents(wc))
     registerCompanionIpc(this.companion, (wc) => this.mainWindow.isWebContents(wc), (petId) => this.behavior.speak(petId))
     settings.onChange((next, prev) => this.onSettingsChanged(next, prev))
     this.behavior.setActivity(settings.get().activity)
@@ -666,6 +685,7 @@ export class AppController {
       this.petWindows.close(id)
       this.activities.petRemoved(id)
       this.companion.petRemoved(id)
+      this.generation.petRemoved(id)
       await this.d.pets.delete(id)
       this.d.wallpapers.repo.removePet(id)
       this.wallpapers.sync()

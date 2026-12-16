@@ -29,6 +29,7 @@ import type {
   TaskPatch,
 } from './activities'
 import type { CareAction, PetCare } from './care'
+import type { ComfyCheck, GenerationRequest, GenerationStatus, LocalHardware, WorkflowInfo } from './generation'
 import type { ChatMessage, ChatProvider, ChatReply, CloudProvider, CompanionStatus, ConnectionTest, MemoryNote } from './companion'
 
 export interface Point {
@@ -266,6 +267,18 @@ export interface MyPetApi {
   memoryAdd(text: string): Promise<MemoryNote>
   memoryDelete(id: string): Promise<void>
   memoryClear(): Promise<void>
+
+  // ---- AI animation generation (optional, ComfyUI on this computer) ----
+  checkComfy(): Promise<ComfyCheck>
+  localHardware(): Promise<LocalHardware>
+  generationWorkflow(): Promise<WorkflowInfo | null>
+  /** Opens a file dialog in the app; null when cancelled. */
+  chooseWorkflow(): Promise<WorkflowInfo | null>
+  removeWorkflow(): Promise<void>
+  startGeneration(req: GenerationRequest): Promise<GenerationStatus>
+  cancelGeneration(): Promise<void>
+  generationStatus(): Promise<GenerationStatus>
+  onGenerationChanged(cb: (s: GenerationStatus) => void): () => void
 }
 
 export interface WallpaperPetActivity {
