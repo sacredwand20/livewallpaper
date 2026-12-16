@@ -1,4 +1,5 @@
 import { appendFileSync, existsSync, renameSync, rmSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 type Level = 'info' | 'warn' | 'error'
@@ -30,7 +31,7 @@ export class Logger {
   }
 
   private write(level: Level, message: string, meta: unknown): void {
-    const line = `${new Date().toISOString()} [${level}] ${message}${meta === undefined ? '' : ' ' + describe(meta)}\n`
+    const line = redactHome(`${new Date().toISOString()} [${level}] ${message}${meta === undefined ? '' : ' ' + describe(meta)}\n`)
     if (this.echo) (level === 'error' ? console.error : console.log)(line.trimEnd())
     try {
       this.rotate()
@@ -57,4 +58,16 @@ function describe(meta: unknown): string {
   } catch {
     return String(meta)
   }
+}
+
+/**
+ * Replace the user's home folder (which contains their account name) with "~", including the
+ * JSON-escaped form of Windows paths, so logs can be shared without personal details.
+ */
+export function redactHome(text: string, home = homedir()): string {
+  if (!home || home.length < 3) return text
+  const forms = new Set([home, JSON.stringify(home).slice(1, -1)])
+  let out = text
+  for (const f of forms) out = out.split(f).join('~')
+  return out
 }

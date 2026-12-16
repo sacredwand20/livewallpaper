@@ -1,6 +1,7 @@
 # Architecture
 
-This describes what exists after milestone 1A. Parts planned for later milestones are marked.
+This describes what exists now (Phase 1, priority P1: personalised photo pets). Parts planned
+for later are marked.
 The full target design is in [`phase-0/design-proposal.html`](phase-0/design-proposal.html).
 
 ## Overview
@@ -9,21 +10,77 @@ The full target design is in [`phase-0/design-proposal.html`](phase-0/design-pro
 ┌──────────────────────── Electron main process (Node) ────────────────────────┐
 │ index.ts      startup, single instance, data folder, sandbox, protocol       │
 │ controller.ts wires windows, tray, shortcut, IPC; applies settings changes   │
-│ services/     SettingsService, PetService (SQLite via @mypet/database)       │
-│ windows/      MainWindowController, PetWindowManager                         │
+│ services/     SettingsService, PetService (library + visual models),         │
+│               PetFiles (copies of the user's media), ProcessingService (jobs)│
+│ worker/       WorkerClient: starts and talks to the Python worker            │
+│ windows/      MainWindowController, PetWindowManager (one window per pet)    │
 │ protocol.ts   mypet-asset:// (read-only, path-guarded image server)          │
 │ security.ts   navigation/window-open/permission/download blocking            │
-└──────────┬───────────────────────────────────────────────┬──────────────────┘
-           │ typed IPC (zod-validated, sender-checked)      │
-┌──────────▼─────────────┐                     ┌────────────▼────────────────┐
-│ Main window            │                     │ Pet window (one per pet)    │
-│ preload/app.ts → mypet │                     │ preload/pet.ts → petHost    │
-│ React + Tailwind UI    │                     │ PixiJS sprite, alpha mask   │
-└────────────────────────┘                     └─────────────────────────────┘
+└───────┬──────────────────────────────┬──────────────────────────┬────────────┘
+        │ typed IPC (zod-validated,    │                          │ JSON lines over
+        │ sender-checked)              │                          │ stdin/stdout
+┌───────▼────────────────┐  ┌──────────▼─────────────────┐  ┌──────▼──────────────────┐
+│ Main window            │  │ Pet windows (one per pet)  │  │ Python worker           │
+│ preload/app.ts → mypet │  │ preload/pet.ts → petHost   │  │ services/worker         │
+│ React + Tailwind UI    │  │ PetPlayer + PixiJS sprite, │  │ BiRefNet (ONNX Runtime),│
+│ Create My Pet, editor  │  │ alpha mask hit-testing     │  │ OpenCV, Pillow, NumPy   │
+└────────────────────────┘  └────────────────────────────┘  └─────────────────────────┘
 ```
 
-Planned later: a Python processing worker (rembg/ONNX Runtime, OpenCV, Pillow) started on demand
-for 1B/1C, and bundled FFmpeg for 1C.
+## Processing worker
+
+`services/worker` is a small Python program the app starts on demand (and stops after a few idle
+minutes). It does all image and video work, locally:
+
+- **Background removal**: BiRefNet general-lite run directly with ONNX Runtime (CPU). The input
+  handling matches rembg's (resize to 1024², ImageNet normalisation, sigmoid, min-max), so the
+  results are the same as rembg's, without its heavy dependencies. A weak result (peak
+  confidence below 0.35) is reported as "no pet found" instead of producing a ghost.
+- **Refinement**: connected regions (two animals in one photo → keep one, selectable), edge
+  softness and position, and foreground colour estimation (blur-fusion) so background colour
+  doesn't bleed into fur at the edges.
+- **Manual edits**: the app's brush editor writes a mask; `compose` rebuilds the cut-out from it.
+- Groundwork for P2 (not exposed in the UI yet): video probing and frame extraction (OpenCV with
+  its bundled LGPL FFmpeg), subject tracking, stabilisation, loop detection, and imports of frame
+  folders, sprite sheets and animated GIF/WebP/APNG.
+
+**Protocol.** One JSON object per line. Requests `{id, op, params}`; replies `ready`,
+`progress`, `result` or `error` (with a code and a readable message). Jobs run one at a time;
+`cancel` is cooperative. The worker only touches paths inside the pets folder (`--root`), checks
+image magic bytes, limits pixel counts (decompression bombs) and video length, and writes files
+atomically (`.part` then rename).
+
+**Start-up.** `python -E -s -B run_worker.py --model … --cache-dir … --root …` with a minimal
+environment (no user site-packages, no `PYTHON*` variables, no bytecode writes). The model's
+SHA-256 is verified once and the result cached by size and modification time.
+
+**Packaging.** `apps/desktop/scripts/prepare-runtime.mjs` assembles `build/generated/runtime/`:
+python-build-standalone CPython, the wheels from `services/worker/requirements.lock` (installed
+with `--require-hashes`), the worker code and the model, all SHA-256 checked. It then starts the
+bundled worker and removes the background from a synthetic photo; any failure stops the build.
+electron-builder copies the result to `resources/python`, `resources/worker` and
+`resources/models`. `worker/runtime.ts` finds these in the installed app; in development it uses
+`MYPET_PYTHON` (or `python3`) and the model from `MYPET_MODEL_PATH`, `<repo>/.models` or
+`~/.cache/mypet-models`.
+
+## Pets, photos and what the pet window draws
+
+- A **pet** has a profile (name, species, personality and optional details), behaviour settings
+  (for example `photoMotion`: still, gentle breathing or lively), **poses** (one per photo) and,
+  from P2, **animations**.
+- Adding a photo copies it into `pets/<petId>/originals/` (the user's own file is never
+  changed or deleted), records its SHA-256 (duplicates are refused), and queues background
+  removal. HEIC is decoded with Windows' own codec when installed.
+- `PetService.visualModel()` turns a pet into what its window draws: a list of assets (poses
+  and animations) with their foot point, on-screen height and facing; which asset each behaviour
+  uses; and a shared **model box** so every asset stands on the same ground point. Behaviours
+  without their own artwork fall back to related behaviours of the **same pet** only, and
+  finally to the main photo. Another animal's artwork is never used.
+- **Honest labels:** each pet is shown as a sample, a still photo, a photo with simulated motion,
+  real movement from video, or AI-generated movement (`VisualKind`).
+- The pet window's `PetPlayer` loads frames lazily, keeps the feet fixed when mirroring,
+  plays loops, ping-pong or one-shot animations, adds the simulated breathing to photo poses, and
+  limits the frame rate (2 fps for a still photo).
 
 ## Packages
 
@@ -41,8 +98,9 @@ Workspace packages are consumed as TypeScript source and bundled into the app at
 - One small `BrowserWindow` per pet: frameless, transparent (`#00000000`), no shadow, not
   resizable, no taskbar button. On Windows it is a tool window (`type: 'toolbar'`), so it is
   not in Alt+Tab.
-- Size: the pet is drawn 180 px tall at 100 % (aspect ratio kept, clamped to 1:3–3:1), with a
-  12 px margin at the top and sides. Scale ranges from 25 % to 300 %.
+- Size: a pet's main photo is drawn 180 px tall at 100 % (lying and sleeping poses lower), and
+  the window is sized to the model box that fits all of the pet's poses and animations, plus a
+  12 px margin. Scale ranges from 25 % to 300 %, and the window never exceeds 1400 px.
 - Position is stored as the pet's **feet** (bottom centre) relative to a display's work area,
   as `xNorm`/`yNorm` between 0 and 1, plus a display key `id@x,y,WxH`. On restart or a display
   change, the display is found again by exact key, then by bounds, then by id, then the
@@ -77,14 +135,22 @@ Everything lives in one folder:
 MyPetDesktop/
   db/mypet.db          SQLite (WAL); schema version in PRAGMA user_version
   backups/             automatic copy before each schema upgrade (newest 5 kept)
-  pets/                per-pet media (from milestone 1B)
+  pets/<petId>/originals/   the app's copies of the user's photos and videos
+  pets/<petId>/poses/<id>/  source.png, mask_auto.png, mask.png, cutout.png, thumb.png
+  pets/<petId>/animations/  (P2) frame_0000.png… + manifest.json
+  cache/               worker cache (model verification result)
   logs/main.log        local log, rotated at 1 MB, 3 kept; never sent anywhere
   electron/            Chromium profile data (moved here with app.setPath('userData'))
 ```
 
 Schema v1: `pets`, `pet_placement` (one row per pet: active flag, display key, anchor,
 scale, opacity) and `settings` (one JSON row per section, each validated and merged
-field-by-field with defaults, so one bad value never resets everything). A database written
+field-by-field with defaults, so one bad value never resets everything). Schema v2 adds profile
+and behaviour columns to `pets`, `is_hidden`/`activated_at` to `pet_placement` (several pets can
+be on the desktop at once), and `pet_media`, `pet_poses`, `pet_animations` and `pet_behaviors`.
+Triggers clear behaviour assignments and main-photo references when a pose or animation is
+deleted. Processing interrupted by a crash is marked as failed on the next start, so it can be
+retried. A database written
 by a newer app version is refused with a clear message, and nothing is changed.
 
 Sample pets ship in `resources/builtin-pets/<key>/` with a `pet.json` manifest (validated

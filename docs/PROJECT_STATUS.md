@@ -1,79 +1,91 @@
 # Project Status
 
-_Last updated: 9 December 2026. Current phase: **Phase 1**, milestone **1A (Foundation)**:
-built, with automated tests passing on Linux and on Windows (GitHub Actions). The Windows
-installer is available as a CI artifact. The manual check on a real Windows PC is still
-pending._
+_Last updated: 16 December 2026. Current phase: **Phase 1**, working through the authorised
+priorities P1–P6. **P1 (your own pet from photos)** is built and passes the automated tests in the
+Linux development container. The Windows CI run for this version and the manual check on a real
+Windows PC are still pending._
 
 ## Verified Complete
 
-**Automated verification only** (details in [TESTING.md](TESTING.md)): a Linux container
-and a GitHub Actions Windows Server 2025 runner. Nothing below has been checked by hand on a
-real Windows PC yet.
+**Automated verification only** (details in [TESTING.md](TESTING.md)). Nothing below has been
+checked by hand on a real Windows PC yet.
 
 - Phase 0 design: **approved** on 3 December 2026.
-- 1A monorepo and toolchain, pinned versions: typecheck and build pass.
-- Local database: migrations, backup before upgrade, settings recovery, pets and placement
-  (unit tests).
-- Pet window geometry, multi-monitor resolution, alpha hit-testing and PNG checks (unit tests).
-- Asset protocol path guard against 19 hostile URL patterns (unit tests).
-- In the running app (UI tests): first-run state; the sample pet appears in a transparent,
-  frameless, always-on-top window resting on the work-area edge; live resizing, opacity and
-  "keep on top"; position, size and settings survive a restart; reset position; Ctrl + scroll
-  resizing; hide/show; click-through mode; the app keeps running when the main window closes;
-  renderer isolation, IPC validation, protocol refusal and navigation blocking.
-- Packaged Linux build starts, opens its database with the bundled SQLite binary, and makes no
-  outbound network connections (checked by hand).
-- **Windows CI** (run 48264944078, 9 December 2026): typecheck, 60/60 unit tests and 7/7 UI tests
-  passed on Windows, including the transparent-pixel check, and the x64 NSIS installer
-  `MyPetDesktop-Setup-0.1.0-x64.exe` was built.
+- **1A foundation** (verified on Linux and on the GitHub Actions Windows runner, run
+  48264944078): pet window, transparency pixel check, drag/resize/opacity, persistence, tray,
+  recovery shortcut, click-through, renderer isolation and IPC validation.
+- **P1, Linux container, 16 December 2026:**
+  - Typecheck; 84/84 unit tests; 34/34 worker tests with the hash-locked packages and the real
+    BiRefNet model; build; 8/8 UI tests.
+  - End-to-end in the running app: create a pet, add a synthetic photo, real background removal,
+    duplicate refused, the user's file unchanged, cut-out checked pixel by pixel, a hand edit
+    saved and applied, simulated breathing chosen, the pet shown in a transparent desktop window
+    and labelled "Photo with simulated motion", and deletion removing the app's copies only.
+  - The bundled runtime (CPython 3.13.18, hash-locked wheels, model), built by
+    `prepare-runtime.mjs`, passed its smoke test, also from inside a packaged Linux build.
 
 ## In Progress
 
-- **Manual Windows checklist** W1–W20 in [TESTING.md](TESTING.md): needs you, on your PC,
-  using the installer artifact from the `Windows build` run (see
-  [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md)).
+- **Windows CI for 0.2.0:** builds the Windows runtime, runs all UI tests on Windows with it,
+  builds the installer (with the runtime), smoke-tests the runtime inside the packaged app and
+  writes `SHA256SUMS.txt`. Results will be recorded in TESTING.md.
+- **Manual Windows checklist** W1–W32 in [TESTING.md](TESTING.md) (W21–W32 are new for P1):
+  needs you, on your PC, using the installer artifact.
 
 ## Pending
 
-- **1B Photo pet:** Create My Pet wizard, photo import (HEIC via pillow-heif if its LGPL
-  decoders are acceptable for bundling, otherwise conversion instructions), local background
-  removal with birefnet-general-lite in a Python worker, manual touch-up, preview, activate,
-  breathing animation, saved profiles that can be upgraded later.
-- **1C Video animation**, **1D Desktop interaction**, **1E Installer and testing**, as in
-  [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
+In the authorised order:
+
+- **P2 Realistic animation:** video upload and trimming, processing into animations (the worker
+  side exists and is tested), animation imports (frames, sprite sheets, GIF/WebP/APNG, WebM with
+  transparency), Animation Studio, and assigning animations to behaviours.
+- **P3 Desktop interactions:** behaviour engine (idle/walk/sit/sleep with personality and
+  routines), mouse interactions, the extended right-click menu, multiple-pet limits.
+- **P4 Desktop wallpaper:** Desktop Only mode and interactive live wallpaper (Windows-native,
+  isolated, with Restore Original Wallpaper).
+- **P5 Companion features:** optional AI chat (secure key storage, explicit consent), optional AI
+  animation generation, reminders and productivity, sounds, optional pet care.
+- **P6 Production quality:** import/export and backup, diagnostics, performance presets,
+  TROUBLESHOOTING.md, portable build if practical, final PR.
 
 ## Blocked
 
-- **Reference screenshot:** your FureverDock screenshot has not arrived in either message.
-  Nothing in 1A depends on it.
-- **Windows-only behaviour** that CI can't show needs the manual checklist: real clicks
-  passing through to desktop icons, the tray, DPI scaling, several monitors, start with
-  Windows, and the installer and uninstaller dialogs.
-- **Openly licensed full-body animal photos and videos:** the image hosts that offer them are
-  unreachable from this development environment, and other candidates had unclear licences.
-  The only sample is a CC0 face close-up, so walking and video features (1C/1D) will need
-  either test clips you are happy to supply (kept outside git), or approval to fetch
-  CC0/CC-BY clips from a site such as Wikimedia Commons.
+- **Windows-only behaviour** that CI can't show needs the manual checklist: real clicks passing
+  through to desktop icons, the tray, DPI scaling, several monitors, start with Windows, the
+  installer dialogs, SmartScreen, and real background-removal speed on your PC.
+- **Openly licensed full-body animal videos** for P2 tests: most media hosts are unreachable from
+  this development environment. If Wikimedia Commons stays blocked, P2 tests will use synthetic
+  clips (clearly labelled), as the worker tests already do.
+
+## Manual Verification Required
+
+All of W1–W32 in [TESTING.md](TESTING.md). In particular for P1: background-removal quality on
+your own photos (W23), speed on your PC (W26), HEIC (W22), and that deleting a pet keeps your
+original photo (W29).
 
 ## Known Limitations
 
+- **Photo pets don't walk.** Their movement is simulated (breathing, small sways) and labelled as
+  such. Real movement needs videos (P2).
+- **Installer size:** several hundred MB, mainly the 224 MB model plus ONNX Runtime and OpenCV.
+  The exact size is in the Windows CI summary.
+- **Background removal speed** depends on the processor. In this development container (shared,
+  slow CPU) one 640 × 480 photo took 13.8 s plus 4.1 s to load the model; Windows numbers come
+  from CI and your PC.
+- **HEIC** needs Microsoft's HEIF Image Extensions on Windows (pillow-heif is GPL-licensed in its
+  binary form, so it isn't bundled).
 - **Linux** (development only): clicks on the transparent area around the pet don't pass
   through, because Electron can only forward mouse events on Windows and macOS.
 - Under Xvfb (no compositor), the transparency of the pet window on a real desktop can't be
   photographed. The tests check the window's own pixels instead.
-- **Desktop only mode** is Phase 4. It is shown but disabled.
-- **Start with Windows** works only in the installed app, not in development builds.
-- **The sample pet** is a face close-up cropped by the photographer, so it looks like the
-  cat peeking up from the taskbar rather than standing.
+- **Desktop only mode** is P4. It is shown but disabled.
+- **Start with Windows** works only in the installed app.
 - **The installer is not code-signed**, so SmartScreen will warn. Signing needs a paid
   certificate (your approval required).
-- Moving the pet between monitors with different scaling can have Electron sizing quirks on
-  Windows (checklist W15).
-- Phase 1 shows one pet at a time. The data model already allows more.
 
-## Next Action
+## Continuation Point
 
-1. You (optional, any time): download the installer artifact and run the manual checklist
-   (W1–W20). Problems you find will be fixed before 1E.
-2. Start **milestone 1B (Photo pet)**.
+If this session ends, continue with: (1) record the Windows CI result for 0.2.0 in TESTING.md and
+here; (2) start **P2**: video import UI (upload, trim, choose the subject), wire
+`process_video`/`import_*` through `ProcessingService`, Range support in the asset protocol for
+video previews, the Animation Studio page, and behaviour assignment.

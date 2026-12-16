@@ -13,6 +13,7 @@ on:
       - 'apps/**'
       - 'packages/**'
       - 'assets/**'
+      - 'services/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/windows.yml'
@@ -27,7 +28,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -38,18 +39,44 @@ jobs:
       - run: npm run typecheck
       - name: Unit tests
         run: npm test
+      - name: Download cache (Python runtime, wheels are fetched by pip, model)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mypet-build
+          key: mypet-runtime-win-${{ hashFiles('apps/desktop/runtime.lock.json') }}
+      - name: Prepare the bundled processing runtime (verified, then smoke-tested)
+        run: npm run prepare:runtime -w @mypet/desktop
       - run: npm run build
-      - name: UI tests (Electron on Windows)
+      - name: UI tests (Electron on Windows, using the bundled runtime)
         run: npm run test:e2e
+        env:
+          MYPET_PYTHON: ${{ github.workspace }}\apps\desktop\build\generated\runtime\python\python.exe
+          MYPET_MODEL_PATH: ${{ github.workspace }}\apps\desktop\build\generated\runtime\models\birefnet-general-lite.onnx
       - name: Build installer
-        run: npm run dist:win
+        run: npm run package:win -w @mypet/desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Test the runtime inside the packaged app
+        run: node apps/desktop/scripts/prepare-runtime.mjs --smoke "apps/desktop/dist/win-unpacked/resources"
+      - name: Checksums and sizes
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem apps/desktop/dist/*.exe
+          $lines = $files | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
+          $lines | Set-Content -Encoding ascii apps/desktop/dist/SHA256SUMS.txt
+          "### Windows installer" >> $env:GITHUB_STEP_SUMMARY
+          $files | ForEach-Object { "- $($_.Name): $([math]::Round($_.Length / 1MB, 1)) MB" } >> $env:GITHUB_STEP_SUMMARY
+          "``````" >> $env:GITHUB_STEP_SUMMARY
+          Get-Content apps/desktop/dist/SHA256SUMS.txt >> $env:GITHUB_STEP_SUMMARY
+          Get-Content apps/desktop/build/generated/runtime/runtime-manifest.json >> $env:GITHUB_STEP_SUMMARY
+          "``````" >> $env:GITHUB_STEP_SUMMARY
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
           name: MyPetDesktop-Windows-x64-${{ github.sha }}
-          path: apps/desktop/dist/*.exe
+          path: |
+            apps/desktop/dist/*.exe
+            apps/desktop/dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
       - name: Upload test results

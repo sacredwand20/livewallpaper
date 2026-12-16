@@ -68,3 +68,16 @@ describe('asset URL guard', () => {
     expect(r(u)).toBeNull()
   })
 })
+
+describe('log redaction', () => {
+  it('replaces the home folder, including JSON-escaped Windows paths', async () => {
+    const { redactHome } = await import('./logger')
+    const home = 'C:\\Users\\Alex'
+    const line = `x {"dataDir":${JSON.stringify(`${home}\\AppData\\Local\\MyPetDesktop`)}} at ${home}\\app\\main.js`
+    const out = redactHome(line, home)
+    expect(out).not.toContain('Alex')
+    expect(out).toContain('"dataDir":"~\\\\AppData\\\\Local\\\\MyPetDesktop"')
+    expect(redactHome('/home/sam/x', '/home/sam')).toBe('~/x')
+    expect(redactHome('nothing here', '')).toBe('nothing here')
+  })
+})

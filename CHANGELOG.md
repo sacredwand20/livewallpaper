@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.2.0: Phase 1, P1 (your own pet from photos), 16 December 2026
+
+Status: automated tests pass in the Linux development container; Windows CI result and the
+manual Windows checklist (W1–W32) are tracked in [PROJECT_STATUS](docs/PROJECT_STATUS.md).
+
+### Added
+
+- **Create My Pet** wizard: profile (name, animal, personality, optional details), photos
+  (drag and drop or browse, duplicates refused, HEIC through Windows' codec), cut-out review on
+  light, dark and transparent backgrounds, and a motion choice with honest labels.
+- **Local background removal** in a bundled Python worker: BiRefNet general-lite on ONNX Runtime
+  (no upload, no account), multi-animal detection, edge refinement and foreground colour
+  estimation. "No pet found" is reported instead of an empty result.
+- **Photo editor:** edge softness and position, choosing one of several animals, erase/restore
+  brush with softness, undo/redo, zoom and pan, compare with the original, crop, replace and
+  undo all edits.
+- **Pet page:** photos (main photo, what the pet is doing, facing), movement, profile, put on or
+  take off the desktop, hide for now, and delete (the app's copies only; your files stay).
+- **Several pets on the desktop at once**, each drawn from its own visual model (feet on one
+  ground line for every pose), with simulated breathing for photo pets and a low frame rate for
+  still photos.
+- **Self-contained installer runtime:** CPython 3.13.18, hash-locked wheels and the model, all
+  SHA-256 checked, smoke-tested at build time and again inside the packaged app on CI. The
+  Windows artifact includes `SHA256SUMS.txt`.
+- Database schema v2 (profiles, media, poses, animations, behaviour assignments, several active
+  pets), with clean-up triggers and recovery of interrupted processing.
+- Worker groundwork for P2 (not in the UI yet): video probing and frame extraction, tracking,
+  stabilisation, loop detection, and frame-folder, sprite-sheet and animated-image imports.
+- Tests: 84 unit tests, 34 worker tests (including the real model) and 8 UI tests, among them an
+  end-to-end "Create My Pet" test using a synthetic photo made from the licensed sample cat.
+
+### Changed
+
+- Logs write the home folder as `~`, so they don't contain your account name.
+- The Help page and user guide describe the photo pet; the roadmap now lists videos next.
+
+### Fixed
+
+- The worker's pinned package versions were inconsistent (NumPy 2.5 with OpenCV 4.12, and a
+  Pillow version not on PyPI). They are now a tested, hash-locked set.
+
 ## 0.1.0: Phase 1, milestone 1A (foundation), 3 December 2026
 
 Status: automated tests pass on Linux and Windows (GitHub Actions); manual verification on a Windows PC pending.

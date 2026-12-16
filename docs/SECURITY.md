@@ -13,7 +13,8 @@
 - **Your files are never deleted** without explicit confirmation. Uninstalling asks whether to
   keep your pets and settings, and defaults to keeping them.
 - The log file (`logs/main.log`) stays on your computer. It records app events (start-up,
-  errors, blocked requests), not your photos.
+  errors, blocked requests), not your photos or their names. Your home folder (which contains
+  your Windows account name) is written as `~`.
 - No API keys or credentials are stored in the repository or the app.
 
 ## Electron hardening
@@ -37,12 +38,29 @@ The Chromium OS sandbox is turned off only when `--no-sandbox` is passed. The au
 Linux UI tests do this because Chromium refuses to run as root in containers. The product
 never passes it.
 
+## The processing worker
+
+Photos (and, later, videos) are processed by a separate Python program bundled with the app.
+
+| Measure | Where |
+|---|---|
+| Started only when needed, as a child process with a minimal environment: an allowlist of variables, `-E` (ignore `PYTHON*` variables), `-s` (no user site-packages), `-B` (no bytecode writes) | `main/worker/worker-client.ts`, `main/worker/runtime.ts` |
+| Reads and writes only inside the pets folder (`--root`); any other path is refused | `services/worker/mypet_worker/ops.py` |
+| Files are recognised by their content (magic bytes), not their names. Size limits: photos 60 MB, videos 2 GB and 10 minutes, at most 80 megapixels (decompression bombs refused) | `main/services/pet-files.ts`, `mypet_worker/images.py`, `mypet_worker/video.py` |
+| The user's files are copied into the app's folder first; the worker only ever reads the copy. Outputs are written to a temporary file and then renamed | `pet-files.ts`, `images.py` |
+| The model's SHA-256 is verified before first use; a mismatch stops processing | `mypet_worker/model.py` |
+| Supply chain: CPython, every wheel (with `--require-hashes`) and the model are pinned by SHA-256 and checked at build time; the built runtime must pass a real background-removal smoke test | `apps/desktop/runtime.lock.json`, `services/worker/requirements.lock`, `scripts/prepare-runtime.mjs` |
+| The worker makes no network connections. It needs none: the model ships with the app | |
+| Edited masks from the editor are checked (PNG, same size as the photo, at most 40 MB) before use | `main/services/processing-service.ts` |
+
 ## Known gaps
 
 - **The installer is not code-signed.** Windows SmartScreen will warn on first run. Signing
   needs a paid certificate and will not be added without your approval.
-- ASAR integrity validation is not enabled yet. It will be evaluated together with the
-  Windows installer in milestone 1E.
+- ASAR integrity validation is not enabled yet. It will be evaluated with the final
+  production build (P6).
+- The bundled Python runtime and model are outside the ASAR archive (they must be real files).
+  They are protected by the per-user install folder's permissions, like the rest of the app.
 - Dependency audit: `npm audit` is turned off in `.npmrc` to keep installs quiet. Run
   `npm audit --omit=dev` before each release.
 

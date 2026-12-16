@@ -9,18 +9,23 @@ The app, the installer and the data folder all read it.
 
 ## Status
 
-**Phase 1, milestone 1A (foundation): built and tested automatically. Not yet checked on a
-real Windows PC.** Creating a pet from your own photo comes next, in milestone 1B.
+**Phase 1, P1 (your own pet from photos): built and tested automatically. Not yet checked on a
+real Windows PC.** Videos and real animation (P2) come next.
 
-What works in 1A:
+What works now:
 
-- The main window, with Home, My Pets, Settings and Help.
-- A bundled sample cat (a CC0 photo) that you can put on the desktop. It appears in a
-  borderless, transparent window and can be dragged, resized and faded.
-- Clicks on the transparent area around the pet go through to the desktop (Windows only).
+- **Create My Pet:** give your pet a name and personality, add photos, and the background is
+  removed **on your computer** (BiRefNet, no upload, no account). Check the result on light,
+  dark and transparent backgrounds and fix it: edge softness and position, choosing one of
+  several animals, an erase/restore brush with undo, and cropping.
+- Your pet appears on the desktop as a still photo or with gentle **simulated** breathing.
+  The app always says which: a photo pet doesn't really walk.
+- Several pets on the desktop at once, each in its own borderless, transparent window that
+  can be dragged, resized and faded; clicks around a pet reach the desktop (Windows).
 - Click-through mode, "keep on top", show/hide, reset position, a tray icon and a recovery
-  shortcut (Ctrl + Alt + Shift + P).
-- Settings and pet positions are saved locally in SQLite and restored when you restart.
+  shortcut (Ctrl + Alt + Shift + P). Everything is saved locally and restored on restart.
+- The Windows installer includes everything (Python runtime, processing worker and model);
+  nothing is downloaded after installation.
 
 See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) for what has been verified and how, and
 [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md) for what comes next.
@@ -50,7 +55,7 @@ Every change to the app runs the **Windows build** workflow in GitHub Actions. I
 
 You only need this to work on the code. Using the app needs none of it.
 
-Requirements: Node.js 22.12 or newer.
+Requirements: Node.js 22.12 or newer, and Python 3.13 for the processing worker.
 
 ```bash
 npm install
@@ -59,7 +64,11 @@ npm test             # unit tests (Vitest)
 npm run typecheck
 npm run build
 npm run test:e2e     # UI tests that drive the real app (Playwright); build first
-npm run dist:win     # Windows installer (run on Windows)
+npm run dist:win     # Windows installer (run on Windows): prepares the bundled runtime first
+
+# Processing worker
+python -m pip install --require-hashes --only-binary=:all: --no-deps -r services/worker/requirements.lock
+node apps/desktop/scripts/prepare-runtime.mjs --model-only   # model → ~/.cache/mypet-models (SHA-256 checked)
 ```
 
 On Linux without a display, run the UI tests under `xvfb-run`. The data folder can be
@@ -71,7 +80,8 @@ Repository layout:
 apps/desktop/            Electron app: main process, preloads, React UI, pet window
 packages/shared-types/   App config, settings schema, IPC contract (zod)
 packages/database/       SQLite migrations and repositories
-packages/desktop-overlay/  Pet window geometry, alpha hit-testing, PNG header reader
+packages/desktop-overlay/  Pet window geometry, alpha hit-testing, PNG header reader, visual model
+services/worker/         Python processing worker (background removal, video, imports) + pytest
 assets/builtin-pets/     The CC0 sample pet
 scripts/                 Developer tools (sample-pet cutout, icons)
 docs/                    Documentation

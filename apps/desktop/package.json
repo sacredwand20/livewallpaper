@@ -1,7 +1,7 @@
 {
   "name": "@mypet/desktop",
   "productName": "MyPet Desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "MyPet Desktop: bring your own pet to your Windows desktop",
   "author": "MyPet Desktop contributors",
@@ -13,7 +13,9 @@
     "start": "electron-vite preview",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
     "test:e2e": "playwright test",
-    "dist:win": "electron-vite build && electron-builder --win --x64 --publish never --config electron-builder.config.cjs",
+    "prepare:runtime": "node scripts/prepare-runtime.mjs",
+    "dist:win": "node scripts/prepare-runtime.mjs && electron-vite build && npm run package:win",
+    "package:win": "electron-builder --win --x64 --publish never --config electron-builder.config.cjs",
     "dist:dir": "electron-vite build && electron-builder --dir --publish never --config electron-builder.config.cjs"
   },
   "dependencies": {

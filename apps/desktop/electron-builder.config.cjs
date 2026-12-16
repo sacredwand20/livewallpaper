@@ -1,6 +1,6 @@
 // electron-builder configuration. Product name and identifiers come from the shared app config,
 // so renaming the app only needs packages/shared-types/src/app-config.json.
-const { mkdirSync, writeFileSync } = require('node:fs')
+const { existsSync, mkdirSync, writeFileSync } = require('node:fs')
 const { join } = require('node:path')
 const appConfig = require('../../packages/shared-types/src/app-config.json')
 
@@ -22,6 +22,23 @@ writeFileSync(
     '',
   ].join('\r\n'),
 )
+
+// The local processing runtime (Python, the worker and the background removal model), prepared and
+// verified by scripts/prepare-runtime.mjs. An installer without it could not create pets, so its
+// absence is an error unless explicitly allowed (MYPET_ALLOW_NO_RUNTIME=1, for UI-only test builds).
+const runtimeDir = join(__dirname, 'build', 'generated', 'runtime')
+const hasRuntime = existsSync(join(runtimeDir, 'runtime-manifest.json'))
+if (!hasRuntime && process.env.MYPET_ALLOW_NO_RUNTIME !== '1') {
+  throw new Error('The processing runtime is missing. Run "node scripts/prepare-runtime.mjs" first (npm run dist:win does this).')
+}
+const runtimeResources = hasRuntime
+  ? [
+      { from: 'build/generated/runtime/python', to: 'python', filter: ['**/*'] },
+      { from: 'build/generated/runtime/worker', to: 'worker', filter: ['**/*', '!**/__pycache__/**'] },
+      { from: 'build/generated/runtime/models', to: 'models', filter: ['*.onnx'] },
+      { from: 'build/generated/runtime/runtime-manifest.json', to: 'runtime-manifest.json' },
+    ]
+  : []
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
@@ -46,7 +63,7 @@ module.exports = {
   // The N-API prebuilt binary works in Electron as-is; never compile native modules at package time.
   npmRebuild: false,
   nodeGypRebuild: false,
-  extraResources: [{ from: '../../assets/builtin-pets', to: 'builtin-pets', filter: ['**/*', '!**/.*'] }],
+  extraResources: [{ from: '../../assets/builtin-pets', to: 'builtin-pets', filter: ['**/*', '!**/.*'] }, ...runtimeResources],
   // Hardening of the packaged Electron binary. Automated UI tests run against the unpackaged
   // build, because disabling the inspector also blocks test drivers.
   electronFuses: {
