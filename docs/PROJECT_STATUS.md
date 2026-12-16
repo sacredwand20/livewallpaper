@@ -100,5 +100,5 @@ pets and videos keeps your originals (W29, W41).
 
 ## Continuation Point
 
-If this session ends, continue with P4 (Desktop Only mode with a
+If this session ends (prompt in [CONTINUATION_PROMPT.md](CONTINUATION_PROMPT.md)), continue with P4 (Desktop Only mode with a
 Windows-native helper, interactive live wallpaper with Restore Original Wallpaper), then P5 and P6.
