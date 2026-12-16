@@ -31,6 +31,12 @@ import { CareService } from './services/care-service'
 import { talkLine } from '@mypet/desktop-overlay'
 import { SOUND_EVENTS, type CareAction, type PetCare, type SoundEvent } from '@mypet/shared-types'
 import { IPC_ACTIVITIES } from '@mypet/shared-types'
+import { join } from 'node:path'
+import { ChatRepository, MemoryRepository } from '@mypet/database'
+import { electronCipher, registerCompanionIpc, testChatOverrides } from './companion-ipc'
+import { AnthropicClient, OllamaClient, OpenAIClient } from './services/chat-providers'
+import { CompanionService } from './services/companion-service'
+import { SecretStore } from './services/secret-store'
 import type { WallpaperService } from './services/wallpaper-service'
 import { WallpaperManager } from './windows/wallpaper-window'
 import { registerIpc, type AppHandlers } from './ipc'
@@ -104,6 +110,7 @@ export class AppController {
   readonly activities: ActivityService
   readonly bubble: BubbleWindow
   readonly care: CareService
+  readonly companion: CompanionService
   private careTimer: NodeJS.Timeout | null = null
   private activityTimer: NodeJS.Timeout | null = null
   /** Bubbles already shown as a Windows notification (when no pet was on screen). */
@@ -179,6 +186,25 @@ export class AppController {
       mode: () => d.settings.get().care.mode,
       ask: (petId, text) => this.activities.say(petId, d.pets.get(petId)?.name ?? 'Your pet', text, { type: 'care', petId }),
     })
+    const testChat = testChatOverrides()
+    this.companion = new CompanionService({
+      settings: () => d.settings.get().companion,
+      updateConsent: (provider, at) => d.settings.update({ companion: { consent: { ...d.settings.get().companion.consent, [provider]: at } } }),
+      secrets: new SecretStore(join(d.paths.root, 'secrets'), testChat?.cipher ?? electronCipher),
+      clients: {
+        anthropic: new AnthropicClient(testChat?.anthropicUrl),
+        openai: new OpenAIClient(testChat?.openaiUrl),
+        ollama: new OllamaClient(() => d.settings.get().companion.ollamaUrl),
+      },
+      chats: new ChatRepository(d.db),
+      memory: new MemoryRepository(d.db),
+      pet: (id) => {
+        const p = d.pets.get(id)
+        if (!p) return null
+        const profile = d.pets.profileOf(p)
+        return { id, name: p.name, species: profile.species, breed: profile.breed, personality: profile.personality, ageNote: profile.ageNote }
+      },
+    })
     this.bubble = new BubbleWindow({
       preload: d.preload.bubble,
       log: d.log,
@@ -214,6 +240,7 @@ export class AppController {
       { get: (petId) => this.care.get(petId), act: (petId, action) => this.careFor(petId, action) },
       (wc) => this.mainWindow.isWebContents(wc),
     )
+    registerCompanionIpc(this.companion, (wc) => this.mainWindow.isWebContents(wc), (petId) => this.behavior.speak(petId))
     settings.onChange((next, prev) => this.onSettingsChanged(next, prev))
     this.behavior.setActivity(settings.get().activity)
     this.wallpapers.setActivity(settings.get().activity)
@@ -412,6 +439,11 @@ export class AppController {
   /** "Talk": a fixed phrase chosen by mood and personality (AI chat, when set up, is separate). */
   private talk(petId: string): void {
     const pet = this.d.pets.require(petId)
+    if (this.d.settings.get().companion.enabled) {
+      // The AI companion is on: open the chat with this pet.
+      this.openApp({ page: 'companion', petId })
+      return
+    }
     const care = this.care.get(petId)
     const text = talkLine(care?.mood ?? null, this.d.pets.profileOf(pet).personality)
     this.activities.say(petId, pet.name, text, { type: 'talk', petId })
@@ -494,6 +526,7 @@ export class AppController {
     }
     this.wallpapers.settingsChanged(next, prev)
     if (JSON.stringify(next.reminders) !== JSON.stringify(prev.reminders) || next.activity.quietHours !== prev.activity.quietHours) this.activitiesChanged()
+    if (next.companion.saveHistory !== prev.companion.saveHistory) this.companion.historySettingChanged(next.companion.saveHistory)
     this.mainWindow.send(IPC.settingsChanged, next)
     this.refreshTray()
   }
@@ -581,7 +614,12 @@ export class AppController {
       desktopHelperAvailable: this.helper.available,
     }),
     getSettings: () => this.d.settings.get(),
-    updateSettings: (patch) => this.d.settings.update(patch),
+    updateSettings: (patch) => {
+      // Agreeing to send chats online is recorded only through its own prompt, with the time.
+      const companion = patch && typeof patch === 'object' ? (patch as { companion?: unknown }).companion : undefined
+      if (companion && typeof companion === 'object' && 'consent' in companion) throw new Error('Request refused.')
+      return this.d.settings.update(patch)
+    },
     listPets: () => this.d.pets.list(),
     activatePet: (id) => this.setPetActive(id, true),
     getPlacement: (id) => {
@@ -627,6 +665,7 @@ export class AppController {
       await this.d.processing.cancelForPet(id)
       this.petWindows.close(id)
       this.activities.petRemoved(id)
+      this.companion.petRemoved(id)
       await this.d.pets.delete(id)
       this.d.wallpapers.repo.removePet(id)
       this.wallpapers.sync()

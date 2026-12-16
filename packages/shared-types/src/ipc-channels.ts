@@ -118,3 +118,20 @@ export const IPC_ACTIVITIES = {
   pageAct: 'bubble:act',
   pageResize: 'bubble:resize',
 } as const
+
+/** The optional AI companion chat (app page only). */
+export const IPC_COMPANION = {
+  status: 'companion:status',
+  setKey: 'companion:set-key',
+  deleteKey: 'companion:delete-key',
+  setConsent: 'companion:set-consent',
+  test: 'companion:test',
+  history: 'companion:history',
+  send: 'companion:send',
+  cancel: 'companion:cancel',
+  clearHistory: 'companion:clear-history',
+  memoryList: 'companion:memory-list',
+  memoryAdd: 'companion:memory-add',
+  memoryDelete: 'companion:memory-delete',
+  memoryClear: 'companion:memory-clear',
+} as const

@@ -80,6 +80,21 @@ Photos and videos are processed by a separate Python program bundled with the ap
 | Bubble text is set with `textContent`, never as HTML | `renderer/bubble/main.ts` |
 | Sounds are recognised by their first bytes (never by name), at most 10 MB, copied into the pet's folder and served only from there; only sounds of the same pet can be assigned to it | `services/pet-files.ts`, `services/pet-service.ts` |
 
+## AI companion chat
+
+| Measure | Where |
+|---|---|
+| Off by default. Online providers need a saved key **and** the user's recorded agreement (with the time) before anything is sent; the agreement can only be given through its own dialog, never through a general settings change, and can be withdrawn | `services/companion-service.ts`, `main/controller.ts` (`updateSettings`) |
+| API keys are encrypted with Electron `safeStorage` (Windows DPAPI for the user's account) in `secrets/<provider>.key` (mode 0600). Keys are never sent back to a page, never logged and never put in error messages. Where the OS can't protect them (Linux without a keyring: Electron's `basic_text` fallback) keys are refused | `services/secret-store.ts`, `main/companion-ipc.ts` |
+| No hard-coded keys; the Anthropic client is given only the saved key and a fixed address (environment variables such as `ANTHROPIC_API_KEY` or a base URL are not read) | `services/chat-providers.ts` |
+| Text only: no tools, function calling, files, images, web access or system access are offered to any model, and the system prompt tells the pet it has none. Replies are shown as text (React escaping), never as HTML | `services/chat-providers.ts`, `pages/Companion.tsx` |
+| Ollama addresses must be on this computer (127.0.0.1, localhost, [::1]; no path, query or credentials) | `shared-types/src/companion.ts` |
+| Error messages are fixed, plain texts by status (the provider's response body is not read on errors, so nothing echoed from the request can leak into the UI) | `services/chat-providers.ts` |
+| Chats are stored locally (or only in memory when "keep chats" is off, which also deletes saved ones); memory notes are only what the user typed in, max 30 × 200 characters | `packages/database/src/companion.ts` |
+| Every argument from the app page is validated with zod (provider, key format, message ≤ 2,000 characters, ids); only the app page can use these channels; one request per pet at a time, 90 s timeout, cancellable | `main/companion-ipc.ts` |
+| Test-only stand-ins (fake key protection, local fake servers) work only in an unpackaged build with `MYPET_TEST_CHAT=1` and only with `http://127.0.0.1:<port>` addresses | `main/companion-ipc.ts` |
+| Spoken replies use only voices installed on the computer (`localService`), so the text isn't sent to an online voice | `pages/Companion.tsx` |
+
 ## Known gaps
 
 - **The installer is not code-signed.** Windows SmartScreen will warn on first run. Signing

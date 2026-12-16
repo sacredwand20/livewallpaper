@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import { IPC, IPC_ACTIVITIES as A, IPC_PETS as P, IPC_WALLPAPER as W } from '@mypet/shared-types/ipc-channels'
+import { IPC, IPC_ACTIVITIES as A, IPC_COMPANION as C, IPC_PETS as P, IPC_WALLPAPER as W } from '@mypet/shared-types/ipc-channels'
 import type { ActivitiesStatus, JobInfo, MyPetApi, NavTarget, PetPlacement, Settings, WallpaperStatus } from '@mypet/shared-types'
 
 function subscribe<T>(channel: string, cb: (value: T) => void): () => void {
@@ -95,6 +95,20 @@ const api: MyPetApi = {
   testBubble: () => invoke(A.testBubble),
   getCare: (petId) => invoke(A.careGet, petId),
   careFor: (petId, action) => invoke(A.careAct, petId, action),
+
+  companionStatus: () => invoke(C.status),
+  setApiKey: (provider, key) => invoke(C.setKey, provider, key),
+  deleteApiKey: (provider) => invoke(C.deleteKey, provider),
+  setChatConsent: (provider, agreed) => invoke(C.setConsent, provider, agreed),
+  testChatProvider: (provider) => invoke(C.test, provider),
+  chatHistory: (petId) => invoke(C.history, petId),
+  sendChat: (petId, text) => invoke(C.send, { petId, text }),
+  cancelChat: (petId) => invoke(C.cancel, petId),
+  clearChatHistory: (petId) => invoke(C.clearHistory, petId),
+  memoryList: () => invoke(C.memoryList),
+  memoryAdd: (text) => invoke(C.memoryAdd, text),
+  memoryDelete: (id) => invoke(C.memoryDelete, id),
+  memoryClear: () => invoke(C.memoryClear),
 }
 
 contextBridge.exposeInMainWorld('mypet', api)

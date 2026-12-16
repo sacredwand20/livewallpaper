@@ -227,6 +227,28 @@ files or the shell.
   are paused, locked, asleep, off the desktop or the app is closed doesn't count, and at most an
   hour is counted at once. In Care mode the pet asks through the same speech-bubble queue.
 
+## AI companion chat (P5)
+
+Optional; off by default. The app page (`pages/Companion.tsx`) talks to `CompanionService` in the
+main process through `IPC_COMPANION` channels (app page only, zod-validated).
+
+- **Providers** (`services/chat-providers.ts`): `AnthropicClient` (official `@anthropic-ai/sdk`,
+  `beta.messages.create` with `output_config.effort: low` and the server-side refusal fallback on
+  models that support it; the connection test lists models), `OpenAIClient` (HTTPS
+  `/v1/chat/completions`, test `/v1/models`) and `OllamaClient` (`/api/chat` with `stream: false`,
+  test `/api/tags`, loopback addresses only). All are text in, text out, with no tools.
+- **Keys** (`services/secret-store.ts`): `SecretStore` encrypts with `safeStorage`
+  (`main/companion-ipc.ts` `electronCipher`), one file per provider under `<data>/secrets/`.
+- **Readiness**: enabled → (online) secure storage → key saved → agreement recorded → model
+  chosen. `send` checks this every time, so the page can't skip a step.
+- **Prompt** (`buildSystemPrompt`): the pet's own name, species, breed, age note and personality,
+  the user's memory notes (if on), and what it can't do. Up to `contextMessages` earlier messages
+  of the same chat go along (trimmed to start with the user's turn).
+- **Storage**: `chat_messages` (per pet, cascade-deleted with the pet) and `chat_memory`
+  (migration 7). With "keep chats" off, messages live in memory only and saved ones are deleted.
+- A reply makes the pet on the desktop do its talking pose (`BehaviorEngine.speak`). **Talk** in
+  the pet menu opens the page with that pet while the companion is on.
+
 ## Data
 
 Everything lives in one folder:
@@ -248,6 +270,7 @@ MyPetDesktop/
   pets/<petId>/tmp/         frames being imported (deleted afterwards)
   cache/               worker cache (model verification result)
   logs/main.log        local log, rotated at 1 MB, 3 kept; never sent anywhere
+  secrets/<provider>.key  AI companion API keys, encrypted with safeStorage (only if the user saved one)
   electron/            Chromium profile data (moved here with app.setPath('userData'))
 ```
 
@@ -256,7 +279,9 @@ scale, opacity) and `settings` (one JSON row per section, each validated and mer
 field-by-field with defaults, so one bad value never resets everything). Schema v2 adds profile
 and behaviour columns to `pets`, `is_hidden`/`activated_at` to `pet_placement` (several pets can
 be on the desktop at once), and `pet_media`, `pet_poses`, `pet_animations` and `pet_behaviors`.
-Schema v3 adds `pet_media.meta_json` (a video's frame rate and preview images).
+Schema v3 adds `pet_media.meta_json` (a video's frame rate and preview images). Later versions:
+v4 live wallpapers, v5 `reminders` and `tasks`, v6 `pet_care`, v7 `chat_messages` and
+`chat_memory`.
 Triggers clear behaviour assignments and main-photo references when a pose or animation is
 deleted. Processing interrupted by a crash is marked as failed on the next start, so it can be
 retried. A database written

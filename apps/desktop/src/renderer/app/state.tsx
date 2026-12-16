@@ -54,7 +54,18 @@ const Ctx = createContext<AppStore | null>(null)
 /** Turn Electron's "Error invoking remote method 'x': Error: message" into "message". */
 export function friendlyError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err)
-  return raw.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '') || 'Something went wrong.'
+  const text = raw.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '')
+  // Validation errors arrive as a JSON list of problems: show their messages only.
+  if (text.trimStart().startsWith('[')) {
+    try {
+      const issues = JSON.parse(text) as { message?: unknown }[]
+      const messages = issues.map((i) => (typeof i.message === 'string' ? i.message : '')).filter(Boolean)
+      if (messages.length) return [...new Set(messages)].join(' ')
+    } catch {
+      // not JSON after all
+    }
+  }
+  return text || 'Something went wrong.'
 }
 
 export function AppStateProvider({ children }: { children: ReactNode }) {

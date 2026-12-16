@@ -29,6 +29,7 @@ import type {
   TaskPatch,
 } from './activities'
 import type { CareAction, PetCare } from './care'
+import type { ChatMessage, ChatProvider, ChatReply, CloudProvider, CompanionStatus, ConnectionTest, MemoryNote } from './companion'
 
 export interface Point {
   x: number
@@ -247,6 +248,24 @@ export interface MyPetApi {
   getCare(petId: string): Promise<PetCare | null>
   /** Feed, water, play with or pet a pet: it reacts on the desktop if it's there. */
   careFor(petId: string, action: CareAction): Promise<PetCare | null>
+
+  // ---- AI companion chat (optional) ----
+  companionStatus(): Promise<CompanionStatus>
+  /** Saved with the operating system's protection. The key is never sent back to the page. */
+  setApiKey(provider: CloudProvider, key: string): Promise<CompanionStatus>
+  deleteApiKey(provider: CloudProvider): Promise<CompanionStatus>
+  /** Record (or withdraw) the user's agreement to send chats to an online provider. */
+  setChatConsent(provider: CloudProvider, agreed: boolean): Promise<CompanionStatus>
+  testChatProvider(provider: ChatProvider): Promise<ConnectionTest>
+  chatHistory(petId: string): Promise<ChatMessage[]>
+  sendChat(petId: string, text: string): Promise<ChatReply>
+  cancelChat(petId: string): Promise<void>
+  /** One pet's chat, or every chat with null. */
+  clearChatHistory(petId: string | null): Promise<void>
+  memoryList(): Promise<MemoryNote[]>
+  memoryAdd(text: string): Promise<MemoryNote>
+  memoryDelete(id: string): Promise<void>
+  memoryClear(): Promise<void>
 }
 
 export interface WallpaperPetActivity {

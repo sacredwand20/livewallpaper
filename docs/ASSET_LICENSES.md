@@ -65,6 +65,7 @@ the app explains how to convert the photo to JPG.
 | PixiJS | 8.23.0 | MIT |
 | better-sqlite3 (includes SQLite, public domain) | 13.2.0 | MIT |
 | zod | 4.6.7 | MIT |
+| @anthropic-ai/sdk (used only when the user picks Anthropic for the AI companion) | 1.16.0 | Apache-2.0 |
 | Tailwind CSS (build-time; the generated CSS ships) | 4.3.5 | MIT |
 
 ## Build and test tools (not shipped)

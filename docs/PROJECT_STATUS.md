@@ -4,8 +4,10 @@ _Last updated: 16 December 2026. Current phase: **Phase 1**, working through the
 priorities P1–P6. **P1 (your own pet from photos)** passes the automated tests on Linux and on
 the Windows CI runner. **P2 (real movement from videos, Animation Studio)** passes the automated
 tests in the Linux container and on the Windows CI runner. **P3 (a pet that lives on the
-desktop)** and **P4 (Desktop Only mode, live wallpaper)** pass the automated tests on both too.
-Nothing has been checked by hand on a real Windows PC yet._
+desktop)**, **P4 (Desktop Only mode, live wallpaper)** and the **P5 productivity, care and sound
+features** pass the automated tests on both too. The **P5 AI companion chat** passes them on
+Linux (Windows CI pending at the time of writing). Nothing has been checked by hand on a real
+Windows PC yet._
 
 ## Verified Complete
 
@@ -40,23 +42,31 @@ Nothing has been checked by hand on a real Windows PC yet._
   test (the wallpaper window becomes a child of the desktop's WorkerW/Progman layer, the original
   Windows wallpaper is saved, turning it off removes the window); 129 unit tests (1 skipped:
   Linux-only); installer built. Linux CI run 49798629465 passed.
+- **P3/P4 additions** (commit `57d654b`, Windows CI run 49800973536, Linux 49800973702): daily
+  routine per pet, quiet hours, favourite activities, pets greeting each other, **Duplicate pet**.
+- **P5 reminders, focus timer, tasks, speech bubbles, optional pet care, sounds** (commit
+  `1e754d5`, Windows CI run 49805687467): **17/17 UI tests on Windows**, 152 unit tests passed
+  (1 skipped: Linux-only); installer `MyPetDesktop-Setup-0.3.0-x64.exe` built (370,857,476 bytes,
+  SHA-256 `f23de0ccd5d8f72008351eb9c4954053d33d02cd14f01da5c543592c52d496d1`). Linux CI run
+  49805687405 passed.
 
 ## In Progress
 
-- **P3/P4 additions** (after `4a0cc27`): daily routine (morning/day/evening/night) that can be
-  turned off per pet, quiet hours, favourite activities, pets on the same screen greeting each
-  other, and **Duplicate pet** (a separate pet with its own copies of every file). Linux: 138/138
-  unit tests.
+- **P5 AI companion chat** (Ollama on this computer, or Anthropic / OpenAI with your own key
+  saved by Windows' protection, after you agree): Linux container 167/167 unit tests and the
+  companion UI test against stand-in servers (no real provider contacted). Waiting for the
+  Windows CI run of this commit. Real providers need your own key or Ollama: manual checks
+  W73–W77.
 
-- **Manual Windows checklist** W1–W42 in [TESTING.md](TESTING.md) (W33–W42 are new for P2):
-  needs you, on your PC, with the installer artifact.
+- **Manual Windows checklist** W1–W77 in [TESTING.md](TESTING.md): needs you, on your PC, with
+  the installer artifact.
 
 ## Pending
 
 In the authorised order:
 
-- **P5 Companion features:** optional AI chat (secure key storage, explicit consent), optional AI
-  animation generation, reminders and productivity, sounds, optional pet care.
+- **P5:** optional AI animation generation (a local tool you run yourself, such as ComfyUI;
+  nothing is downloaded or uploaded without your approval).
 - **P6 Production quality:** import/export and backup, diagnostics, performance presets,
   TROUBLESHOOTING.md, portable build if practical, final PR.
 
@@ -71,7 +81,7 @@ In the authorised order:
 
 ## Manual Verification Required
 
-All of W1–W63 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
+All of W1–W77 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
 photos (W23) and videos (W33–W38), speed on your PC (W26, W36), HEIC (W22), and that deleting
 pets and videos keeps your originals (W29, W41).
 
@@ -109,11 +119,14 @@ pets and videos keeps your originals (W29, W41).
   documented SetWindowPos/SetWinEventHook APIs; the CI check runs on a Windows Server runner, so
   real-PC behaviour is a manual check (TESTING W53–W56).
 - **Start with Windows** works only in the installed app.
+- **AI companion:** talking by voice isn't available (speech recognition in Chromium needs an
+  online service the app doesn't use); replies can be read aloud with installed voices. Online
+  providers can't be used where the OS can't protect saved keys (Linux without a keyring).
+  Replies from online providers are charged to your own account with them.
 - **The installer is not code-signed**, so SmartScreen will warn. Signing needs a paid
   certificate (your approval required).
 
 ## Continuation Point
 
-If this session ends (prompt in [CONTINUATION_PROMPT.md](CONTINUATION_PROMPT.md)), continue with P5 (reminders, Pomodoro and
-tasks with speech bubbles; optional pet care; sounds; AI companion chat; optional AI animation
-generation), then P6.
+If this session ends (prompt in [CONTINUATION_PROMPT.md](CONTINUATION_PROMPT.md)), check the Windows CI run of
+the AI companion commit, then continue with the optional AI animation generation (P5), then P6.

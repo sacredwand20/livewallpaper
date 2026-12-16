@@ -263,11 +263,41 @@ plays when the pet is petted, eats, drinks, plays, says something, falls asleep,
 them quiet during quiet hours and focus sessions, and can add a soft chime (a tone made by the
 app, not a recording) when a pet has a message. MyPet ships no sound recordings.
 
+## AI Companion (optional)
+
+Your pet can chat with you. It's **off** until you turn it on in **AI Companion**, and you choose
+where the replies come from:
+
+- **Ollama (on this computer)**: free and private. Install [Ollama](https://ollama.com), download
+  a model in it (for example `ollama pull llama3.2`), then press **Test connection**: MyPet picks
+  the first model it finds. Nothing leaves your computer. Only addresses on this computer are
+  accepted.
+- **Anthropic (Claude)** or **OpenAI**: paste your own API key and press **Save key**. The key is
+  encrypted with Windows' own protection for your user account, never shown again and never
+  written to logs; **Remove key** deletes it. Then press **Review what's sent and agree**: nothing
+  is sent until you agree, and **Withdraw** stops it again. Each message is charged to your own
+  account with that company. **Test connection** only lists the models (no message is sent).
+
+What is sent with each message: what you type, up to the chosen number of earlier messages of the
+same chat, your pet's name, species, breed, age note and personality, and (if turned on) your
+notes. Never sent: photos, videos, files or anything else on your computer. The pet can only chat:
+it can't open files, run programs, browse the web, see your screen or change settings.
+
+- **Talk** in a pet's right-click menu opens the chat with that pet while the companion is on.
+- **What your pets know about you**: short notes you add yourself (up to 30). Only these are
+  remembered; delete one or all at any time.
+- **Keep chats on this computer**: on by default. Turning it off deletes saved chats, and new ones
+  are forgotten when MyPet closes. **Delete this chat** and **Delete every chat** remove them.
+- **Read replies aloud** uses a voice installed on your computer (never an online voice).
+  Talking to your pet by voice isn't available: speech recognition would need an online service.
+
 ## Privacy
 
-Everything stays on your computer. There is no account, no tracking and no uploads. Photos and
-videos are processed by a program bundled with the app, which has no internet access of its own.
+Without the AI companion, everything stays on your computer. There is no account, no tracking and
+no uploads. Photos and videos are processed by a program bundled with the app, which has no
+internet access of its own. With the AI companion and an online service, only the chat text listed
+above is sent, and only after you agree.
 
 ## Coming next
 
-- Optional AI features, and backup and export.
+- Optional AI animation generation, backup and export.

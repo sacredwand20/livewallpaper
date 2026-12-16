@@ -22,6 +22,13 @@
 - Pet menu: **Pet**, **Feed**, **Give water**, **Play**, **Talk** (fixed phrases by mood and
   personality), **Do a trick**.
 - Database migrations 5 (reminders, tasks) and 6 (pet care).
+- Optional **AI Companion** page: chat with a pet through Ollama on this computer, or Anthropic
+  (official SDK) or OpenAI with the user's own key, saved with the OS's protection (Electron
+  safeStorage). Explicit agreement before anything is sent online, withdrawable; connection test
+  (lists models, sends no message); model picker; memory notes; keep or forget chats; delete one
+  or all chats; read replies aloud with an installed voice. Text only: no tools, files or web.
+  **Talk** opens the chat while the companion is on. Database migration 7 (chats, notes).
+- Validation errors now show their plain message instead of raw details.
 
 ## Phase 1, P4 (desktop only and live wallpaper)
 

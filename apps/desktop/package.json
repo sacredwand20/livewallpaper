@@ -20,6 +20,7 @@
     "dist:dir": "electron-vite build && electron-builder --dir --publish never --config electron-builder.config.cjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
     "better-sqlite3": "13.2.0"
   },
   "devDependencies": {

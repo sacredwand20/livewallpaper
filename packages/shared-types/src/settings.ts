@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CompanionSettingsSchema, DEFAULT_COMPANION_SETTINGS } from './companion'
 
 export const InteractionModeSchema = z.enum(['interactive', 'click-through'])
 export type InteractionMode = z.infer<typeof InteractionModeSchema>
@@ -107,11 +108,12 @@ export const SettingsSchema = z.object({
   reminders: ReminderSettingsSchema,
   care: CareSettingsSchema,
   sound: SoundSettingsSchema,
+  companion: CompanionSettingsSchema,
 })
 export type Settings = z.infer<typeof SettingsSchema>
 export type SettingsSection = keyof Settings
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper', 'reminders', 'care', 'sound']
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper', 'reminders', 'care', 'sound', 'companion']
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   display: { petVisible: true, interaction: 'interactive', alwaysOnTop: true, desktopOnly: false },
@@ -135,6 +137,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   },
   care: { mode: 'off' },
   sound: { enabled: true, volume: 0.6, muteInQuietHours: true, muteWhenFocused: true, messageChime: false },
+  companion: DEFAULT_COMPANION_SETTINGS,
 })
 
 export const SettingsPatchSchema = z
@@ -148,6 +151,7 @@ export const SettingsPatchSchema = z
     reminders: ReminderSettingsSchema.partial().strict().optional(),
     care: CareSettingsSchema.partial().strict().optional(),
     sound: SoundSettingsSchema.partial().strict().optional(),
+    companion: CompanionSettingsSchema.partial().strict().optional(),
   })
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -162,6 +166,7 @@ const SECTION_SCHEMAS = {
   reminders: ReminderSettingsSchema,
   care: CareSettingsSchema,
   sound: SoundSettingsSchema,
+  companion: CompanionSettingsSchema,
 } as const
 
 /**
@@ -195,6 +200,7 @@ export function applySettingsPatch(current: Settings, patch: SettingsPatch): Set
     reminders: { ...current.reminders, ...patch.reminders },
     care: { ...current.care, ...patch.care },
     sound: { ...current.sound, ...patch.sound },
+    companion: { ...current.companion, ...patch.companion },
   }
   return SettingsSchema.parse(next)
 }

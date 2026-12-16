@@ -3,8 +3,8 @@ import { Card, ComingBadge, Kbd, SectionTitle } from '../ui'
 import { PageHeader } from './Home'
 
 const ROADMAP: { id: string; title: string; text: string }[] = [
-  { id: 'Next', title: 'A pet that moves on its own', text: 'Wandering, sitting and sleeping, routines, and reactions to your mouse, using the animations you approved.' },
-  { id: 'Later', title: 'Desktop-only mode and live wallpaper', text: 'Your pet behind your windows, on the desktop itself.' },
+  { id: 'Next', title: 'Backup and pet packages', text: 'Save all your pets and settings in one file, and share a pet with another computer.' },
+  { id: 'Later', title: 'AI-made animations (optional)', text: 'New moves for your pet made from its own photos, with a tool you run yourself, always checked by you.' },
 ]
 
 export function HelpPage() {
@@ -41,6 +41,11 @@ export function HelpPage() {
           </dd>
           <dt className="font-medium">More options</dt>
           <dd className="text-muted">Right-click your pet, or click the paw icon in the system tray near the clock.</dd>
+          <dt className="font-medium">Chat with your pet</dt>
+          <dd className="text-muted">
+            Optional. In AI Companion, choose Ollama to keep chats on this computer, or your own Anthropic or OpenAI key. Nothing
+            is sent online until you agree, and your photos are never sent.
+          </dd>
           <dt className="font-medium">Close this window</dt>
           <dd className="text-muted">Your pet stays on the desktop. To stop the app, choose Quit from the tray icon.</dd>
           <dt className="font-medium">Pet missing or stuck?</dt>

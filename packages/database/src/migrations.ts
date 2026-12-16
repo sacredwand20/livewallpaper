@@ -228,6 +228,27 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 7,
+    name: 'companion chat history and memory notes',
+    sql: `
+      CREATE TABLE chat_messages (
+        id          TEXT PRIMARY KEY,
+        pet_id      TEXT NOT NULL REFERENCES pets(id) ON DELETE CASCADE,
+        role        TEXT NOT NULL CHECK (role IN ('user', 'pet')),
+        text        TEXT NOT NULL CHECK (length(text) BETWEEN 1 AND 20000),
+        provider    TEXT CHECK (provider IS NULL OR provider IN ('anthropic', 'openai', 'ollama')),
+        model       TEXT,
+        created_at  TEXT NOT NULL
+      );
+      CREATE INDEX chat_messages_pet ON chat_messages (pet_id, created_at);
+      CREATE TABLE chat_memory (
+        id          TEXT PRIMARY KEY,
+        text        TEXT NOT NULL CHECK (length(text) BETWEEN 1 AND 200),
+        created_at  TEXT NOT NULL
+      );
+    `,
+  },
 ]
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0)

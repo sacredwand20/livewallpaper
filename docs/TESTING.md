@@ -31,7 +31,7 @@ log is attached to the Playwright report.
 
 ## Automated test suites
 
-### Unit tests (Vitest), 153 tests
+### Unit tests (Vitest), 167 tests
 
 | File | Tests | Covers |
 |---|---|---|
@@ -65,7 +65,7 @@ log is attached to the Playwright report.
 The synthetic test photo is the licensed sample cat pasted onto a generated background; no
 personal media is used anywhere in the tests.
 
-### UI tests (Playwright driving Electron), 17 tests (two Windows-only)
+### UI tests (Playwright driving Electron), 18 tests (two Windows-only)
 
 `apps/desktop/e2e/app.spec.ts`:
 
@@ -93,6 +93,12 @@ personal media is used anywhere in the tests.
 |---|---|
 | Reminders, tasks and the focus timer | The four usual reminders exist and are off → **Show a test message** opens the bubble window above the sample pet ("Chelsea (sample) says"), without focus, and lists it on the page; **Dismiss** in the bubble hides it → a task due in 2 s makes the bubble say "Task due"; **Done** in the bubble finishes the task → a task added on the page → a daily reminder (18:30, weekdays) added, shown as "At 18:30, on weekdays", deleted → the focus timer starts (focus mode on, 24–25 min left), pauses, resumes, finishes early (1 session today), starts a break (focus mode off) and stops → tasks, reminders and today's count survive a restart |
 | Optional pet care | Care is off at first (no needs) → **Companion mode** in Settings explains its 40% floor → the sample pet's page shows **Care for Chelsea** "Feeling great" with five needs → **Feed** raises Food, and the pet on the desktop shows hearts (it has no eating artwork; another animal's is never used) → turning care off hides the needs |
+
+`apps/desktop/e2e/companion.spec.ts` (stand-in servers on 127.0.0.1; no real provider is contacted):
+
+| Test | What it checks |
+|---|---|
+| AI companion | Off at first → turned on → a LAN Ollama address is refused with a plain message → the stand-in Ollama's model is found by **Test connection** and picked → a memory note is added → a chat reply arrives; the request has the pet's own name, the note, no tools and no key → the chat is still there after leaving the page → **Anthropic**: messages can't be typed until a key is saved (the key field disappears, "Key saved") and then until the user agrees (no request reaches the stand-in before) → **Test connection** only lists models → the agreement dialog lists what's never sent → after **I agree** a reply arrives through the official SDK with the key and earlier messages → the key is in neither the page nor the log → **Withdraw** blocks sending again → **Delete this chat** empties it |
 
 `apps/desktop/e2e/wallpaper.spec.ts`:
 
@@ -342,3 +348,9 @@ the PC's processor.
 | W70 | Settings → Pet care → Care mode; leave a pet on the desktop for a few hours | Needs go down slowly; the pet asks for water or food at most every two hours; Feed / Give water from its menu raise them; nothing bad happens |
 | W72 | Add a short recording of your pet as its *Being petted* sound and pet it; then turn on quiet hours covering now | You hear it at the chosen volume; during quiet hours it stays silent |
 | W71 | Right-click a pet: Pet, Feed, Give water, Play, Talk | It reacts (its own animation, or hearts); Talk shows a short phrase in a bubble |
+| **P5: AI companion** | | |
+| W73 | Install Ollama, `ollama pull llama3.2`, then AI Companion → on → Test connection → chat | A reply in the pet's voice; nothing in Windows' firewall log leaves the computer |
+| W74 | Save a real Anthropic (or OpenAI) key, agree, send a message; then look in `%LOCALAPPDATA%\MyPetDesktop\secrets` and `logs\main.log` | A reply; the `.key` file doesn't contain the key in readable form; the log doesn't contain it |
+| W75 | Sign in to Windows as another user and copy the `.key` file into their MyPet folder | Sending says the saved key can’t be read on this computer and asks you to add it again |
+| W76 | With the companion on, right-click a pet → **Talk** | The AI Companion page opens with that pet chosen |
+| W77 | Turn on **Read replies aloud** and chat | The reply is spoken by an installed Windows voice |

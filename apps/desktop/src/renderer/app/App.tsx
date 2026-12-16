@@ -1,4 +1,4 @@
-import { CircleHelp, Clapperboard, House, ListChecks, Image as ImageIcon, PawPrint, Plus, Settings as SettingsIcon, X } from 'lucide-react'
+import { CircleHelp, Clapperboard, MessageCircle, House, ListChecks, Image as ImageIcon, PawPrint, Plus, Settings as SettingsIcon, X } from 'lucide-react'
 import { APP_CONFIG, type AppPage } from '@mypet/shared-types'
 import { useApp } from './state'
 import { cx } from './ui'
@@ -11,6 +11,7 @@ import { PetDetailPage } from './pages/PetDetail'
 import { StudioPage } from './pages/Studio'
 import { WallpapersPage } from './pages/Wallpapers'
 import { ActivitiesPage } from './pages/Activities'
+import { CompanionPage } from './pages/Companion'
 import { ErrorBoundary } from './components/ErrorBoundary'
 
 const NAV: { page: AppPage; label: string; icon: typeof House }[] = [
@@ -20,6 +21,7 @@ const NAV: { page: AppPage; label: string; icon: typeof House }[] = [
   { page: 'studio', label: 'Animation Studio', icon: Clapperboard },
   { page: 'wallpapers', label: 'Wallpapers', icon: ImageIcon },
   { page: 'activities', label: 'Activities', icon: ListChecks },
+  { page: 'companion', label: 'AI Companion', icon: MessageCircle },
   { page: 'settings', label: 'Settings', icon: SettingsIcon },
   { page: 'help', label: 'Help', icon: CircleHelp },
 ]
@@ -81,6 +83,8 @@ export function App() {
               <WallpapersPage />
             ) : page === 'activities' ? (
               <ActivitiesPage />
+            ) : page === 'companion' ? (
+              <CompanionPage />
             ) : page === 'settings' ? (
               <SettingsPage />
             ) : page === 'help' ? (
