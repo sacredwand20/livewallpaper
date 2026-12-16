@@ -59,7 +59,7 @@ log is attached to the Playwright report.
 The synthetic test photo is the licensed sample cat pasted onto a generated background; no
 personal media is used anywhere in the tests.
 
-### UI tests (Playwright driving Electron), 11 tests
+### UI tests (Playwright driving Electron), 12 tests (one Windows-only)
 
 `apps/desktop/e2e/app.spec.ts`:
 
@@ -79,6 +79,12 @@ personal media is used anywhere in the tests.
 |---|---|
 | Petting and activity settings | Stroking the mouse back and forth over the sample cat shows floating hearts and the *petted* reaction; the hearts disappear; with reactions turned off nothing happens; **Pets do things on their own** off is saved across a restart |
 | Walking | A pet made from **synthetic** frames (a drawn blob, not an animal) gets an approved walking animation through the real worker; its page reports it as walking; **Preview** walking moves the pet window sideways (by more than 20 px), at the same height, within the display's work area; when it stops, the saved position matches where it is; turning off "walk around" reports it staying in place |
+
+`apps/desktop/e2e/windows-desktop.spec.ts` (Windows with the built helper only; skipped elsewhere):
+
+| Test | What it checks |
+|---|---|
+| Desktop Only | The app reports the helper available; a second copy of the helper reads the real stacking order: with **Keep on top** the pet is topmost and nothing ordinary is above it; after **Desktop only** is turned on (with Notepad open) the pet is no longer topmost, is behind another window and still above the desktop window; turning it off makes it topmost again |
 
 `apps/desktop/e2e/create-pet.spec.ts` and `studio.spec.ts` (need the model; skipped without it):
 
@@ -294,3 +300,7 @@ the PC's processor.
 | W50 | Put 5 pets on the desktop, then try a 6th | The 6th is refused with a clear message; the tray lists each pet and can hide one |
 | W51 | At 125 % and 150 % display scaling, and with two monitors, let pets walk | They stay on their own display, don't drift in size, and remember where they stop |
 | W52 | Note CPU and memory in Task Manager with 1 and with 3 pets walking around | For the performance report |
+| W53 | Turn on **Desktop only**; open several windows, maximise one, then minimise all (Win+D) | Pet hidden behind windows, visible on the desktop with icons, never above an app |
+| W54 | With Desktop only on, click the pet and drag it | Can be petted and dragged on the bare desktop; goes back behind windows once another app is used |
+| W55 | Restart Explorer (Task Manager → Windows Explorer → Restart) with Desktop only on | Pet stays behind windows afterwards |
+| W56 | Start a full-screen game or a full-screen video with a pet walking | Pet stops while it is full screen and resumes afterwards |

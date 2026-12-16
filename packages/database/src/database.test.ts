@@ -99,7 +99,7 @@ describe('settings', () => {
     db.close()
     db = new Database(file)
     const s = new SettingsRepository(db).getAll()
-    expect(s.display).toEqual({ petVisible: true, interaction: 'click-through', alwaysOnTop: false })
+    expect(s.display).toEqual({ petVisible: true, interaction: 'click-through', alwaysOnTop: false, desktopOnly: false })
     expect(s.startup).toEqual(DEFAULT_SETTINGS.startup)
   })
 

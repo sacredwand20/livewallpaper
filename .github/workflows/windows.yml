@@ -46,6 +46,8 @@ jobs:
           key: mypet-runtime-win-${{ hashFiles('apps/desktop/runtime.lock.json') }}
       - name: Prepare the bundled processing runtime (verified, then smoke-tested)
         run: npm run prepare:runtime -w @mypet/desktop
+      - name: Build the desktop helper (Desktop Only mode, live wallpaper)
+        run: npm run build:helper -w @mypet/desktop
       - run: npm run build
       - name: UI tests (Electron on Windows, using the bundled runtime)
         run: npm run test:e2e

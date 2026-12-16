@@ -93,7 +93,9 @@ pets and videos keeps your originals (W29, W41).
   through, because Electron can only forward mouse events on Windows and macOS.
 - Under Xvfb (no compositor), the transparency of the pet window on a real desktop can't be
   photographed. The tests check the window's own pixels instead.
-- **Desktop only mode** is P4. It is shown but disabled.
+- **Desktop only mode** (P4) works on Windows only, through the bundled desktop helper. It uses the
+  documented SetWindowPos/SetWinEventHook APIs; the CI check runs on a Windows Server runner, so
+  real-PC behaviour is a manual check (TESTING W53–W56).
 - **Start with Windows** works only in the installed app.
 - **The installer is not code-signed**, so SmartScreen will warn. Signing needs a paid
   certificate (your approval required).

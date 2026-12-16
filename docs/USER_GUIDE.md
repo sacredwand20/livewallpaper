@@ -96,8 +96,16 @@ you originally chose stay where they were.
 | Hide it | Turn off **Show pets on desktop** on Home or **Show pet on desktop** in Settings, use **Hide pet** in its menu, or **Hide for now** on the pet's page. |
 | Bring it back | **Reset position**, or press **Ctrl + Alt + Shift + P** at any time. |
 
-**Desktop only** (pet visible only on the desktop, behind all windows) is planned for a later
-update. It's shown in Settings but disabled.
+**Desktop only** (Windows, **Settings → Display**): the pet stays on the desktop itself, behind your
+other windows but above the desktop background and icons. When another window covers the
+desktop, it covers the pet, just like it would a desktop icon. While it is on, **Keep pets on top**
+is turned off. A small helper program that ships with the app (`mypet-desktop-helper.exe`) keeps
+the pet in that layer; it only moves MyPet's own windows. On other systems the switch says
+*Needs Windows*.
+
+**Hold still during full-screen apps and games** (on by default, **Settings → Pet activity**, Windows):
+while a full-screen app or game is in front, your pets pause (they stop walking and wait quietly)
+until you leave it. MyPet checks this every few seconds with the helper; it doesn't look inside the app.
 
 ## Your pet's own life
 
@@ -170,6 +178,6 @@ videos are processed by a program bundled with the app, which has no internet ac
 
 ## Coming next
 
-- **Desktop only mode and live wallpapers** (Windows), then reminders, optional AI features,
+- **Live wallpapers** (Windows), then reminders, optional AI features,
   sounds, pet care, and backup and export.
-- **Desktop only mode and live wallpaper.**
+- **Live wallpaper.**

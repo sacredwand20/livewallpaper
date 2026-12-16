@@ -40,6 +40,11 @@ const runtimeResources = hasRuntime
     ]
   : []
 
+// The Windows desktop helper (Desktop Only mode, live wallpaper), built by scripts/build-helper.mjs.
+// Without it the app still works, with those two features reported as unavailable.
+const helperExe = join(__dirname, 'build', 'generated', 'helper', 'mypet-desktop-helper.exe')
+const helperResources = existsSync(helperExe) ? [{ from: 'build/generated/helper/mypet-desktop-helper.exe', to: 'helper/mypet-desktop-helper.exe' }] : []
+
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   appId: appConfig.appId,
@@ -63,7 +68,7 @@ module.exports = {
   // The N-API prebuilt binary works in Electron as-is; never compile native modules at package time.
   npmRebuild: false,
   nodeGypRebuild: false,
-  extraResources: [{ from: '../../assets/builtin-pets', to: 'builtin-pets', filter: ['**/*', '!**/.*'] }, ...runtimeResources],
+  extraResources: [{ from: '../../assets/builtin-pets', to: 'builtin-pets', filter: ['**/*', '!**/.*'] }, ...runtimeResources, ...helperResources],
   // Hardening of the packaged Electron binary. Automated UI tests run against the unpackaged
   // build, because disabling the inspector also blocks test drivers.
   electronFuses: {

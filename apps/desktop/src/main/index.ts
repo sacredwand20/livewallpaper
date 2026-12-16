@@ -6,6 +6,7 @@ import windowIcon from '../../resources/icon.png?asset'
 import trayIconPng from '../../resources/tray.png?asset'
 import trayIconIco from '../../resources/tray.ico?asset'
 import { loadBuiltinPets } from './builtin-pets'
+import { helperPath } from './native/desktop-helper'
 import { AppController } from './controller'
 import { openDatabase } from './db'
 import { Logger } from './logger'
@@ -118,6 +119,7 @@ function start(): void {
     animations,
     preload: { app: join(__dirname, '../preload/app.js'), pet: join(__dirname, '../preload/pet.js') },
     icons: { window: unpacked(windowIcon), tray: unpacked(process.platform === 'win32' ? trayIconIco : trayIconPng) },
+    helperExe: helperPath(app.isPackaged, process.resourcesPath, app.getAppPath()),
     // Faster pet decisions for development and automated tests; ignored in the installed app.
     timeScale: app.isPackaged ? 1 : Math.min(200, Math.max(1, Number(process.env.MYPET_TIME_SCALE) || 1)),
   })

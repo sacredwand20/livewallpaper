@@ -104,7 +104,7 @@ const PET_WINDOW_MARGIN = 12
 
 export class BehaviorEngine {
   private readonly brains = new Map<string, Brain>()
-  private activity: ActivitySettings = { autonomous: true, sleepWhenAway: true, awayMinutes: 5 }
+  private activity: ActivitySettings = { autonomous: true, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true }
   private paused = false
   private away = false
   private ticker: ReturnType<typeof setInterval> | null = null

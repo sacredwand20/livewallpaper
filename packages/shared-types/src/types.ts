@@ -86,6 +86,8 @@ export interface AppInfo {
   clickThroughSupported: boolean
   /** True where "start with Windows" can be configured. */
   launchAtLoginSupported: boolean
+  /** True where the Windows desktop helper is installed (Desktop Only mode, live wallpaper, full-screen detection). */
+  desktopHelperAvailable: boolean
 }
 
 export type AppPage = 'home' | 'pets' | 'create' | 'pet' | 'studio' | 'wallpapers' | 'activities' | 'companion' | 'settings' | 'help'

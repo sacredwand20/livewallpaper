@@ -13,6 +13,8 @@ export const DisplaySettingsSchema = z.object({
   interaction: InteractionModeSchema,
   /** Keep the pet above other windows. When off, other windows can cover it. */
   alwaysOnTop: z.boolean(),
+  /** Windows: keep pets just above the desktop, behind every window (needs the desktop helper). */
+  desktopOnly: z.boolean(),
 })
 
 export const StartupSettingsSchema = z.object({
@@ -35,6 +37,8 @@ export const ActivitySettingsSchema = z.object({
   sleepWhenAway: z.boolean(),
   /** Minutes without keyboard or mouse use before you count as away. */
   awayMinutes: z.number().int().min(1).max(120),
+  /** Windows: pets hold still while a full-screen app or game is in front. */
+  pauseInFullscreen: z.boolean(),
 })
 export type ActivitySettings = z.infer<typeof ActivitySettingsSchema>
 
@@ -51,11 +55,11 @@ export type SettingsSection = keyof Settings
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity']
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
-  display: { petVisible: true, interaction: 'interactive', alwaysOnTop: true },
+  display: { petVisible: true, interaction: 'interactive', alwaysOnTop: true, desktopOnly: false },
   startup: { launchAtLogin: false, startHidden: false },
   appearance: { theme: 'system' },
   notices: { trayHintShown: false },
-  activity: { autonomous: true, sleepWhenAway: true, awayMinutes: 5 },
+  activity: { autonomous: true, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true },
 })
 
 export const SettingsPatchSchema = z

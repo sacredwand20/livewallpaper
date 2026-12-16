@@ -1,7 +1,7 @@
 import { FolderOpen } from 'lucide-react'
 import { PET_OPACITY_MAX, PET_OPACITY_MIN, PET_SCALE_MAX, PET_SCALE_MIN, type Theme } from '@mypet/shared-types'
 import { useApp } from '../state'
-import { Button, Card, ComingBadge, Kbd, SectionTitle, Slider, Switch, cx } from '../ui'
+import { Button, Card, Kbd, SectionTitle, Slider, Switch, cx } from '../ui'
 import { PageHeader } from './Home'
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -31,19 +31,20 @@ export function SettingsPage() {
           <Switch
             label="Keep pet on top of other windows"
             description="When off, open windows can cover your pet."
-            checked={d.alwaysOnTop}
+            checked={d.alwaysOnTop && !d.desktopOnly}
+            disabled={d.desktopOnly}
             onChange={(v) => void updateSettings({ display: { alwaysOnTop: v } })}
           />
           <Switch
             label="Desktop only"
             description={
-              <>
-                Show your pet only on the desktop, behind every window. <ComingBadge>Coming later</ComingBadge>
-              </>
+              info.desktopHelperAvailable
+                ? 'Pets stay on the desktop, behind every open window, and can still be clicked and dragged. Replaces "keep on top".'
+                : 'Needs Windows (the installed app includes the small helper this uses).'
             }
-            checked={false}
-            disabled
-            onChange={() => undefined}
+            checked={d.desktopOnly}
+            disabled={!info.desktopHelperAvailable}
+            onChange={(v) => void updateSettings({ display: { desktopOnly: v } })}
           />
           <Switch
             label="Let clicks pass through pet"
@@ -122,6 +123,13 @@ export function SettingsPage() {
             description="Pets with sleeping artwork sleep when the keyboard and mouse haven't been used for a while. Only that idle time is read."
             checked={settings.activity.sleepWhenAway}
             onChange={(v) => void updateSettings({ activity: { sleepWhenAway: v } })}
+          />
+          <Switch
+            label="Hold still during full-screen apps and games"
+            description={info.desktopHelperAvailable ? 'Pets pause while a full-screen window is in front.' : 'Needs Windows.'}
+            checked={settings.activity.pauseInFullscreen}
+            disabled={!info.desktopHelperAvailable}
+            onChange={(v) => void updateSettings({ activity: { pauseInFullscreen: v } })}
           />
           <Slider
             label="Away after"

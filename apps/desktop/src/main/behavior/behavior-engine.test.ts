@@ -257,7 +257,7 @@ describe('behaviour engine', () => {
 
   it('with "do things on their own" off, pets stay idle, but the menu still works', () => {
     engine = make()
-    engine.setActivity({ autonomous: false, sleepWhenAway: true, awayMinutes: 5 })
+    engine.setActivity({ autonomous: false, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true })
     host.put('cat', 500)
     engine.sync([pet('cat', { idle: 'p', sit: 'p', groom: 'a' })])
     vi.advanceTimersByTime(30 * MIN)

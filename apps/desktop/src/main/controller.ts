@@ -19,6 +19,7 @@ import {
   type Settings,
 } from '@mypet/shared-types'
 import { BehaviorEngine, type EnginePet } from './behavior/behavior-engine'
+import { DesktopHelper, hwndOf } from './native/desktop-helper'
 import { registerIpc, type AppHandlers } from './ipc'
 import { buildTrayMenu, createTray, popupPetMenu, type MenuActions } from './menus'
 import type { Logger } from './logger'
@@ -42,6 +43,8 @@ export interface ControllerDeps {
   icons: { window: string; tray: string }
   /** Speeds up pets' decisions (development and automated tests only). */
   timeScale?: number
+  /** The Windows desktop helper executable (may not exist). */
+  helperExe: string
 }
 
 const AWAY_POLL_MS = 15_000
@@ -79,6 +82,10 @@ export class AppController {
   private suspended = false
   /** Paused from the tray: pets hold still and stop drawing until resumed. */
   private userPaused = false
+  /** A full-screen app or game is in front (Windows, with the helper). */
+  private fullscreen = false
+  private fullscreenTimer: NodeJS.Timeout | null = null
+  readonly helper: DesktopHelper
 
   constructor(private readonly d: ControllerDeps) {
     this.placements = new PlacementRepository(d.db)
@@ -97,6 +104,7 @@ export class AppController {
       log: d.log,
       onPlacementChanged: (p) => this.mainWindow.send(IPC.placementChanged, p),
       onContextMenu: (petId, win) => popupPetMenu(this.menuActions, petId, win),
+      onShown: (_petId, win) => this.placeOnLayer(win),
       events: {
         hover: (id, over) => this.behavior.hover(id, over),
         held: (id, on) => this.behavior.held(id, on),
@@ -104,6 +112,7 @@ export class AppController {
         poke: (id) => this.behavior.poke(id),
       },
     })
+    this.helper = new DesktopHelper(d.helperExe, d.log)
     const w = this.petWindows
     this.behavior = new BehaviorEngine(
       {
@@ -139,6 +148,7 @@ export class AppController {
     settings.onChange((next, prev) => this.onSettingsChanged(next, prev))
     this.behavior.setActivity(settings.get().activity)
     this.watchPower()
+    this.watchFullscreen()
 
     this.applyLoginItem()
     this.syncPetWindows()
@@ -153,6 +163,9 @@ export class AppController {
   shutdown(): void {
     if (this.awayTimer) clearInterval(this.awayTimer)
     this.awayTimer = null
+    if (this.fullscreenTimer) clearInterval(this.fullscreenTimer)
+    this.fullscreenTimer = null
+    this.helper.stop()
     this.behavior.dispose()
     globalShortcut.unregisterAll()
     this.petWindows.closeAll()
@@ -195,8 +208,36 @@ export class AppController {
     this.openApp()
   }
 
+  /** Desktop Only mode: keep a pet window just above the desktop, behind other windows. */
+  private placeOnLayer(win: BrowserWindow): void {
+    if (win.isDestroyed() || !this.helper.available) return
+    const hwnd = hwndOf(win.getNativeWindowHandle())
+    const on = this.d.settings.get().display.desktopOnly
+    void this.helper.request(on ? 'desktop-only-add' : 'desktop-only-remove', hwnd).then((r) => {
+      if (!r.ok) this.d.log.warn('Desktop Only mode could not place a pet', { error: r.error })
+    })
+  }
+
+  /** Pets hold still while a full-screen app or game is in front (checked every few seconds). */
+  private watchFullscreen(): void {
+    if (!this.helper.available) return
+    this.fullscreenTimer = setInterval(() => {
+      if (!this.d.settings.get().activity.pauseInFullscreen || !this.petWindows.activePetIds.length) {
+        if (this.fullscreen) ((this.fullscreen = false), this.applyPause())
+        return
+      }
+      void this.helper.request('fullscreen').then((r) => {
+        const fs = r.ok && r.fullscreen === true
+        if (fs !== this.fullscreen) {
+          this.fullscreen = fs
+          this.applyPause()
+        }
+      })
+    }, 3000)
+  }
+
   private applyPause(): void {
-    const paused = this.locked || this.suspended || this.userPaused
+    const paused = this.locked || this.suspended || this.userPaused || this.fullscreen
     this.behavior.setPaused(paused)
     this.petWindows.setPaused(paused)
   }
@@ -237,6 +278,7 @@ export class AppController {
     if (JSON.stringify(next.display) !== JSON.stringify(prev.display)) {
       this.petWindows.applySettings(next)
       this.syncPetWindows()
+      if (next.display.desktopOnly !== prev.display.desktopOnly) for (const { win } of this.petWindows.shownWindows()) this.placeOnLayer(win)
     }
     if (JSON.stringify(next.startup) !== JSON.stringify(prev.startup)) this.applyLoginItem()
     if (JSON.stringify(next.activity) !== JSON.stringify(prev.activity)) this.behavior.setActivity(next.activity)
@@ -324,6 +366,7 @@ export class AppController {
       recoveryShortcutRegistered: this.shortcutRegistered,
       clickThroughSupported: supportsTransparentClickThrough,
       launchAtLoginSupported: this.launchAtLoginSupported,
+      desktopHelperAvailable: this.helper.available,
     }),
     getSettings: () => this.d.settings.get(),
     updateSettings: (patch) => this.d.settings.update(patch),

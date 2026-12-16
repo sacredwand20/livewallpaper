@@ -68,6 +68,8 @@ export interface PetWindowDeps {
   log: Logger
   onPlacementChanged: (placement: PetPlacement) => void
   onContextMenu: (petId: string, win: BrowserWindow) => void
+  /** A pet window was shown (Desktop Only mode places it behind other windows). */
+  onShown: (petId: string, win: BrowserWindow) => void
   events: PetWindowEvents
 }
 
@@ -76,6 +78,9 @@ interface ScreenDisplay extends DisplayLike {
   label: string
   scaleFactor: number
 }
+
+/** Desktop Only mode replaces "keep on top". */
+const onTop = (s: Settings): boolean => s.display.alwaysOnTop && !s.display.desktopOnly
 
 const toRect = (r: Rectangle): Rect => ({ x: r.x, y: r.y, width: r.width, height: r.height })
 
@@ -160,7 +165,10 @@ export class PetWindowManager {
         }
         this.sendUpdate(existing, { model: visual.model, scale: placement.scale, name: visual.pet.name })
       }
-      if (this.deps.settings().display.petVisible && existing.ready && !existing.win.isVisible()) existing.win.showInactive()
+      if (this.deps.settings().display.petVisible && existing.ready && !existing.win.isVisible()) {
+        existing.win.showInactive()
+        this.deps.onShown(existing.petId, existing.win)
+      }
       return
     }
     this.create(visual, 0)
@@ -183,7 +191,7 @@ export class PetWindowManager {
       maximizable: false,
       fullscreenable: false,
       skipTaskbar: true,
-      alwaysOnTop: settings.display.alwaysOnTop,
+      alwaysOnTop: onTop(settings),
       title: `${visual.pet.name} (desktop pet)`,
       // A tool window on Windows: no taskbar button and no Alt+Tab entry.
       ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),
@@ -224,7 +232,15 @@ export class PetWindowManager {
 
   private reveal(state: PetWindow): void {
     if (state.win.isDestroyed() || state.win.isVisible()) return
-    if (this.deps.settings().display.petVisible) state.win.showInactive()
+    if (this.deps.settings().display.petVisible) {
+      state.win.showInactive()
+      this.deps.onShown(state.petId, state.win)
+    }
+  }
+
+  /** The windows that are showing now. */
+  shownWindows(): { petId: string; win: BrowserWindow }[] {
+    return [...this.pets.values()].filter((s) => !s.win.isDestroyed() && s.win.isVisible()).map((s) => ({ petId: s.petId, win: s.win }))
   }
 
   close(petId: string): void {
@@ -253,12 +269,15 @@ export class PetWindowManager {
   applySettings(settings: Settings): void {
     for (const state of this.pets.values()) {
       if (state.win.isDestroyed()) continue
-      state.win.setAlwaysOnTop(settings.display.alwaysOnTop)
+      state.win.setAlwaysOnTop(onTop(settings))
       if (settings.display.interaction === 'click-through') state.hover = false
       this.applyMouseMode(state)
       this.sendUpdate(state, { interaction: settings.display.interaction })
       if (settings.display.petVisible) {
-        if (state.ready && !state.win.isVisible()) state.win.showInactive()
+        if (state.ready && !state.win.isVisible()) {
+          state.win.showInactive()
+          this.deps.onShown(state.petId, state.win)
+        }
       } else if (state.win.isVisible()) {
         state.win.hide()
       }
