@@ -2,9 +2,9 @@
 
 _Last updated: 16 December 2026. Current phase: **Phase 1**, working through the authorised
 priorities P1–P6. **P1 (your own pet from photos)** passes the automated tests on Linux and on
-the Windows CI runner. **P2 (real movement from videos, Animation Studio)** is built and passes
-the automated tests in the Linux development container; its Windows CI run is pending. Nothing
-has been checked by hand on a real Windows PC yet._
+the Windows CI runner. **P2 (real movement from videos, Animation Studio)** passes the automated
+tests in the Linux container and on the Windows CI runner. Nothing has been checked by hand on a
+real Windows PC yet._
 
 ## Verified Complete
 
@@ -25,10 +25,12 @@ has been checked by hand on a real Windows PC yet._
   with the real worker and model and synthetic media: video import and previews, a clip turned
   into an animation, approval, behaviour assignment, imports (APNG, frame images, transparent
   WebM), desktop preview, trims, and deletion that keeps the user's files.
+- **P2, Windows CI runner** (commit `7301c33`, run 49752641351): 9/9 UI tests on Windows with
+  the bundled runtime, including the Animation Studio test (54.5 s); the unsigned installer built
+  (370,678,399 bytes, SHA-256 in TESTING.md); the packaged smoke test passed (12.7 s).
 
 ## In Progress
 
-- **Windows CI for P2** (the commit after `7301c33`). Results go in TESTING.md.
 - **Manual Windows checklist** W1–W42 in [TESTING.md](TESTING.md) (W33–W42 are new for P2):
   needs you, on your PC, with the installer artifact.
 
@@ -92,8 +94,7 @@ pets and videos keeps your originals (W29, W41).
 
 ## Continuation Point
 
-If this session ends, continue with: (1) record the P2 Windows CI result in TESTING.md and here;
-(2) start **P3**: a behaviour engine in the main process that picks behaviours for each pet from
+If this session ends, continue with **P3**: a behaviour engine in the main process that picks behaviours for each pet from
 its personality, activity level, routines and the artwork it has (never another animal's),
 sends `play` updates to its window, and moves the window for walking only when a walking
 animation exists (or gliding is allowed); then mouse interactions and the extended context menu.

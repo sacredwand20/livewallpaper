@@ -96,6 +96,23 @@ the in-app player could still draw them, which blanked the whole app window. The
 releases frames only after the new ones are on screen, and a page error boundary keeps one
 broken page from blanking the window.
 
+### P2 on Windows (GitHub Actions), 16 December 2026
+
+Commit `7301c33`, [run 49752641351](https://github.com/sacredwand20/livewallpaper/actions/runs/49752641351),
+`windows-latest` (Windows Server 2025), Node 22.23.5. The job took 6 min 34 s.
+
+| Check | Result |
+|---|---|
+| Unit tests | 90 passed, 1 skipped (the real-worker check, which needs Python on the PATH) |
+| Runtime smoke test | Pass: cut-out 407 × 307 in **12.7 s**, on the CI runner |
+| UI tests with the bundled runtime | **9 / 9 passed** in 1.8 min. "Create My Pet" 20.3 s; the Animation Studio test (video import and previews, a clip made into an animation by the real worker, approval, behaviours, APNG and frame imports, desktop preview, trims, deletion) **54.5 s** |
+| NSIS installer | Built, unsigned: `MyPetDesktop-Setup-0.2.0-x64.exe`, 370,678,399 bytes, SHA-256 `7e6a1cd6f6d096cb112353001ca80e12b2b797c772962bb3691fd3df1b126b9c` |
+| Smoke test inside the packaged app | Pass: 407 × 307 in **12.7 s** |
+
+The log doesn't show whether the transparent WebM step ran on the runner (it runs only when
+ffmpeg with libvpx-vp9 is installed). From the next run the test prints this. The version
+number in this installer is still 0.2.0; 0.3.0 starts with the next commit.
+
 ### P1 on Windows (GitHub Actions), 16 December 2026
 
 Commit `a0196ad`, [run 49748765426](https://github.com/sacredwand20/livewallpaper/actions/runs/49748765426),
@@ -114,7 +131,7 @@ allowed (`EXDEV`). The runtime is now unpacked in place.
 | The same smoke test run inside the packaged app (`dist/win-unpacked/resources`) | Pass: 407 × 307 in **12.8 s** |
 
 These are CI runner numbers (a virtual machine without a GPU), not measurements on a
-desktop PC. The P2 Windows run is recorded in PROJECT_STATUS.md when it finishes.
+desktop PC.
 
 ### P1 (personalised photo pet), 16 December 2026, Linux container (automated only)
 

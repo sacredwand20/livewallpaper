@@ -199,8 +199,10 @@ test('Animation Studio: video to animation, approve, behaviours, imports, deskto
     const fromWebm = (await getPet(page, petId)).animations.find((a) => a.origin === 'bob.webm (transparent video)')!
     expect(fromWebm.frameCount).toBeGreaterThanOrEqual(5)
     expect((await frameAlpha(page, fromWebm.frameUrls[0] as string)).corner).toBe(0)
+    console.log('[studio] transparent WebM step ran')
   } else {
     test.info().annotations.push({ type: 'skipped-step', description: 'Transparent WebM import: ffmpeg with libvpx-vp9 is not installed here.' })
+    console.log('[studio] transparent WebM step skipped: ffmpeg with libvpx-vp9 is not installed here')
   }
 
   // 7. Use "Bob" for idle, put the pet on the desktop, and preview walking there.
