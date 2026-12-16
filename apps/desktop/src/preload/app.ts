@@ -54,6 +54,15 @@ const api: MyPetApi = {
   engineStatus: () => invoke(P.engineStatus),
   onJobsChanged: (cb) => subscribe<JobInfo[]>(P.jobsChanged, cb),
   onPetChanged: (cb) => subscribe<string>(P.petChanged, cb),
+  addVideos: (id, paths) => invoke(P.mediaAddVideos, id, paths),
+  deleteMedia: (id) => invoke(P.mediaDelete, id),
+  createVideoAnimation: (id, request) => invoke(P.animFromVideo, id, request),
+  importAnimation: (id, request) => invoke(P.animImport, id, request),
+  importAnimationFrames: (id, data) => invoke(P.animImportFrames, id, data),
+  updateAnimation: (id, patch) => invoke(P.animUpdate, id, patch),
+  retryAnimation: (id) => invoke(P.animRetry, id),
+  deleteAnimation: (id) => invoke(P.animDelete, id),
+  previewBehavior: (id, behavior) => invoke(P.petPreviewBehavior, id, behavior),
 }
 
 contextBridge.exposeInMainWorld('mypet', api)

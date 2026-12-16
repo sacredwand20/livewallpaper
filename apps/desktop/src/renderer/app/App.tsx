@@ -1,4 +1,4 @@
-import { CircleHelp, House, PawPrint, Plus, Settings as SettingsIcon, X } from 'lucide-react'
+import { CircleHelp, Clapperboard, House, PawPrint, Plus, Settings as SettingsIcon, X } from 'lucide-react'
 import { APP_CONFIG, type AppPage } from '@mypet/shared-types'
 import { useApp } from './state'
 import { cx } from './ui'
@@ -8,11 +8,14 @@ import { SettingsPage } from './pages/Settings'
 import { HelpPage } from './pages/Help'
 import { CreatePetPage } from './pages/CreatePet'
 import { PetDetailPage } from './pages/PetDetail'
+import { StudioPage } from './pages/Studio'
+import { ErrorBoundary } from './components/ErrorBoundary'
 
 const NAV: { page: AppPage; label: string; icon: typeof House }[] = [
   { page: 'home', label: 'Home', icon: House },
   { page: 'pets', label: 'My Pets', icon: PawPrint },
   { page: 'create', label: 'Create My Pet', icon: Plus },
+  { page: 'studio', label: 'Animation Studio', icon: Clapperboard },
   { page: 'settings', label: 'Settings', icon: SettingsIcon },
   { page: 'help', label: 'Help', icon: CircleHelp },
 ]
@@ -54,28 +57,30 @@ export function App() {
             </li>
           ))}
         </ul>
-        <div className="mt-auto px-3 text-xs text-muted">
-          {info ? `Version ${info.version} · milestone ${info.milestone}` : ''}
-        </div>
+        <div className="mt-auto px-3 text-xs text-muted">{info ? `Version ${info.version} · milestone ${info.milestone}` : ''}</div>
       </nav>
 
       <main className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-5xl px-8 py-8">
-          {!ready ? (
-            <p className="text-sm text-muted">Loading…</p>
-          ) : page === 'pets' ? (
-            <PetsPage />
-          ) : page === 'create' ? (
-            <CreatePetPage key={route.petId ? 'resume' : 'new'} />
-          ) : page === 'pet' && route.petId ? (
-            <PetDetailPage key={route.petId} />
-          ) : page === 'settings' ? (
-            <SettingsPage />
-          ) : page === 'help' ? (
-            <HelpPage />
-          ) : (
-            <HomePage />
-          )}
+          <ErrorBoundary key={`${page}:${route.petId ?? ''}`}>
+            {!ready ? (
+              <p className="text-sm text-muted">Loading…</p>
+            ) : page === 'pets' ? (
+              <PetsPage />
+            ) : page === 'create' ? (
+              <CreatePetPage key={route.petId ? 'resume' : 'new'} />
+            ) : page === 'pet' && route.petId ? (
+              <PetDetailPage key={route.petId} />
+            ) : page === 'studio' ? (
+              <StudioPage key={route.petId ?? 'pick'} />
+            ) : page === 'settings' ? (
+              <SettingsPage />
+            ) : page === 'help' ? (
+              <HelpPage />
+            ) : (
+              <HomePage />
+            )}
+          </ErrorBoundary>
         </div>
       </main>
 

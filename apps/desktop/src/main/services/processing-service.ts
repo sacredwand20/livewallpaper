@@ -50,11 +50,20 @@ export class ProcessingService {
     if (wid) this.worker.cancel(wid)
   }
 
+  /** Stop the jobs working on one pose or animation and wait (briefly) until they have stopped. */
+  async cancelForTarget(targetId: string, waitMs = 5000): Promise<void> {
+    await this.cancelWhere((j) => j.targetId === targetId, waitMs)
+  }
+
   /** Stop everything queued or running for a pet and wait (briefly) until it has stopped. */
   async cancelForPet(petId: string, waitMs = 5000): Promise<void> {
+    await this.cancelWhere((j) => j.petId === petId, waitMs)
+  }
+
+  private async cancelWhere(match: (j: JobInfo) => boolean, waitMs: number): Promise<void> {
     const waits: Promise<unknown>[] = []
     for (const j of this.list) {
-      if (j.petId !== petId || (j.status !== 'queued' && j.status !== 'running')) continue
+      if (!match(j) || (j.status !== 'queued' && j.status !== 'running')) continue
       const p = this.pending.get(j.id)
       if (p) waits.push(p.catch(() => undefined))
       this.cancel(j.id)
@@ -81,7 +90,8 @@ export class ProcessingService {
 
   // ---- job plumbing ----------------------------------------------------------------------
 
-  private startJob(petId: string, kind: JobKind, targetId: string | null, title: string): JobInfo {
+  /** @internal Used by the animation service too. */
+  startJob(petId: string, kind: JobKind, targetId: string | null, title: string): JobInfo {
     const job: JobInfo = {
       id: randomUUID(),
       petId,
@@ -104,7 +114,8 @@ export class ProcessingService {
     return job
   }
 
-  private async runJob<T>(job: JobInfo, op: string, params: Record<string, unknown>): Promise<T> {
+  /** @internal Used by the animation service too. */
+  async runJob<T>(job: JobInfo, op: string, params: Record<string, unknown>): Promise<T> {
     let lastEmit = 0
     const handle = this.worker.run<T>(op, params, {
       onProgress: (progress, stage) => {
@@ -133,6 +144,15 @@ export class ProcessingService {
     } finally {
       this.workerIds.delete(job.id)
       this.pending.delete(job.id)
+      this.emit()
+    }
+  }
+
+  /** @internal Mark a job failed when the work stopped before or outside the worker. */
+  failJob(job: JobInfo, err: unknown): void {
+    if (job.status === 'queued' || job.status === 'running') {
+      job.status = isCancelled(err) ? 'cancelled' : 'failed'
+      job.error = friendly(err)
       this.emit()
     }
   }

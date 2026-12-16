@@ -90,6 +90,10 @@ export class PetFiles {
   animationDir(petId: string, animId: string): string {
     return join(this.root, petId, 'animations', animId)
   }
+  /** Files the app works out from an imported original (e.g. a video's preview images). */
+  mediaDir(petId: string, mediaId: string): string {
+    return join(this.root, petId, 'media', mediaId)
+  }
   tempDir(petId: string): string {
     return join(this.root, petId, 'tmp', randomUUID())
   }

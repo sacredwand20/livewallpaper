@@ -4,11 +4,13 @@ import { PlacementRepository } from '@mypet/database'
 import { stepScale } from '@mypet/desktop-overlay'
 import {
   APP_CONFIG,
+  BEHAVIOR_LABELS,
   IPC,
   IPC_PETS,
   PET_SCALE_DEFAULT,
   type AppInfo,
   type AppPage,
+  type Behavior,
   type FilePickKind,
   type PetDetail,
   type Settings,
@@ -18,6 +20,7 @@ import { buildTrayMenu, createTray, popupPetMenu, type MenuActions } from './men
 import type { Logger } from './logger'
 import type { DataPaths } from './paths'
 import type { PetService } from './services/pet-service'
+import type { AnimationService } from './services/animation-service'
 import type { ProcessingService } from './services/processing-service'
 import type { SettingsService } from './services/settings-service'
 import { MainWindowController } from './windows/main-window'
@@ -30,6 +33,7 @@ export interface ControllerDeps {
   settings: SettingsService
   pets: PetService
   processing: ProcessingService
+  animations: AnimationService
   preload: { app: string; pet: string }
   icons: { window: string; tray: string }
 }
@@ -331,6 +335,43 @@ export class AppController {
     listJobs: () => this.d.processing.jobs(),
     cancelJob: (id) => this.d.processing.cancel(id),
     engineStatus: () => this.d.processing.engineStatus(),
+
+    addVideos: (id, paths) => this.d.animations.addVideos(id, paths),
+    deleteMedia: (id) => this.d.animations.deleteMedia(id),
+    createVideoAnimation: (id, req) => this.d.animations.createFromVideo(id, req),
+    importAnimation: (id, req) => this.d.animations.importFiles(id, req),
+    importAnimationFrames: (id, data) => this.d.animations.importFrameData(id, data),
+    updateAnimation: (id, patch) => this.petChanged(this.d.animations.update(id, patch)),
+    retryAnimation: (id) => {
+      // Runs in the background; progress and failures show up through job updates.
+      this.d.animations.assertRetryable(id)
+      void this.d.animations.retry(id).catch(() => {})
+    },
+    deleteAnimation: async (id) => {
+      await this.d.animations.delete(id)
+    },
+    previewBehavior: (id, behavior) => this.previewBehavior(id, behavior),
+  }
+
+  private previewTimers = new Map<string, NodeJS.Timeout>()
+
+  /** Show a behaviour on the desktop for a while, then go back to the usual idle artwork. */
+  private previewBehavior(petId: string, behavior: Behavior): void {
+    const visual = this.d.pets.visual(petId)
+    if (!visual) throw new Error('This pet has nothing to show yet.')
+    if (!visual.model.behaviors[behavior]) throw new Error(`Nothing is chosen for "${BEHAVIOR_LABELS[behavior]}" yet.`)
+    if (!this.petWindows.play(petId, { behavior })) throw new Error('Put this pet on your desktop first, then try the preview again.')
+    const asset = visual.model.assets.find((a) => a.key === visual.model.behaviors[behavior])
+    const clipMs = asset && asset.kind === 'animation' && asset.fps > 0 ? (asset.urls.length / asset.fps / asset.speed) * 1000 : 0
+    const ms = Math.min(20_000, Math.max(6000, clipMs * 2))
+    clearTimeout(this.previewTimers.get(petId))
+    this.previewTimers.set(
+      petId,
+      setTimeout(() => {
+        this.previewTimers.delete(petId)
+        this.petWindows.play(petId, { behavior: 'idle' })
+      }, ms),
+    )
   }
 
   private quit(): void {

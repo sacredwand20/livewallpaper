@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { isInside, resolveAssetUrl } from './asset-path'
+import { isInside, parseRange, resolveAssetUrl } from './asset-path'
 import { builtinPetsDir, dataPathsFor, resolveDataRoot } from './paths'
 
 describe('data folder', () => {
@@ -79,5 +79,28 @@ describe('log redaction', () => {
     expect(out).toContain('"dataDir":"~\\\\AppData\\\\Local\\\\MyPetDesktop"')
     expect(redactHome('/home/sam/x', '/home/sam')).toBe('~/x')
     expect(redactHome('nothing here', '')).toBe('nothing here')
+  })
+})
+
+describe('video byte ranges', () => {
+  it('parses single ranges and refuses impossible ones', () => {
+    expect(parseRange(null, 1000)).toBeNull()
+    expect(parseRange('bytes=0-99', 1000)).toEqual({ start: 0, end: 99 })
+    expect(parseRange('bytes=900-', 1000)).toEqual({ start: 900, end: 999 })
+    expect(parseRange('bytes=-100', 1000)).toEqual({ start: 900, end: 999 })
+    expect(parseRange('bytes=0-5000', 1000)).toEqual({ start: 0, end: 999 })
+    expect(parseRange('bytes=1000-', 1000)).toBe('unsatisfiable')
+    expect(parseRange('bytes=50-10', 1000)).toBe('unsatisfiable')
+    expect(parseRange('bytes=-0', 1000)).toBe('unsatisfiable')
+    expect(parseRange('bytes=0-1,5-6', 1000)).toBeNull()
+    expect(parseRange('items=0-1', 1000)).toBeNull()
+  })
+
+  it('serves video types and still refuses other files', () => {
+    const roots = { pets: '/data/pets' }
+    expect(resolveAssetUrl('mypet-asset://pets/p1/originals/a.mp4', 'mypet-asset', roots)?.contentType).toBe('video/mp4')
+    expect(resolveAssetUrl('mypet-asset://pets/p1/originals/a.webm', 'mypet-asset', roots)?.contentType).toBe('video/webm')
+    expect(resolveAssetUrl('mypet-asset://pets/p1/originals/a.avi', 'mypet-asset', roots)).toBeNull()
+    expect(resolveAssetUrl('mypet-asset://pets/p1/manifest.json', 'mypet-asset', roots)).toBeNull()
   })
 })

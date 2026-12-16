@@ -37,6 +37,7 @@ import {
 } from '@mypet/shared-types'
 import type { BuiltinPet } from '../builtin-pets'
 import type { PetFiles } from './pet-files'
+import { parseImportParams, parseVideoMeta, parseVideoRequest } from './animation-meta'
 
 export interface PetVisual {
   pet: PetRecord
@@ -216,7 +217,8 @@ export class PetService {
       const b = this.builtins.get(p.builtinKey)
       if (b) poses.push(this.builtinPose(p, b))
     }
-    const animations = this.animations.listForPet(id).map((a) => this.animationInfo(a))
+    const animRecords = this.animations.listForPet(id)
+    const animations = animRecords.map((a) => this.animationInfo(a, mediaById.get(a.mediaId ?? '')))
     const behaviors: Partial<Record<Behavior, BehaviorAssignment>> = {}
     for (const r of this.behaviors.listForPet(id)) {
       if ((BEHAVIORS as readonly string[]).includes(r.behavior)) behaviors[r.behavior as Behavior] = { kind: r.kind, id: r.assetId }
@@ -233,7 +235,7 @@ export class PetService {
       previewUrl: summary?.previewUrl ?? null,
       poses,
       animations,
-      media: media.map((m) => this.mediaInfo(m)),
+      media: media.map((m) => this.mediaInfo(m, animRecords.filter((a) => a.mediaId === m.id).length)),
       behaviors,
       createdAt: p.createdAt,
       updatedAt: p.updatedAt,
@@ -311,7 +313,18 @@ export class PetService {
     }
   }
 
-  animationInfo(a: AnimationRecord): AnimationInfo {
+  /** Where an animation came from, in words (e.g. "walk.mp4, 2.0–5.5 s"). */
+  private animationOrigin(a: AnimationRecord, media: MediaRecord | undefined): string | null {
+    if (a.source === 'video') {
+      const req = parseVideoRequest(a.paramsJson)
+      const name = media?.originalName ?? 'a deleted video'
+      return req ? `${name}, ${req.start.toFixed(1)}–${req.end.toFixed(1)} s` : name
+    }
+    if (a.source === 'import') return parseImportParams(a.paramsJson)?.originName ?? media?.originalName ?? null
+    return null
+  }
+
+  animationInfo(a: AnimationRecord, media: MediaRecord | undefined = a.mediaId ? this.media.get(a.mediaId) : undefined): AnimationInfo {
     const ready = a.status === 'ready'
     const v = stamp(a.updatedAt)
     const frameUrls = ready
@@ -320,6 +333,9 @@ export class PetService {
     return {
       id: a.id,
       petId: a.petId,
+      mediaId: a.mediaId,
+      origin: this.animationOrigin(a, media),
+      request: a.source === 'video' ? parseVideoRequest(a.paramsJson) : null,
       name: a.name,
       source: a.source,
       status: a.status,
@@ -350,16 +366,25 @@ export class PetService {
     return /\.(jpe?g|png|webp|heic|avif)$/i.test(m.storedFile) ? asset(m.petId, ...parts) : null
   }
 
-  private mediaInfo(m: MediaRecord): MediaInfo {
+  private mediaInfo(m: MediaRecord, usedBy: number): MediaInfo {
+    const video = m.kind === 'video'
+    const meta = video ? parseVideoMeta(m.metaJson) : null
+    const playable = video && /\.(mp4|m4v|mov|webm)$/i.test(m.storedFile)
+    const thumbs = meta?.thumbs.map((t) => ({ time: t.time, url: asset(m.petId, 'media', m.id, t.file) })) ?? []
     return {
       id: m.id,
       kind: m.kind,
       originalName: m.originalName,
       bytes: m.bytes,
-      url: asset(m.petId, ...m.storedFile.split(/[\\/]/)),
+      url: video ? (playable ? asset(m.petId, ...m.storedFile.split(/[\\/]/)) : null) : asset(m.petId, ...m.storedFile.split(/[\\/]/)),
       durationMs: m.durationMs,
       width: m.width,
       height: m.height,
+      fps: meta?.fps ?? null,
+      thumbs,
+      thumbsStatus: video ? (meta?.thumbsStatus ?? 'pending') : null,
+      playable,
+      usedBy,
       createdAt: m.createdAt,
     }
   }

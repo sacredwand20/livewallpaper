@@ -53,4 +53,13 @@ export const IPC_PETS = {
   jobsChanged: 'jobs:changed',
   engineStatus: 'engine:status',
   petChanged: 'pet:changed',
+  mediaAddVideos: 'media:add-videos',
+  mediaDelete: 'media:delete',
+  animFromVideo: 'anim:from-video',
+  animImport: 'anim:import',
+  animImportFrames: 'anim:import-frames',
+  animUpdate: 'anim:update',
+  animRetry: 'anim:retry',
+  animDelete: 'anim:delete',
+  petPreviewBehavior: 'pet:preview-behavior',
 } as const

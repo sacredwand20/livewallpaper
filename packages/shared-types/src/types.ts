@@ -1,12 +1,16 @@
 import type { InteractionMode, Settings, SettingsPatch } from './settings'
 import type {
+  AnimationImportRequest,
+  AnimationPatch,
   Behavior,
   BehaviorAssignment,
+  FrameDataImport,
   PetBehaviorSettings,
   PetDetail,
   PetProfile,
   PetProfilePatch,
   PoseMeta,
+  VideoAnimationRequest,
   VisualKind,
   VisualModel,
 } from './pets'
@@ -159,6 +163,19 @@ export interface MyPetApi {
   engineStatus(): Promise<EngineStatus>
   onJobsChanged(cb: (jobs: JobInfo[]) => void): () => void
   onPetChanged(cb: (petId: string) => void): () => void
+  // ---- videos and animations ----
+  addVideos(petId: string, paths: string[]): Promise<AddMediaResult>
+  /** Delete the app's copy of a video (animations already made from it are kept). */
+  deleteMedia(mediaId: string): Promise<void>
+  /** Start making an animation from part of a video; returns the new animation's id. */
+  createVideoAnimation(petId: string, request: VideoAnimationRequest): Promise<string>
+  importAnimation(petId: string, request: AnimationImportRequest): Promise<string>
+  importAnimationFrames(petId: string, data: FrameDataImport): Promise<string>
+  updateAnimation(animationId: string, patch: AnimationPatch): Promise<void>
+  retryAnimation(animationId: string): Promise<void>
+  deleteAnimation(animationId: string): Promise<void>
+  /** Show a behaviour on the desktop for a few seconds (the pet must be on the desktop). */
+  previewBehavior(petId: string, behavior: Behavior): Promise<void>
 }
 
 /** API exposed to the transparent pet window by its preload script. */

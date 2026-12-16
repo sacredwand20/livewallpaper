@@ -1,8 +1,12 @@
 import { ipcMain, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import { z } from 'zod'
 import {
+  AnimationImportRequestSchema,
+  AnimationPatchSchema,
   BEHAVIORS,
   BehaviorAssignmentSchema,
+  FrameDataImportSchema,
+  VideoAnimationRequestSchema,
   BooleanSchema,
   CropRectSchema,
   FilePickKindSchema,
@@ -20,6 +24,8 @@ import {
   UuidSchema,
   WheelDirectionSchema,
   type AddMediaResult,
+  type AnimationImportRequest,
+  type AnimationPatch,
   type AppInfo,
   type BehaviorAssignment,
   type Behavior,
@@ -27,6 +33,7 @@ import {
   type DisplayInfo,
   type EngineStatus,
   type FilePickKind,
+  type FrameDataImport,
   type JobInfo,
   type PetBehaviorSettings,
   type PetDetail,
@@ -36,6 +43,7 @@ import {
   type PetSummary,
   type PoseMeta,
   type Settings,
+  type VideoAnimationRequest,
 } from '@mypet/shared-types'
 import { isPageUrl, type PageName } from './pages'
 import type { PoseEdit } from './services/processing-service'
@@ -81,6 +89,16 @@ export interface AppHandlers {
   listJobs(): JobInfo[]
   cancelJob(jobId: string): void
   engineStatus(): Promise<EngineStatus>
+  // videos and animations
+  addVideos(petId: string, paths: string[]): Promise<AddMediaResult>
+  deleteMedia(mediaId: string): Promise<void>
+  createVideoAnimation(petId: string, request: VideoAnimationRequest): Promise<string>
+  importAnimation(petId: string, request: AnimationImportRequest): Promise<string>
+  importAnimationFrames(petId: string, data: FrameDataImport): Promise<string>
+  updateAnimation(animationId: string, patch: AnimationPatch): void
+  retryAnimation(animationId: string): void
+  deleteAnimation(animationId: string): Promise<void>
+  previewBehavior(petId: string, behavior: Behavior): void
 }
 
 /** Only our own top-level page, in our own window, may call the API. */
@@ -137,6 +155,15 @@ export function registerIpc(app: AppHandlers, pets: PetWindowManager): void {
   handle(P.jobsList, () => app.listJobs())
   handle(P.jobsCancel, (id) => app.cancelJob(UuidSchema.parse(id)))
   handle(P.engineStatus, () => app.engineStatus())
+  handle(P.mediaAddVideos, (id, paths) => app.addVideos(PetIdSchema.parse(id), PathListSchema.parse(paths)))
+  handle(P.mediaDelete, (id) => app.deleteMedia(UuidSchema.parse(id)))
+  handle(P.animFromVideo, (id, req) => app.createVideoAnimation(PetIdSchema.parse(id), VideoAnimationRequestSchema.parse(req)))
+  handle(P.animImport, (id, req) => app.importAnimation(PetIdSchema.parse(id), AnimationImportRequestSchema.parse(req)))
+  handle(P.animImportFrames, (id, data) => app.importAnimationFrames(PetIdSchema.parse(id), FrameDataImportSchema.parse(data)))
+  handle(P.animUpdate, (id, patch) => app.updateAnimation(UuidSchema.parse(id), AnimationPatchSchema.parse(patch)))
+  handle(P.animRetry, (id) => app.retryAnimation(UuidSchema.parse(id)))
+  handle(P.animDelete, (id) => app.deleteAnimation(UuidSchema.parse(id)))
+  handle(P.petPreviewBehavior, (id, behavior) => app.previewBehavior(PetIdSchema.parse(id), BehaviorSchema.parse(behavior)))
 
   // ---- pet windows ----
   const isPetWindow = (wc: WebContents): boolean => !!pets.findByWebContents(wc)

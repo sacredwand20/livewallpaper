@@ -191,6 +191,11 @@ export interface PoseInfo {
 export interface AnimationInfo {
   id: string
   petId: string
+  mediaId: string | null
+  /** Short description of where it came from, e.g. "clip.mp4, 2.0–5.5 s". */
+  origin: string | null
+  /** Settings it was made with (videos), so it can be made again with changes. */
+  request: VideoAnimationRequest | null
   name: string
   source: 'video' | 'import' | 'generated'
   status: AssetStatus
@@ -223,6 +228,16 @@ export interface MediaInfo {
   durationMs: number | null
   width: number | null
   height: number | null
+  /** Videos: frames per second reported by the file. */
+  fps: number | null
+  /** Videos: preview images along the clip, made by the worker (always viewable). */
+  thumbs: { time: number; url: string }[]
+  /** Videos: whether the preview images are made yet. */
+  thumbsStatus: 'pending' | 'ready' | 'failed' | null
+  /** Videos: whether the app's built-in player may be able to show this file (otherwise use the preview images). */
+  playable: boolean
+  /** How many animations were made from this file. */
+  usedBy: number
   createdAt: string
 }
 
@@ -303,3 +318,81 @@ export const BehaviorAssignmentSchema = z
   .object({ kind: z.enum(['pose', 'animation']), id: z.uuid() })
   .strict()
   .nullable()
+
+// ---- animations (P2) ---------------------------------------------------------------------------
+
+/** Longest part of a video that can become one animation. */
+export const MAX_CLIP_SECONDS = 20
+export const MIN_CLIP_SECONDS = 0.3
+export const MAX_ANIMATION_FRAMES = 240
+/** Total size of frames decoded in the app and sent for import. */
+export const MAX_FRAME_DATA_BYTES = 300 * 1024 * 1024
+export const ANIMATION_IMPORT_KINDS = ['animated', 'spritesheet', 'frames'] as const
+export type AnimationImportKind = (typeof ANIMATION_IMPORT_KINDS)[number]
+
+const animationName = z.string().trim().min(1, 'Give the animation a name.').max(60)
+
+export const VideoAnimationRequestSchema = z
+  .object({
+    mediaId: z.uuid(),
+    name: animationName,
+    /** Seconds into the video. */
+    start: z.number().min(0).max(600),
+    end: z.number().min(0).max(600),
+    fps: z.number().int().min(4).max(30),
+    /** Where the pet is in the first frame (0..1), when there is more than one animal. */
+    subject: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).strict().nullable(),
+    stabilize: z.boolean(),
+    lockGround: z.boolean(),
+    autoLoop: z.boolean(),
+  })
+  .strict()
+  .refine((r) => r.end - r.start >= MIN_CLIP_SECONDS - 1e-6 && r.end - r.start <= MAX_CLIP_SECONDS + 1e-6, {
+    message: `Choose a part between ${MIN_CLIP_SECONDS} and ${MAX_CLIP_SECONDS} seconds long.`,
+  })
+export type VideoAnimationRequest = z.infer<typeof VideoAnimationRequestSchema>
+
+export const AnimationImportRequestSchema = z
+  .object({
+    kind: z.enum(ANIMATION_IMPORT_KINDS),
+    paths: z.array(z.string().min(1).max(4096)).min(1).max(MAX_ANIMATION_FRAMES),
+    name: animationName,
+    fps: z.number().min(1).max(60).nullable(),
+    columns: z.number().int().min(1).max(64).optional(),
+    rows: z.number().int().min(1).max(64).optional(),
+    frameCount: z.number().int().min(1).max(MAX_ANIMATION_FRAMES).optional(),
+    removeBackground: z.boolean(),
+  })
+  .strict()
+export type AnimationImportRequest = z.infer<typeof AnimationImportRequestSchema>
+
+/** Frames decoded in the app (transparent WebM), as PNG files. */
+export const FrameDataImportSchema = z
+  .object({
+    name: animationName,
+    fps: z.number().min(1).max(60),
+    frames: z
+      .array(z.instanceof(Uint8Array).refine((b) => b.byteLength > 8 && b.byteLength <= 8 * 1024 * 1024, 'Frame too large'))
+      .min(2)
+      .max(MAX_ANIMATION_FRAMES)
+      .refine((frames) => frames.reduce((n, f) => n + f.byteLength, 0) <= MAX_FRAME_DATA_BYTES, 'The frames are too large in total.'),
+    /** Where the frames came from, for the animation's description (e.g. the file name). */
+    originName: z.string().trim().max(200).nullable(),
+  })
+  .strict()
+export type FrameDataImport = z.infer<typeof FrameDataImportSchema>
+
+export const AnimationPatchSchema = z
+  .object({
+    name: animationName.optional(),
+    speed: z.number().min(0.25).max(3).optional(),
+    scale: z.number().min(0.2).max(5).optional(),
+    groundOffset: z.number().min(-200).max(200).optional(),
+    trimStart: z.number().int().min(0).max(MAX_ANIMATION_FRAMES - 1).optional(),
+    trimEnd: z.number().int().min(0).max(MAX_ANIMATION_FRAMES).optional(),
+    loopMode: z.enum(LOOP_MODES).optional(),
+    facing: z.enum(FACINGS).optional(),
+    approved: z.boolean().optional(),
+  })
+  .strict()
+export type AnimationPatch = z.infer<typeof AnimationPatchSchema>

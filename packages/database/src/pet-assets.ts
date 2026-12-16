@@ -18,6 +18,8 @@ export interface MediaRecord {
   width: number | null
   height: number | null
   durationMs: number | null
+  /** JSON worked out by the app after import (e.g. a video's frame rate and preview images). */
+  metaJson: string | null
   createdAt: string
 }
 
@@ -32,6 +34,7 @@ interface MediaRow {
   width: number | null
   height: number | null
   duration_ms: number | null
+  meta_json: string | null
   created_at: string
 }
 
@@ -46,19 +49,20 @@ const toMedia = (r: MediaRow): MediaRecord => ({
   width: r.width,
   height: r.height,
   durationMs: r.duration_ms,
+  metaJson: r.meta_json,
   createdAt: r.created_at,
 })
 
 export class MediaRepository {
   constructor(private readonly db: DB) {}
 
-  insert(m: Omit<MediaRecord, 'createdAt'>): MediaRecord {
+  insert(m: Omit<MediaRecord, 'createdAt' | 'metaJson'> & { metaJson?: string | null }): MediaRecord {
     this.db
       .prepare(
-        `INSERT INTO pet_media (id, pet_id, kind, original_name, stored_file, sha256, bytes, width, height, duration_ms, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO pet_media (id, pet_id, kind, original_name, stored_file, sha256, bytes, width, height, duration_ms, meta_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(m.id, m.petId, m.kind, m.originalName, m.storedFile, m.sha256, m.bytes, m.width, m.height, m.durationMs, now())
+      .run(m.id, m.petId, m.kind, m.originalName, m.storedFile, m.sha256, m.bytes, m.width, m.height, m.durationMs, m.metaJson ?? null, now())
     return this.get(m.id) as MediaRecord
   }
 
@@ -76,12 +80,18 @@ export class MediaRepository {
     return r ? toMedia(r) : undefined
   }
 
-  update(id: string, patch: Partial<Pick<MediaRecord, 'width' | 'height' | 'durationMs'>>): void {
+  update(id: string, patch: Partial<Pick<MediaRecord, 'width' | 'height' | 'durationMs' | 'metaJson'>>): void {
     const cur = this.get(id)
     if (!cur) return
     this.db
-      .prepare('UPDATE pet_media SET width = ?, height = ?, duration_ms = ? WHERE id = ?')
-      .run(patch.width ?? cur.width, patch.height ?? cur.height, patch.durationMs ?? cur.durationMs, id)
+      .prepare('UPDATE pet_media SET width = ?, height = ?, duration_ms = ?, meta_json = ? WHERE id = ?')
+      .run(
+        patch.width ?? cur.width,
+        patch.height ?? cur.height,
+        patch.durationMs ?? cur.durationMs,
+        patch.metaJson !== undefined ? patch.metaJson : cur.metaJson,
+        id,
+      )
   }
 
   delete(id: string): void {

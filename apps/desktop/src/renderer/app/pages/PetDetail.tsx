@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ArrowLeft, Eye, EyeOff, Monitor, MonitorOff, Trash2 } from 'lucide-react'
-import { PHOTO_MOTIONS, VISUAL_KIND_LABELS, type PhotoMotion } from '@mypet/shared-types'
+import { ArrowLeft, Clapperboard, Eye, EyeOff, Monitor, MonitorOff, Trash2 } from 'lucide-react'
+import { PHOTO_MOTIONS, VISUAL_KIND_LABELS, type PetDetail, type PhotoMotion } from '@mypet/shared-types'
 import { usePet } from '../hooks'
 import { useApp } from '../state'
 import { Badge, Button, Card, ConfirmDialog, SectionTitle, StatusBadge, cx } from '../ui'
@@ -125,7 +125,24 @@ export function PetDetailPage() {
         )}
       </Card>
 
-      {main?.cutoutUrl && pet.animations.length === 0 && (
+      {!builtin && (
+        <Card className="mb-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-semibold">Real movement</h2>
+              <p className="mt-0.5 max-w-xl text-sm text-muted">
+                {animSummary(pet.animations)} Make animations from videos of {pet.name} in the Animation Studio, then choose what each one is for.
+              </p>
+            </div>
+            <Button onClick={() => navigate({ page: 'studio', petId: pet.id })}>
+              <Clapperboard size={16} aria-hidden="true" />
+              Open Animation Studio
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {main?.cutoutUrl && !pet.animations.some((a) => a.status === 'ready' && a.approved) && (
         <Card className="mb-5">
           <SectionTitle hint="Movement made from photos is simulated. It is not real walking.">Movement</SectionTitle>
           <div className="grid gap-6 md:grid-cols-[1fr_240px]">
@@ -201,4 +218,15 @@ export function PetDetailPage() {
       )}
     </>
   )
+}
+
+function animSummary(anims: PetDetail['animations']): string {
+  const approved = anims.filter((a) => a.status === 'ready' && a.approved).length
+  const waiting = anims.filter((a) => a.status === 'ready' && !a.approved).length
+  const working = anims.filter((a) => a.status === 'pending').length
+  if (!anims.length) return 'No animations yet.'
+  const parts = [`${approved} in use`]
+  if (waiting) parts.push(`${waiting} to check`)
+  if (working) parts.push(`${working} being made`)
+  return `${parts.join(', ')}.`
 }

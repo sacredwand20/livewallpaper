@@ -272,6 +272,14 @@ export class PetWindowManager {
     }
   }
 
+  /** Ask a pet on the desktop to do something (e.g. preview an animation). False if it isn't showing. */
+  play(petId: string, play: NonNullable<OverlayUpdate['play']>): boolean {
+    const state = this.pets.get(petId)
+    if (!state || state.win.isDestroyed() || !state.ready || !state.win.isVisible()) return false
+    this.sendUpdate(state, { play })
+    return true
+  }
+
   private sendUpdate(state: PetWindow, update: OverlayUpdate): void {
     if (!state.win.isDestroyed()) state.win.webContents.send(IPC.overlayUpdate, update)
   }

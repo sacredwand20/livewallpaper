@@ -14,6 +14,7 @@ import { handleAssetProtocol, registerAssetScheme } from './protocol'
 import { hardenSession, hardenWebContents } from './security'
 import { PetFiles } from './services/pet-files'
 import { PetService } from './services/pet-service'
+import { AnimationService } from './services/animation-service'
 import { ProcessingService } from './services/processing-service'
 import { SettingsService } from './services/settings-service'
 import { resolveWorkerRuntime } from './worker/runtime'
@@ -104,6 +105,9 @@ function start(): void {
     pet: (petId) => controller?.petChanged(petId),
   })
 
+  const animations = new AnimationService(pets, processing, log, { pet: (petId) => controller?.petChanged(petId) })
+  setTimeout(() => void animations.resumeThumbnails().catch(() => {}), 5000)
+
   controller = new AppController({
     db,
     paths,
@@ -111,6 +115,7 @@ function start(): void {
     settings,
     pets,
     processing,
+    animations,
     preload: { app: join(__dirname, '../preload/app.js'), pet: join(__dirname, '../preload/pet.js') },
     icons: { window: unpacked(windowIcon), tray: unpacked(process.platform === 'win32' ? trayIconIco : trayIconPng) },
   })

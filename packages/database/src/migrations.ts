@@ -150,6 +150,13 @@ export const MIGRATIONS: readonly Migration[] = [
       END;
     `,
   },
+  {
+    version: 3,
+    name: 'details worked out for imported videos (frame rate, preview images)',
+    sql: `
+      ALTER TABLE pet_media ADD COLUMN meta_json TEXT;
+    `,
+  },
 ]
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0)
