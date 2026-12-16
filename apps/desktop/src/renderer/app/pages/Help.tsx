@@ -3,8 +3,7 @@ import { Card, ComingBadge, Kbd, SectionTitle } from '../ui'
 import { PageHeader } from './Home'
 
 const ROADMAP: { id: string; title: string; text: string }[] = [
-  { id: 'Next', title: 'Pets from videos', text: 'Turn short clips of your pet into real animations, and import animation files.' },
-  { id: 'Later', title: 'A pet that moves on its own', text: 'Wandering, sitting and sleeping, routines, and reactions to your mouse.' },
+  { id: 'Next', title: 'A pet that moves on its own', text: 'Wandering, sitting and sleeping, routines, and reactions to your mouse, using the animations you approved.' },
   { id: 'Later', title: 'Desktop-only mode and live wallpaper', text: 'Your pet behind your windows, on the desktop itself.' },
 ]
 
@@ -26,7 +25,13 @@ export function HelpPage() {
           <dt className="font-medium">Photos only?</dt>
           <dd className="text-muted">
             A pet made from photos shows your photo with gentle simulated breathing (or completely still, if you prefer). It
-            doesn't really walk. Real movement needs videos of your pet, which comes in a later update.
+            doesn't really walk. For real movement, use videos of your pet in the Animation Studio.
+          </dd>
+          <dt className="font-medium">Real movement</dt>
+          <dd className="text-muted">
+            In the Animation Studio, add a short video, choose the part where your pet walks, sits or sleeps, and make an
+            animation. Each frame is processed on this computer, so it takes a while. Check it, then choose what it's for. Your
+            pet only uses animations you approve, and only its own.
           </dd>
           <dt className="font-medium">Move it</dt>
           <dd className="text-muted">Press on your pet and drag. It stays inside the screen, above the taskbar.</dd>

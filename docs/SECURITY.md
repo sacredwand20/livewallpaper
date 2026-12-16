@@ -40,7 +40,7 @@ never passes it.
 
 ## The processing worker
 
-Photos (and, later, videos) are processed by a separate Python program bundled with the app.
+Photos and videos are processed by a separate Python program bundled with the app.
 
 | Measure | Where |
 |---|---|
@@ -52,6 +52,9 @@ Photos (and, later, videos) are processed by a separate Python program bundled w
 | Supply chain: CPython, every wheel (with `--require-hashes`) and the model are pinned by SHA-256 and checked at build time; the built runtime must pass a real background-removal smoke test | `apps/desktop/runtime.lock.json`, `services/worker/requirements.lock`, `scripts/prepare-runtime.mjs` |
 | The worker makes no network connections. It needs none: the model ships with the app | |
 | Edited masks from the editor are checked (PNG, same size as the photo, at most 40 MB) before use | `main/services/processing-service.ts` |
+| Frames decoded in the app (transparent WebM) are checked: PNG signature, 2–240 frames, at most 8 MB each and 300 MB in total; they are written to a temporary folder inside the pet's folder and deleted after import | `shared-types/src/pets.ts` (`FrameDataImportSchema`), `main/services/animation-service.ts` |
+| Videos are served to the app's own pages only from the pets folder, only as video types, with validated byte ranges; other files and folders are refused as before | `main/asset-path.ts`, `main/protocol.ts` |
+| Paths stored with videos (preview image names) are checked against the names the app itself writes before they are turned into URLs | `main/services/animation-meta.ts` |
 
 ## Known gaps
 

@@ -23,6 +23,8 @@ export interface PetRenderer {
   onTick(fn: (deltaMs: number) => void): () => void
   setMaxFps(fps: number): void
   setPaused(paused: boolean): void
+  /** Free anything kept for these frames (they are about to be closed). */
+  release(frames: ImageBitmap[]): void
   destroy(): void
 }
 
@@ -78,6 +80,14 @@ export async function createPixiRenderer(stage: HTMLElement): Promise<PetRendere
       if (paused) app.ticker.stop()
       else app.ticker.start()
     },
+    release(frames) {
+      for (const f of frames) {
+        const t = textures.get(f)
+        if (!t) continue
+        textures.delete(f)
+        if (t !== sprite.texture) t.destroy(true)
+      }
+    },
     destroy() {
       app.destroy(true, { children: true, texture: true })
     },
@@ -126,6 +136,7 @@ export function createDomRenderer(stage: HTMLElement): PetRenderer {
     setPaused(p) {
       paused = p
     },
+    release() {},
     destroy() {
       cancelAnimationFrame(raf)
       img.remove()

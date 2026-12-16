@@ -31,15 +31,17 @@ log is attached to the Playwright report.
 
 ## Automated test suites
 
-### Unit tests (Vitest), 84 tests
+### Unit tests (Vitest), 93 tests
 
 | File | Tests | Covers |
 |---|---|---|
 | `packages/desktop-overlay/src/geometry.test.ts` | 12 | Pet and window size from image and scale (aspect clamps, extremes), feet-anchored placement on the work area, clamping, normalised anchor round-trips, resize keeps the feet, dragging clamped above the taskbar, display re-identification when monitors change or are unplugged, scale steps |
 | `packages/desktop-overlay/src/hit-test.test.ts` | 10 | Alpha mask (threshold, downsampling keeps 1-px details clickable, bad input), image placement inside the window, window point → pet hit test, PNG header reader |
+| `packages/desktop-overlay/src/cache.test.ts` | 2 | The pet window's decoded-frame budget: least recently used animations are released first, never the one on screen |
 | `packages/desktop-overlay/src/model.test.ts` | 5 | The model box shared by all of a pet's poses (feet on one ground line), stage size rounding and cap, behaviour fallbacks that only use the same pet's artwork |
 | `packages/database/src/database.test.ts` | 18 | Migrations v1→v2, idempotence, backup before upgrade, rollback of a failing migration, refusal of a newer schema, settings persistence and recovery, several active pets, hiding, profile edits, media/pose/animation repositories, behaviour assignment refuses another pet's artwork, clean-up triggers, cascade delete |
-| `apps/desktop/src/main/main-utils.test.ts` | 26 | Data folder resolution, data subfolders, sample-pet folder, the asset URL guard against 19 hostile URLs, and log redaction of the home folder (account name) |
+| `apps/desktop/src/main/main-utils.test.ts` | 28 | Data folder resolution, data subfolders, sample-pet folder, the asset URL guard against 19 hostile URLs, log redaction of the home folder (account name), byte ranges for video streaming (suffix, open-ended, clamped, unsatisfiable, multi-range refused), video types served only as videos |
+| `apps/desktop/src/main/services/animation-meta.test.ts` | 5 | Frames a part of a video becomes, trim checks, stored video requests (damaged ones rejected), video details keep only preview files the app named, import settings |
 | `apps/desktop/src/main/worker/worker-client.test.ts` | 13 | Worker client against a fake worker: start on demand, serial jobs, progress, errors, cancel then kill after a grace period, crash recovery and restart, late exit events from a replaced process, idle shutdown, environment allowlist, home-folder redaction in messages; plus the **real Python worker** answering `hello` and refusing a path outside the data folder |
 
 ### Worker tests (pytest), 34 tests, `services/worker/tests`
@@ -55,7 +57,7 @@ log is attached to the Playwright report.
 The synthetic test photo is the licensed sample cat pasted onto a generated background; no
 personal media is used anywhere in the tests.
 
-### UI tests (Playwright driving Electron), 8 tests
+### UI tests (Playwright driving Electron), 9 tests
 
 `apps/desktop/e2e/app.spec.ts`:
 
@@ -69,13 +71,50 @@ personal media is used anywhere in the tests.
 | Hide / click-through | **Show pets on desktop** off closes the pet window and on brings it back; in click-through mode Ctrl + scroll is ignored and the mode is saved |
 | Renderer isolation | No `require` or `process` in either page; the pet page has no app API; invalid IPC input is rejected; the asset protocol serves the sample image but refuses `pet.json`, encoded traversal and unknown roots; navigating to an external site is blocked |
 
-`apps/desktop/e2e/create-pet.spec.ts` (needs the model; skipped without it):
+`apps/desktop/e2e/create-pet.spec.ts` and `studio.spec.ts` (need the model; skipped without it):
 
 | Test | What it checks |
 |---|---|
 | Create My Pet, end to end | Profile form → the engine status says processing is local → a synthetic photo is added (a second copy is refused as a duplicate) → the **real worker and model** remove the background → the user's file is unchanged and the app's copy in `originals/` has the same SHA-256 → the cut-out is about 402 × 300 with a transparent corner and an opaque cat → the review page → the hand-editing brush erases part of the cat, and after **Save changes** the cut-out is narrower → gentle breathing is chosen → the pet appears in a transparent desktop window, labelled "Photo with simulated motion" → deleting the pet removes its window and folder while the user's photo stays |
+| Animation Studio, end to end | All media is **synthetic** (the licensed sample cat moving over a generated background, made by `e2e/fixtures/make_media.py`). A 3-second MP4 is added (a second copy is refused) → its length, size, frame rate and 12 preview images are read by the worker → the clip dialog (the built-in player can't play this MPEG-4 Part 2 file, so the previews are shown instead) makes 0.0–0.5 s at 8 fps = 4 frames → the **real model** removes the background from each frame; the result has a transparent corner and an opaque cat, and is **not used until approved** → the editor shows all frames; **Looks good, use it** approves it for *Walking* and the pet's label becomes "Real movement from video" → an animated PNG (6 frames, timing read from the file) and 6 frame images are imported with their transparency kept; retrying a finished animation is refused → where `ffmpeg` with VP9 is installed, a transparent WebM is decoded in the app and imported with its alpha (skipped, and noted, elsewhere) → with the APNG used for *Idle*, the pet goes on the desktop, **Preview** shows walking in the pet window and it returns to idle by itself → trims beyond the last frame are refused → removing the video keeps the animation made from it and leaves the user's file unchanged → deleting the idle animation clears that behaviour → no page errors in the app window |
 
 ## Latest results
+
+### P2 (Animation Studio), 16 December 2026, Linux container (automated only)
+
+Commits `7301c33` and later on `claude/beautiful-maxwell-ks88ug`.
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | Pass |
+| `npm test` | **93 / 93 passed** |
+| `npm run build` | Pass |
+| `npm run test:e2e` | **9 / 9 passed** (1.8–2.0 min in total; the Animation Studio test about 70 s, including removing the background from 4 video frames with the real model, and the transparent WebM step, which ran here because this container has `ffmpeg`) |
+
+Bugs found by these tests and fixed: replacing an animation's frames closed the old bitmaps while
+the in-app player could still draw them, which blanked the whole app window. The player now
+releases frames only after the new ones are on screen, and a page error boundary keeps one
+broken page from blanking the window.
+
+### P1 on Windows (GitHub Actions), 16 December 2026
+
+Commit `a0196ad`, [run 49748765426](https://github.com/sacredwand20/livewallpaper/actions/runs/49748765426),
+`windows-latest` (Windows Server), Node 22.23.5. The first P1 run (`c7cd4f0`,
+[49748025122](https://github.com/sacredwand20/livewallpaper/actions/runs/49748025122)) failed:
+moving the unpacked Python from the runner's temp folder on C: to the checkout on D: is not
+allowed (`EXDEV`). The runtime is now unpacked in place.
+
+| Check | Result |
+|---|---|
+| Unit tests | 83 passed, 1 skipped (the real-worker check, which needs Python on the PATH) |
+| Bundled runtime: Python 3.13.18 for Windows, wheels installed with `--require-hashes`, model checked | Pass. Sizes: `python` 364.8 MB, `worker` 0.1 MB, `models` 224.0 MB |
+| Runtime smoke test (synthetic photo through the bundled worker and model) | Pass: cut-out 407 × 307 in **12.5 s**, including model verification and loading, on the CI runner |
+| UI tests with the bundled runtime | **8 / 8 passed** in 49.5 s; "Create My Pet" end to end with the real model in 21.5 s |
+| NSIS installer | Built, unsigned: `MyPetDesktop-Setup-0.2.0-x64.exe`. The artifact (installer and `SHA256SUMS.txt`) is 370.6 MB zipped. From the next run, the checksums and exact size are also printed in the job log |
+| The same smoke test run inside the packaged app (`dist/win-unpacked/resources`) | Pass: 407 × 307 in **12.8 s** |
+
+These are CI runner numbers (a virtual machine without a GPU), not measurements on a
+desktop PC. The P2 Windows run is recorded in PROJECT_STATUS.md when it finishes.
 
 ### P1 (personalised photo pet), 16 December 2026, Linux container (automated only)
 
@@ -187,3 +226,14 @@ the PC's processor.
 | W30 | Windows Security / SmartScreen when installing | Note any warning text. Do not turn protection off; use "More info → Run anyway" only if you trust the download (it is unsigned) |
 | W31 | Look at `%LOCALAPPDATA%\MyPetDesktop\logs\main.log` | No photo file names or folder paths from outside the app's data folder |
 | W32 | Check the installer's SHA-256 (`Get-FileHash`) against `SHA256SUMS.txt` in the artifact | They match |
+| **P2: real movement from videos (Animation Studio)** | | |
+| W33 | Animation Studio → add a short video of your pet (MP4 from a phone, then a MOV from an iPhone) | It is copied and read; 12 preview images appear; your original video is unchanged |
+| W34 | **Make an animation** → play the selection, set start and end with **Start here / End here**, choose 12 fps | The video plays inside the selection (or, for formats the built-in player can't show, preview images are shown with a note) and the frame count updates |
+| W35 | With two animals in a video, use **Pick my pet** and click your pet | The animation follows the animal you picked |
+| W36 | Wait for the animation; note the time and CPU (Task Manager) per frame | For the performance report; the app stays responsive and the job can be cancelled |
+| W37 | **Check and approve**: try speed, size, ground line, trim, back-and-forth, mirrored view | The preview matches each change; the dashed line sits at the paws |
+| W38 | **Looks good, use it** for *Walking*, put the pet on the desktop, then **Preview** walking under Behaviours | The pet plays the walk on the desktop, no box or border, then goes back to idle |
+| W39 | Import an animated GIF or WebP and a sprite sheet of your own pet | Frames and timing are right; transparent ones stay transparent |
+| W40 | Import a transparent WebM (if you have one) | Transparency is kept; a WebM without transparency is refused with advice to add it as a video |
+| W41 | Remove the video from the studio | Animations made from it stay; the original on your computer is untouched |
+| W42 | Leave a pet with several long animations on the desktop for an hour; note memory in Task Manager | Memory levels off (decoded frames are capped at about 192 MB per pet) |

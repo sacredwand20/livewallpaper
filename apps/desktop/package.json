@@ -1,7 +1,7 @@
 {
   "name": "@mypet/desktop",
   "productName": "MyPet Desktop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "MyPet Desktop: bring your own pet to your Windows desktop",
   "author": "MyPet Desktop contributors",

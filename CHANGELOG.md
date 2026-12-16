@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.3.0: Phase 1, P2 (real movement from videos), 16 December 2026
+
+Status: automated tests pass in the Linux development container; the Windows CI result and the
+manual checklist (W33–W42) are tracked in [PROJECT_STATUS](docs/PROJECT_STATUS.md).
+
+### Added
+
+- **Animation Studio** (new in the navigation and on each pet's page):
+  - **Videos:** drop or browse MP4, MOV, WebM or AVI (up to 2 GB and 10 minutes). The app
+    copies the video, reads its length, size and frame rate, and makes 12 preview images.
+  - **Make an animation** from part of a video: play the selection (or step through preview
+    images when the built-in player can't show the file), set start and end, choose 8–24 frames
+    per second with the frame count shown, pick your pet when there are several animals, keep it
+    steady, keep the feet on the ground, and loop smoothly.
+  - **Import** animated GIF/WebP/PNG, sprite sheets, frame images, and transparent WebM videos
+    (decoded in the app so the transparency is kept). Backgrounds can be removed from imports
+    that aren't transparent.
+  - **Check and approve:** new animations are never used until you approve them. The editor
+    previews the animation on transparent, light or dark backgrounds, mirrored if you like, with
+    the ground line, and sets speed, size on the desktop, ground line, trim, loop / back and
+    forth / once, the way the pet faces, and what it is used for.
+  - **Behaviours:** choose which of your pet's own photos or animations it uses for each
+    behaviour, and **Preview** one on the desktop.
+- Pets with approved animations from video are labelled "Real movement from video".
+- The pet window caps decoded frames at about 192 MB per pet, releasing animations that aren't
+  on screen (least recently used first).
+- Database schema v3: video details (frame rate, preview images) are kept with each video.
+
+### Changed
+
+- Videos are streamed to the app with byte ranges (for seeking), from the pets folder only.
+- A finished animation is never made again in place, so approved frames can't be replaced by
+  accident; "Make again…" creates a new version next to it.
+- A problem on one page shows a message with **Try again** instead of blanking the window.
+
+### Fixed
+
+- The Windows build failed to move the unpacked Python runtime across drives (C: to D:).
+- Replacing an animation's frames could close images the in-app player was still drawing.
+
 ## 0.2.0: Phase 1, P1 (your own pet from photos), 16 December 2026
 
 Status: automated tests pass in the Linux development container; Windows CI result and the

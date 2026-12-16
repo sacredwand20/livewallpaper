@@ -1,46 +1,45 @@
 # Project Status
 
 _Last updated: 16 December 2026. Current phase: **Phase 1**, working through the authorised
-priorities P1–P6. **P1 (your own pet from photos)** is built and passes the automated tests in the
-Linux development container. The Windows CI run for this version and the manual check on a real
-Windows PC are still pending._
+priorities P1–P6. **P1 (your own pet from photos)** passes the automated tests on Linux and on
+the Windows CI runner. **P2 (real movement from videos, Animation Studio)** is built and passes
+the automated tests in the Linux development container; its Windows CI run is pending. Nothing
+has been checked by hand on a real Windows PC yet._
 
 ## Verified Complete
 
-**Automated verification only** (details in [TESTING.md](TESTING.md)). Nothing below has been
-checked by hand on a real Windows PC yet.
+**Automated verification only** (details in [TESTING.md](TESTING.md)).
 
 - Phase 0 design: **approved** on 3 December 2026.
-- **1A foundation** (verified on Linux and on the GitHub Actions Windows runner, run
-  48264944078): pet window, transparency pixel check, drag/resize/opacity, persistence, tray,
-  recovery shortcut, click-through, renderer isolation and IPC validation.
-- **P1, Linux container, 16 December 2026:**
-  - Typecheck; 84/84 unit tests; 34/34 worker tests with the hash-locked packages and the real
-    BiRefNet model; build; 8/8 UI tests.
-  - End-to-end in the running app: create a pet, add a synthetic photo, real background removal,
-    duplicate refused, the user's file unchanged, cut-out checked pixel by pixel, a hand edit
-    saved and applied, simulated breathing chosen, the pet shown in a transparent desktop window
-    and labelled "Photo with simulated motion", and deletion removing the app's copies only.
-  - The bundled runtime (CPython 3.13.18, hash-locked wheels, model), built by
-    `prepare-runtime.mjs`, passed its smoke test, also from inside a packaged Linux build.
+- **1A foundation** (Linux and the Windows CI runner, run 48264944078): pet window, transparency
+  pixel check, drag/resize/opacity, persistence, tray, recovery shortcut, click-through, renderer
+  isolation and IPC validation.
+- **P1, Linux container:** typecheck; unit tests; 34/34 worker tests with the hash-locked
+  packages and the real BiRefNet model; the "Create My Pet" UI test end to end; the bundled
+  runtime's smoke test, also inside a packaged Linux build.
+- **P1, Windows CI runner** (commit `a0196ad`, run 49748765426): the Windows runtime built from
+  checksummed downloads and hash-locked wheels; its smoke test passed (12.5 s); 8/8 UI tests on
+  Windows with the bundled runtime ("Create My Pet" with the real model in 21.5 s); the unsigned
+  installer built; the smoke test passed again inside the packaged app (12.8 s).
+- **P2, Linux container:** 93/93 unit tests; 9/9 UI tests, including the Animation Studio test
+  with the real worker and model and synthetic media: video import and previews, a clip turned
+  into an animation, approval, behaviour assignment, imports (APNG, frame images, transparent
+  WebM), desktop preview, trims, and deletion that keeps the user's files.
 
 ## In Progress
 
-- **Windows CI for 0.2.0:** builds the Windows runtime, runs all UI tests on Windows with it,
-  builds the installer (with the runtime), smoke-tests the runtime inside the packaged app and
-  writes `SHA256SUMS.txt`. Results will be recorded in TESTING.md.
-- **Manual Windows checklist** W1–W32 in [TESTING.md](TESTING.md) (W21–W32 are new for P1):
-  needs you, on your PC, using the installer artifact.
+- **Windows CI for P2** (the commit after `7301c33`). Results go in TESTING.md.
+- **Manual Windows checklist** W1–W42 in [TESTING.md](TESTING.md) (W33–W42 are new for P2):
+  needs you, on your PC, with the installer artifact.
 
 ## Pending
 
 In the authorised order:
 
-- **P2 Realistic animation:** video upload and trimming, processing into animations (the worker
-  side exists and is tested), animation imports (frames, sprite sheets, GIF/WebP/APNG, WebM with
-  transparency), Animation Studio, and assigning animations to behaviours.
-- **P3 Desktop interactions:** behaviour engine (idle/walk/sit/sleep with personality and
-  routines), mouse interactions, the extended right-click menu, multiple-pet limits.
+- **P3 Desktop interactions:** behaviour engine (idle, walk, sit, sleep… chosen by personality,
+  activity level and routines, using only the pet's own artwork; walking across the screen only
+  with a walking animation, or gliding if the user allows it), mouse interactions (petting,
+  picking up, following), the extended right-click menu, limits for several pets.
 - **P4 Desktop wallpaper:** Desktop Only mode and interactive live wallpaper (Windows-native,
   isolated, with Restore Original Wallpaper).
 - **P5 Companion features:** optional AI chat (secure key storage, explicit consent), optional AI
@@ -52,26 +51,34 @@ In the authorised order:
 
 - **Windows-only behaviour** that CI can't show needs the manual checklist: real clicks passing
   through to desktop icons, the tray, DPI scaling, several monitors, start with Windows, the
-  installer dialogs, SmartScreen, and real background-removal speed on your PC.
-- **Openly licensed full-body animal videos** for P2 tests: most media hosts are unreachable from
-  this development environment. If Wikimedia Commons stays blocked, P2 tests will use synthetic
-  clips (clearly labelled), as the worker tests already do.
+  installer dialogs, SmartScreen, real processing speed on your PC, and which of your videos the
+  built-in player can show (iPhone HEVC files depend on Windows' video codecs).
+- **Openly licensed animal videos:** media hosts are unreachable from this environment, so the
+  P2 tests use synthetic clips made from the licensed sample cat, labelled as such.
 
 ## Manual Verification Required
 
-All of W1–W32 in [TESTING.md](TESTING.md). In particular for P1: background-removal quality on
-your own photos (W23), speed on your PC (W26), HEIC (W22), and that deleting a pet keeps your
-original photo (W29).
+All of W1–W42 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
+photos (W23) and videos (W33–W38), speed on your PC (W26, W36), HEIC (W22), and that deleting
+pets and videos keeps your originals (W29, W41).
 
 ## Known Limitations
 
 - **Photo pets don't walk.** Their movement is simulated (breathing, small sways) and labelled as
-  such. Real movement needs videos (P2).
-- **Installer size:** several hundred MB, mainly the 224 MB model plus ONNX Runtime and OpenCV.
-  The exact size is in the Windows CI summary.
-- **Background removal speed** depends on the processor. In this development container (shared,
-  slow CPU) one 640 × 480 photo took 13.8 s plus 4.1 s to load the model; Windows numbers come
-  from CI and your PC.
+  such. Real movement comes from the user's own videos (Animation Studio), labelled "Real
+  movement from video".
+- **Making animations is slow on a CPU:** the background is removed from every frame on the
+  computer. A 2-second clip at 12 fps is 24 frames. The studio shows the frame count before
+  starting, and jobs can be cancelled.
+- **Video preview in the clip dialog** uses Chromium's player. Files it can't play (for example
+  MPEG-4 Part 2, AVI, or HEVC without Windows' codec) show the worker's preview images instead;
+  the animation is still made from the full video by the worker.
+- **Transparent WebM** is decoded by the app's built-in player (VP8/VP9 with alpha). Other
+  transparent video formats aren't supported.
+- **Frame images and transparent WebMs aren't kept** after importing, so a failed import of
+  those has to be done again (animated images and sprite sheets can be retried).
+- **Installer size:** the 0.2.0 artifact is 370.6 MB zipped, mainly the 224 MB model, ONNX
+  Runtime and OpenCV.
 - **HEIC** needs Microsoft's HEIF Image Extensions on Windows (pillow-heif is GPL-licensed in its
   binary form, so it isn't bundled).
 - **Linux** (development only): clicks on the transparent area around the pet don't pass
@@ -85,7 +92,8 @@ original photo (W29).
 
 ## Continuation Point
 
-If this session ends, continue with: (1) record the Windows CI result for 0.2.0 in TESTING.md and
-here; (2) start **P2**: video import UI (upload, trim, choose the subject), wire
-`process_video`/`import_*` through `ProcessingService`, Range support in the asset protocol for
-video previews, the Animation Studio page, and behaviour assignment.
+If this session ends, continue with: (1) record the P2 Windows CI result in TESTING.md and here;
+(2) start **P3**: a behaviour engine in the main process that picks behaviours for each pet from
+its personality, activity level, routines and the artwork it has (never another animal's),
+sends `play` updates to its window, and moves the window for walking only when a walking
+animation exists (or gliding is allowed); then mouse interactions and the extended context menu.

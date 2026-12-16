@@ -80,7 +80,37 @@ electron-builder copies the result to `resources/python`, `resources/worker` and
   real movement from video, or AI-generated movement (`VisualKind`).
 - The pet window's `PetPlayer` loads frames lazily, keeps the feet fixed when mirroring,
   plays loops, ping-pong or one-shot animations, adds the simulated breathing to photo poses, and
-  limits the frame rate (2 fps for a still photo).
+  limits the frame rate (2 fps for a still photo). Decoded frames are capped at 192 MB per
+  window: assets that aren't on screen are released least recently used first (and their GPU
+  textures with them) and loaded again when needed.
+
+## Videos and animations (P2)
+
+- `AnimationService` (main process) owns videos and animations; `ProcessingService` runs the
+  worker jobs and shows their progress. Both report changes to the app and the pet windows.
+- **Adding a video** copies it into `originals/`, then the worker's `probe_video` reads its
+  length, size and frame rate (a video it can't read is removed again and reported), and
+  `video_thumbnails` writes 12 JPEG previews to `pets/<petId>/media/<mediaId>/`. These details are
+  kept in `pet_media.meta_json` (schema v3). Interrupted previews are made again at the next start.
+- **Making an animation** stores the request (`VideoAnimationRequest`: part of the video, frame
+  rate, subject point, stabilise, ground lock, auto loop) in `pet_animations.params_json` and runs
+  `process_video` into an empty `animations/<id>/` folder. The worker removes the background from
+  each frame, keeps the same animal across frames, smooths edges over time, stabilises, finds a
+  loop point, and writes `frame_NNNN.png`, `manifest.json` (size, frame rate, foot point) and a
+  thumbnail.
+- **Imports:** animated images and sprite sheets are copied into `originals/` (kept, so they can
+  be retried); frame images, and transparent WebMs decoded into PNG frames by the app window
+  (Chromium keeps VP8/VP9 alpha, OpenCV's decoder doesn't), go to a temporary folder that is
+  deleted afterwards. Frame data from the app is checked: PNG signature, at most 240 frames,
+  8 MB each and 300 MB in total.
+- **Approval:** every new animation starts unapproved, and `visualModel()` uses only approved,
+  ready animations. Retrying is allowed only for failed animations, so approved frames are never
+  replaced in place; "Make again…" creates a new animation.
+- **Videos in the app** are streamed by the asset protocol with byte ranges (`206`, `416`), only
+  from the pets folder and only for video types, up to 2 GB. The clip dialog falls back to the
+  preview images when Chromium can't play the file.
+- **Previewing a behaviour** sends a `play` update to the pet's window and returns to idle after
+  the clip (6–20 s).
 
 ## Packages
 
@@ -137,7 +167,9 @@ MyPetDesktop/
   backups/             automatic copy before each schema upgrade (newest 5 kept)
   pets/<petId>/originals/   the app's copies of the user's photos and videos
   pets/<petId>/poses/<id>/  source.png, mask_auto.png, mask.png, cutout.png, thumb.png
-  pets/<petId>/animations/  (P2) frame_0000.png… + manifest.json
+  pets/<petId>/media/<id>/  a video's preview images (thumb_00.jpg…)
+  pets/<petId>/animations/<id>/  frame_0000.png… + manifest.json + thumb.png
+  pets/<petId>/tmp/         frames being imported (deleted afterwards)
   cache/               worker cache (model verification result)
   logs/main.log        local log, rotated at 1 MB, 3 kept; never sent anywhere
   electron/            Chromium profile data (moved here with app.setPath('userData'))
@@ -148,6 +180,7 @@ scale, opacity) and `settings` (one JSON row per section, each validated and mer
 field-by-field with defaults, so one bad value never resets everything). Schema v2 adds profile
 and behaviour columns to `pets`, `is_hidden`/`activated_at` to `pet_placement` (several pets can
 be on the desktop at once), and `pet_media`, `pet_poses`, `pet_animations` and `pet_behaviors`.
+Schema v3 adds `pet_media.meta_json` (a video's frame rate and preview images).
 Triggers clear behaviour assignments and main-photo references when a pose or animation is
 deleted. Processing interrupted by a crash is marked as failed on the next start, so it can be
 retried. A database written

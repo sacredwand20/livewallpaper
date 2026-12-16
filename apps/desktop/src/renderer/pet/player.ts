@@ -1,4 +1,4 @@
-import { assetRect, createAlphaMask, resolveBehaviorAsset, type AlphaMask } from '@mypet/desktop-overlay'
+import { assetRect, createAlphaMask, pickEvictions, resolveBehaviorAsset, type AlphaMask } from '@mypet/desktop-overlay'
 import type { Behavior, PhotoMotion, Rect, VisualAsset, VisualModel } from '@mypet/shared-types'
 import type { PetRenderer } from './renderers'
 
@@ -24,19 +24,36 @@ export function maskOf(bmp: ImageBitmap): AlphaMask {
   return m
 }
 
+/**
+ * Decoded frames kept per pet window. Long animations from videos can be large (240 frames of
+ * 512 px is about 250 MB decoded), so assets not on screen are released, least recently used
+ * first, once this is exceeded. They are loaded again when needed.
+ */
+export const FRAME_CACHE_BYTES = 192 * 1024 * 1024
+
 /** Frames of one asset, loaded on first use and released when the pet's artwork changes. */
 class AssetFrames {
   frames: (ImageBitmap | null)[]
+  lastUsed = 0
   private loading: Promise<void> | null = null
   constructor(readonly asset: VisualAsset) {
     this.frames = asset.urls.map(() => null)
+  }
+  get bytes(): number {
+    let n = 0
+    for (const f of this.frames) if (f) n += f.width * f.height * 4
+    return n
   }
   load(): Promise<void> {
     this.loading ??= (async () => {
       // A few at a time so a long animation doesn't stall the window.
       const queue = this.asset.urls.map((u, i) => [u, i] as const)
       const worker = async (): Promise<void> => {
-        for (let next = queue.shift(); next; next = queue.shift()) this.frames[next[1]] = await loadBitmap(next[0])
+        for (let next = queue.shift(); next && !this.closed; next = queue.shift()) {
+          const bmp = await loadBitmap(next[0])
+          if (this.closed) bmp.close()
+          else this.frames[next[1]] = bmp
+        }
       }
       await Promise.all([worker(), worker(), worker(), worker()])
     })()
@@ -45,10 +62,14 @@ class AssetFrames {
   get ready(): boolean {
     return this.frames.every((f) => f !== null)
   }
+  private closed = false
   close(): void {
+    this.closed = true
     for (const f of this.frames) f?.close()
   }
 }
+
+
 
 export interface PlayerState {
   model: VisualModel
@@ -99,8 +120,7 @@ export class PetPlayer {
       const same = model.assets.find((a) => a.key === k)
       if (!keys.has(k) || JSON.stringify(same?.urls) !== JSON.stringify(v.asset.urls)) {
         if (this.current === v) this.current = null
-        v.close()
-        this.cache.delete(k)
+        this.drop(k, v)
       }
     }
     await this.showKey(this.wantKey && keys.has(this.wantKey) ? this.wantKey : model.defaultAsset)
@@ -145,8 +165,10 @@ export class PetPlayer {
       this.cache.set(asset.key, entry)
     }
     await entry.load()
-    if (this.wantKey !== key) return
+    if (this.wantKey !== key || this.cache.get(asset.key) !== entry) return
+    entry.lastUsed = performance.now()
     this.current = entry
+    this.trimCache()
     this.frameIndex = 0
     this.elapsed = 0
     this.renderer.setMaxFps(this.maxFps())
@@ -231,6 +253,29 @@ export class PetPlayer {
     if (u < 0 || u > 1 || v < 0 || v > 1) return false
     if (this.flip) u = 1 - u
     return maskHit(maskOf(f), u, v)
+  }
+
+  private drop(key: string, entry: AssetFrames): void {
+    this.renderer.release(entry.frames.filter((f): f is ImageBitmap => f !== null))
+    entry.close()
+    this.cache.delete(key)
+  }
+
+  /** Release assets that aren't on screen once decoded frames pass the budget. */
+  private trimCache(): void {
+    const keep = new Set([this.current?.asset.key ?? '', this.wantKey])
+    const entries = [...this.cache.entries()].map(([key, e]) => ({ key, bytes: e.bytes, lastUsed: e.lastUsed }))
+    for (const key of pickEvictions(entries, keep, FRAME_CACHE_BYTES)) {
+      const e = this.cache.get(key)
+      if (e) this.drop(key, e)
+    }
+  }
+
+  /** Decoded bytes held now (for diagnostics and tests). */
+  get cachedBytes(): number {
+    let n = 0
+    for (const e of this.cache.values()) n += e.bytes
+    return n
   }
 
   dispose(): void {

@@ -37,13 +37,50 @@ Open a photo with **Edit**:
 | **Crop** | Pick the part of the photo with your pet in it; the background is then removed again from that part. |
 | **Replace photo…** / **Undo all edits** | Use a different photo for this pose, or go back to the automatic result. |
 
+## Real movement from videos (Animation Studio)
+
+Photos give your pet a still or gently breathing look. For real movement, use short videos of
+your pet. Open **Animation Studio** (in the side bar, or **Open Animation Studio** on your pet's
+page).
+
+1. **Add a video.** Drop it on the Videos area or choose **Browse…**. MP4, MOV, WebM and AVI
+   work, up to 10 minutes. The app copies the video; your original is not changed.
+2. **Make an animation.** Choose **Make an animation** on the video. Play the video, then use
+   **Start here** and **End here** to select one action, such as a few steps of walking or
+   lying down (up to 20 seconds). Pick the smoothness (frames per second); the dialog shows how
+   many frames that makes. If there is more than one animal, choose **Pick my pet** and click
+   yours. Then **Make animation**.
+3. **Wait.** The background is removed from every frame on your computer, so this takes a
+   while. You can keep using the app, or cancel.
+4. **Check and approve.** New animations are marked **Check me** and are not used yet. Open
+   **Check and approve** to see it play, and adjust speed, size, the ground line (it should
+   touch the paws), trim, how it loops and which way your pet faces. Choose what it is for
+   (for example *Walking*) and **Looks good, use it**.
+5. **Behaviours.** The table at the bottom shows which photo or animation your pet uses for
+   each behaviour. Only your pet's own photos and animations are offered. With your pet on the
+   desktop, **Preview** shows a behaviour there for a few seconds.
+
+**Importing animations you already have:** **Import…** accepts animated GIF, WebP or PNG,
+sprite sheets (one image with the frames in a grid; enter the columns and rows), a set of frame
+images, or a WebM video with a transparent background. Only import animations of your own pet
+that you have the right to use.
+
+**Tips:** steady, well-lit clips where your pet is fully in view work best. If a video can't be
+played inside the app, still preview images are shown instead; the animation is still made from
+the whole video.
+
+Removing a video from the studio keeps the animations already made from it. Your original video
+on your computer is never touched.
+
 ## Your pets
 
-**My Pets** lists all your pets. Open one to add or edit photos, change how it moves, edit its
-profile, put it on or take it off the desktop, hide it for a while, or delete it. Several pets
+**My Pets** lists all your pets. Open one to add or edit photos, open its Animation Studio,
+change how it moves, edit its profile, put it on or take it off the desktop, hide it for a
+while, or delete it. Several pets
 can be on the desktop at once.
 
-**Deleting a pet** removes its profile, cut-outs and the app's copies of its photos. The photos
+**Deleting a pet** removes its profile, cut-outs, animations and the app's copies of its photos
+and videos. The photos
 you originally chose stay where they were.
 
 ## Your pet on the desktop
@@ -84,12 +121,11 @@ Help page says so; use the tray icon instead.
 
 ## Privacy
 
-Everything stays on your computer. There is no account, no tracking and no uploads. Photos are
-processed by a program bundled with the app, which has no internet access of its own.
+Everything stays on your computer. There is no account, no tracking and no uploads. Photos and
+videos are processed by a program bundled with the app, which has no internet access of its own.
 
 ## Coming next
 
-- **Videos:** turn short clips of your pet into real animations; import animation files.
 - **A pet that moves on its own:** wandering, sitting and sleeping, routines and reactions to
-  your mouse.
+  your mouse, using the animations you approved.
 - **Desktop only mode and live wallpaper.**
