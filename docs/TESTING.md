@@ -96,6 +96,19 @@ tests** in 2.7 min under Xvfb with the bundled runtime (petting 7.3 s, walking 1
 Pet 40.4 s, Animation Studio 1.3 min, where the transparent WebM step ran). Real walking on a
 Windows desktop, DPI scaling and idle detection still need W43–W52.
 
+### P3 on Windows (GitHub Actions), 16 December 2026
+
+Commit `b52cd04`, [run 49791928987](https://github.com/sacredwand20/livewallpaper/actions/runs/49791928987), `windows-latest`.
+
+| Check | Result |
+|---|---|
+| Unit tests | 120 passed, 1 skipped (the real-worker check, which needs Python on the PATH) |
+| Runtime smoke test | Pass: 407 × 307 in **16.4 s** on the CI runner (16.6 s inside the packaged app) |
+| UI tests with the bundled runtime | **11 / 11 passed** in 2.2 min: petting 8.1 s, walking (the pet window moved across a real Windows desktop session) 8.0 s, Create My Pet 24.6 s, Animation Studio 58.6 s. The transparent WebM step was **skipped** on the runner (no ffmpeg with VP9 there) |
+| NSIS installer | Built, unsigned: `MyPetDesktop-Setup-0.3.0-x64.exe`, 370,717,247 bytes, SHA-256 `637cbaf0b0bb89c168987d207ba69eba325f4592cc041e09326e3bbee5dc57e2`. Artifact `MyPetDesktop-Windows-x64-b52cd04…` (370,712,855 bytes zipped) is kept until 30 December 2026 |
+
+This is a Windows Server runner with synthetic input, not a physical PC: W43–W52 still apply.
+
 ### P2 (Animation Studio), 16 December 2026, Linux container (automated only)
 
 Commits `7301c33` and later on `claude/beautiful-maxwell-ks88ug`.

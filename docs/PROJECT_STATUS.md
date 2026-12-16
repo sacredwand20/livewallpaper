@@ -33,8 +33,9 @@ real Windows PC yet._
 
 - **P3 a pet that lives on the desktop** (commits `004e23b`, `941b829`): behaviour engine,
   reactions, routines, away naps, pause on lock/sleep/tray, menus and tray for several pets,
-  limit of 5, pet and activity settings. Linux: 121/121 unit tests, 11/11 UI tests (see
-  TESTING.md). Windows CI and W43–W52 pending.
+  limit of 5, pet and activity settings, Home shows each pet's activity. Linux: 121/121 unit
+  tests, 11/11 UI tests. **Windows CI run 49791928987 (`b52cd04`): 11/11 UI tests, installer
+  `MyPetDesktop-Setup-0.3.0-x64.exe` built** (SHA-256 in TESTING.md). W43–W52 pending.
 
 - **Manual Windows checklist** W1–W42 in [TESTING.md](TESTING.md) (W33–W42 are new for P2):
   needs you, on your PC, with the installer artifact.
@@ -99,6 +100,5 @@ pets and videos keeps your originals (W29, W41).
 
 ## Continuation Point
 
-If this session ends, continue P3: record the Windows CI run for the latest commit in TESTING.md;
-add several pets and their current activity to the Home page; then P4 (Desktop Only mode with a
+If this session ends, continue with P4 (Desktop Only mode with a
 Windows-native helper, interactive live wallpaper with Restore Original Wallpaper), then P5 and P6.
