@@ -35,6 +35,7 @@ export const IPC_PETS = {
   petUpdateProfile: 'pet:update-profile',
   petUpdateBehavior: 'pet:update-behavior',
   petDelete: 'pet:delete',
+  petDuplicate: 'pet:duplicate',
   petSetActive: 'pet:set-active',
   petSetHidden: 'pet:set-hidden',
   petSetMainPose: 'pet:set-main-pose',

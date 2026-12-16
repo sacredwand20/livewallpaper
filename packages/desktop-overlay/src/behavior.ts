@@ -72,11 +72,42 @@ const CALM_LENGTH_BY_LEVEL = [1.5, 1.25, 1, 0.8, 0.65]
 
 const level = (n: number): number => Math.min(5, Math.max(1, Math.round(n))) - 1
 
+export type DayPart = 'morning' | 'day' | 'evening' | 'night'
+
 export interface RoutineState {
   /** Inside the pet's bedtime. */
   bedtime: boolean
   /** Close to one of its mealtimes. */
   mealtime: boolean
+  /** Part of the day, when the pet follows a routine (null: the same all day). */
+  part?: DayPart | null
+  /** Inside the user's quiet hours: calm only. */
+  quiet?: boolean
+}
+
+/** Morning 05:00–10:59, day 11:00–16:59, evening 17:00–21:59, night 22:00–04:59. */
+export function dayPartAt(minuteOfDay: number): DayPart {
+  const h = Math.floor(minuteOfDay / 60) % 24
+  if (h >= 5 && h < 11) return 'morning'
+  if (h >= 11 && h < 17) return 'day'
+  if (h >= 17 && h < 22) return 'evening'
+  return 'night'
+}
+
+/** Whether a minute of the day is inside a from–to range (which may run past midnight). */
+export function inRange(minuteOfDay: number, range: { from: string; to: string } | null | undefined): boolean {
+  if (!range) return false
+  const from = minutesOf(range.from)
+  const to = minutesOf(range.to)
+  if (from === null || to === null || from === to) return false
+  return from < to ? minuteOfDay >= from && minuteOfDay < to : minuteOfDay >= from || minuteOfDay < to
+}
+
+const DAY_PART: Record<DayPart, Multipliers> = {
+  morning: { stretch: 2.5, groom: 1.5, food: 1.3, active: 1.1 },
+  day: { active: 1.25, play: 1.3, look: 1.2 },
+  evening: { rest: 1.3, care: 1.4, active: 0.8 },
+  night: { rest: 1.6, sleep: 2, active: 0.5 },
 }
 
 /** "HH:MM" to minutes after midnight, or null if malformed. */
@@ -85,21 +116,25 @@ export function minutesOf(time: string): number | null {
   return m ? Number(m[1]) * 60 + Number(m[2]) : null
 }
 
+export interface RoutineOptions {
+  /** Follow the daily routine (default true). Off: no bedtime, mealtimes or parts of the day. */
+  routines?: boolean
+  quietHours?: { from: string; to: string } | null
+  mealWindow?: number
+}
+
 /** Where a minute of the day falls in the pet's routine. Bedtime may run past midnight. */
-export function routineAt(minuteOfDay: number, bedtime: { from: string; to: string } | null, mealtimes: readonly string[], mealWindow = 30): RoutineState {
-  let inBed = false
-  if (bedtime) {
-    const from = minutesOf(bedtime.from)
-    const to = minutesOf(bedtime.to)
-    if (from !== null && to !== null && from !== to) inBed = from < to ? minuteOfDay >= from && minuteOfDay < to : minuteOfDay >= from || minuteOfDay < to
-  }
+export function routineAt(minuteOfDay: number, bedtime: { from: string; to: string } | null, mealtimes: readonly string[], opts: RoutineOptions = {}): RoutineState {
+  const quiet = inRange(minuteOfDay, opts.quietHours)
+  if (opts.routines === false) return { bedtime: false, mealtime: false, part: null, quiet }
+  const mealWindow = opts.mealWindow ?? 30
   const mealtime = mealtimes.some((t) => {
     const m = minutesOf(t)
     if (m === null) return false
     const d = Math.abs(minuteOfDay - m)
     return Math.min(d, 1440 - d) <= mealWindow
   })
-  return { bedtime: inBed, mealtime }
+  return { bedtime: inRange(minuteOfDay, bedtime), mealtime, part: dayPartAt(minuteOfDay), quiet }
 }
 
 export interface ChoiceInput {
@@ -110,6 +145,8 @@ export interface ChoiceInput {
   movement: PetMovement
   routine: RoutineState
   previous: Behavior | null
+  /** The pet's favourite things to do. */
+  favorites?: readonly Behavior[]
 }
 
 /** Whether a pet could do a behaviour right now with its own artwork. */
@@ -140,6 +177,15 @@ export function behaviorWeights(input: ChoiceInput): Partial<Record<ChoosableBeh
     if (input.routine.mealtime) {
       if (b === 'eat') w *= 10
       if (b === 'drink') w *= 6
+    }
+    const part = input.routine.part ? DAY_PART[input.routine.part] : null
+    if (part && !input.routine.bedtime) w *= (part[g] ?? 1) * (part[b] ?? 1)
+    if (input.favorites?.includes(b)) w *= 2.5
+    if (input.routine.quiet) {
+      if (b === 'run') w = 0
+      else if (g === 'active') w *= 0.2
+      else if (g === 'alert') w *= 0.6
+      else if (g === 'rest') w *= 1.5
     }
     if (input.previous === b && b !== 'idle') w *= b === 'walk' ? 0.5 : 0.35
     if (w > 0) out[b] = w

@@ -1,6 +1,30 @@
 # Changelog
 
-## Unreleased: Phase 1, P3 (a pet that lives on the desktop)
+## Unreleased: Phase 1, P4 (desktop only and live wallpaper)
+
+### Added
+
+- Windows desktop helper (`mypet-desktop-helper.exe`, C#, built with the compiler that ships
+  with Windows): only moves MyPet's own windows, and changes nothing on its own.
+- **Desktop only** mode: pets stay behind other windows and above the desktop.
+- Pets pause while a full-screen app or game is in front (setting, on by default).
+- **Live wallpaper**: scenes drawn by the app, your own pictures and videos, or a colour, per
+  display, behind the desktop icons, with your pets living in it and reacting to the mouse over
+  the bare desktop. Preview window on every system, labelled as a preview. Explorer restarts,
+  sleep and display changes are handled. **Set as Windows wallpaper** and **Restore original
+  wallpaper** (the original is saved first). Wallpapers page; tray items.
+- Daily routine per pet (morning, day, evening, night; can be turned off), quiet hours for all
+  pets, favourite activities, and pets on the same screen greeting each other.
+- **Duplicate pet**: a separate pet with its own copies of every photo, cut-out and animation.
+- Database migration 4 (wallpaper profiles, display assignments, saved app state), with the usual
+  backup before upgrading.
+
+### Fixed
+
+- The desktop helper failed to start on Windows (it set the console encoding of a program that
+  has no console). Unexpected helper errors now go to the app's log.
+
+## Phase 1, P3 (a pet that lives on the desktop)
 
 ### Added
 

@@ -39,6 +39,11 @@ export const ActivitySettingsSchema = z.object({
   awayMinutes: z.number().int().min(1).max(120),
   /** Windows: pets hold still while a full-screen app or game is in front. */
   pauseInFullscreen: z.boolean(),
+  /** Quiet hours: pets stay calm (no running about, fewer lively moves). Null: none. */
+  quietHours: z
+    .object({ from: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), to: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) })
+    .strict()
+    .nullable(),
 })
 export type ActivitySettings = z.infer<typeof ActivitySettingsSchema>
 
@@ -70,7 +75,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   startup: { launchAtLogin: false, startHidden: false },
   appearance: { theme: 'system' },
   notices: { trayHintShown: false },
-  activity: { autonomous: true, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true },
+  activity: { autonomous: true, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true, quietHours: null },
   wallpaper: { enabled: false, interactive: true, pauseOnBattery: true },
 })
 

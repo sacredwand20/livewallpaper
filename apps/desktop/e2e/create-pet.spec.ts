@@ -165,7 +165,22 @@ test('Create My Pet: profile, photo, automatic cut-out, manual touch-up, activat
   expect(capture.max).toBeGreaterThan(200)
   if (shotDir) await page.screenshot({ path: join(shotDir, 'pet-detail.png'), fullPage: true })
 
-  // 5. Delete: the pet and the app's copies go; the user's photo stays.
+  // 5. Duplicate: a separate pet with its own files; deleting the copy leaves Biscuit whole.
+  await page.getByRole('button', { name: 'Duplicate Biscuit' }).click()
+  await expect(page.getByRole('heading', { name: 'Biscuit (copy)', level: 1 })).toBeVisible()
+  const copy = (await page.evaluate(() => window.mypet.listPets())).find((p) => p.name === 'Biscuit (copy)')!
+  expect(copy.isActive).toBe(false)
+  expect(copy.visualKind).toBe('simulated-photo')
+  expect(existsSync(join(dataDir, 'pets', copy.id, 'originals'))).toBe(true)
+  await page.getByRole('button', { name: 'Delete Biscuit (copy)…' }).click()
+  await page.getByRole('dialog', { name: 'Delete Biscuit (copy)?' }).getByRole('button', { name: 'Delete Biscuit (copy)' }).click()
+  await expect(page.getByRole('heading', { name: 'My Pets' })).toBeVisible()
+  expect(existsSync(join(dataDir, 'pets', copy.id))).toBe(false)
+  expect(existsSync(join(dataDir, 'pets', petId as string, 'originals'))).toBe(true)
+  await page.getByRole('button', { name: 'Open Biscuit' }).click()
+  await expect(page.getByRole('heading', { name: 'Biscuit', level: 1 })).toBeVisible()
+
+  // 6. Delete: the pet and the app's copies go; the user's photo stays.
   await page.getByRole('button', { name: 'Delete Biscuit…' }).click()
   await page.getByRole('dialog', { name: 'Delete Biscuit?' }).getByRole('button', { name: 'Delete Biscuit' }).click()
   await expect(page.getByRole('heading', { name: 'My Pets' })).toBeVisible()

@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { createReadStream } from 'node:fs'
-import { copyFile, mkdir, open, rm, stat, unlink } from 'node:fs/promises'
+import { constants as fsConstants, createReadStream } from 'node:fs'
+import { copyFile, mkdir, open, readdir, rm, stat, unlink } from 'node:fs/promises'
 import { basename, extname, isAbsolute, join } from 'node:path'
 
 export type MediaType = 'photo' | 'video' | 'animated' | 'heic'
@@ -152,6 +152,46 @@ export class PetFiles {
   async removeDir(dir: string): Promise<void> {
     if (!dir.startsWith(this.root)) throw new Error('refusing to delete outside pet folders')
     await rm(dir, { recursive: true, force: true })
+  }
+
+  /**
+   * Copy a pet's folder to a new pet id. Every file and folder name that contains an old media, pose or
+   * animation id gets the new id instead. Temporary files are skipped. Never writes into an existing folder.
+   */
+  async copyPet(fromId: string, toId: string, ids: ReadonlyMap<string, string>): Promise<void> {
+    const rename = (name: string): string => {
+      for (const [a, b] of ids) if (name.includes(a)) return name.split(a).join(b)
+      return name
+    }
+    const target = this.petDir(toId)
+    await mkdir(this.root, { recursive: true })
+    await mkdir(target)
+    const walk = async (from: string, to: string): Promise<void> => {
+      let entries
+      try {
+        entries = await readdir(from, { withFileTypes: true })
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return
+        throw err
+      }
+      for (const e of entries) {
+        if (from === this.petDir(fromId) && e.name === 'tmp') continue
+        const src = join(from, e.name)
+        const dst = join(to, rename(e.name))
+        if (e.isDirectory()) {
+          await mkdir(dst, { recursive: true })
+          await walk(src, dst)
+        } else if (e.isFile()) {
+          await copyFile(src, dst, fsConstants.COPYFILE_EXCL)
+        }
+      }
+    }
+    try {
+      await walk(this.petDir(fromId), target)
+    } catch (err) {
+      await this.removePet(toId)
+      throw err
+    }
   }
 
   async removePet(petId: string): Promise<void> {

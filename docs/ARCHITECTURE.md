@@ -151,6 +151,56 @@ Workspace packages are consumed as TypeScript source and bundled into the app at
 - The window is shown with `showInactive()` once the first frame has been drawn, so it never
   flashes or steals focus.
 
+## The Windows desktop helper (P4)
+
+`apps/desktop/native/desktop-helper/DesktopHelper.cs` is a small C# 5 program, built by
+`scripts/build-helper.mjs` with the .NET Framework 4.x compiler that ships with Windows 10 and 11
+(nothing is downloaded), and installed as `resources/helper/mypet-desktop-helper.exe`. The app
+starts it on first use (`main/native/desktop-helper.ts`) with its own process id, then talks to it
+over stdin/stdout: one command per line (`<id> <command> <args>`, plain words only), one JSON reply
+per line, and `{"event": ...}` lines for events. It is per-monitor DPI aware and works in physical
+pixels; the app converts with `screen.dipToScreenRect` / `screenToDipPoint`.
+
+| Command | What it does |
+|---|---|
+| `desktop-only-add/remove <hwnd>` | Desktop Only: inserts the window just above the desktop (`SetWindowPos`), again whenever another window comes to the front (`SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`) |
+| `wallpaper-attach <hwnd> x y w h`, `wallpaper-move`, `wallpaper-detach` | Live wallpaper: makes the window a child of the desktop's wallpaper layer |
+| `pointer-watch on/off` | While on, reports the mouse position and main button, only while it is over the bare desktop |
+| `fullscreen` | Whether the foreground window of another app covers its whole monitor |
+| `get-wallpaper`, `set-wallpaper`, `refresh-wallpaper` | Read, set and redraw the Windows wallpaper (used for saving and restoring it) |
+| `is-behind`, `parent-of`, `probe`, `hello` | Read-only checks used by tests and diagnostics |
+
+The only undocumented technique is the live wallpaper layer: the message `0x052C` to `Progman`
+asks Explorer to create its `WorkerW` layer (as wallpaper apps have done since Windows 8). The
+helper finds two layouts: **legacy** (a top-level `WorkerW` behind the icons) and
+**progman-child** (Windows 11 24H2: `SHELLDLL_DefView` and `WorkerW` are children of `Progman`;
+the wallpaper goes between them). If neither is found, attaching fails, and the display shows
+**Couldn't place it** with the reason. There is no fallback to a window over the desktop.
+`TaskbarCreated` (Explorer restarted) is reported as an event, and the app places its wallpapers
+again. The helper only moves windows of the process that started it, and never changes system
+files or the shell.
+
+## Live wallpaper (P4)
+
+- `main/windows/wallpaper-window.ts` (`WallpaperManager`): one frameless, unfocusable window per
+  display that has a wallpaper, sized to the display, loaded with `renderer/wallpaper`, and
+  attached by the helper once the page has drawn. A **preview** is an ordinary window, titled and
+  labelled as a preview.
+- Profiles (`wallpaper_profiles`), which display shows which (`wallpaper_displays`), and saved
+  state such as the original Windows wallpaper (`app_state`) are in the database (migration 4).
+  Pictures and videos are copied into `<data>/wallpapers/` and served by the asset protocol.
+- The page draws the background (a scene on a canvas at up to 30 fps, a picture, a muted looping
+  video, or a colour) and the pets, each with the same `PetPlayer` as the pet windows (DOM
+  renderer), positioned in CSS pixels.
+- Pets in wallpapers have their own `BehaviorEngine`, with ids `<display>|<pet>`, and a host that
+  maps frames to the wallpaper's area. The ground is the scene's ground line, or the taskbar's top.
+- A live wallpaper gets no input (it is behind the icons). With **Pets react to the mouse** on, the
+  helper's pointer events are converted to the wallpaper's coordinates and sent to the page, which
+  does the same hit test, petting and click detection as for pet windows.
+- It pauses with the pets (lock, sleep, tray pause, full-screen apps) and optionally on battery.
+  Display changes, resume from sleep, Explorer restarts and windows closed by Windows trigger a
+  re-sync (at most 3 recoveries a minute).
+
 ## Data
 
 Everything lives in one folder:

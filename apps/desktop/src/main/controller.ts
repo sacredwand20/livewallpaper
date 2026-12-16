@@ -456,6 +456,12 @@ export class AppController {
       this.mainWindow.send(IPC.petsChanged)
       this.refreshTray()
     },
+    duplicatePet: async (id) => {
+      const copy = await this.d.pets.duplicate(id)
+      this.mainWindow.send(IPC.petsChanged)
+      this.refreshTray()
+      return this.detail(copy.id)
+    },
     setPetActive: (id, on) => this.setPetActive(id, on),
     setPetHidden: (id, on) => this.setPetHidden(id, on),
     setMainPose: (id, poseId) => {

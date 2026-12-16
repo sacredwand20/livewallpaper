@@ -257,7 +257,7 @@ describe('behaviour engine', () => {
 
   it('with "do things on their own" off, pets stay idle, but the menu still works', () => {
     engine = make()
-    engine.setActivity({ autonomous: false, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true })
+    engine.setActivity({ autonomous: false, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true, quietHours: null })
     host.put('cat', 500)
     engine.sync([pet('cat', { idle: 'p', sit: 'p', groom: 'a' })])
     vi.advanceTimersByTime(30 * MIN)
@@ -309,5 +309,58 @@ describe('behaviour engine', () => {
     expect(engine.command('missing', 'sit')).toBe(false)
     host.dragging.add('a')
     expect(engine.command('a', 'sit')).toBe(false)
+  })
+
+  it('now and then a pet walks over to another pet and they say hello, each with its own artwork', () => {
+    engine = make(4)
+    host.put('a', 100)
+    host.put('b', 1500)
+    engine.sync([pet('a', { idle: 'a', walk: 'a', play: 'a' }), pet('b', { idle: 'p', wag: 'p' })])
+    vi.advanceTimersByTime(40 * MIN)
+    const i = host.plays.findIndex((p, k) => p.petId === 'b' && p.behavior === 'wag' && host.plays[k + 1]?.petId === 'a' && host.plays[k + 1]?.behavior === 'play')
+    expect(i).toBeGreaterThanOrEqual(0)
+    // They face each other.
+    expect(host.plays[i]?.facing).toBe(host.plays[i + 1]?.facing === 'right' ? 'left' : 'right')
+  })
+
+  /** Minutes spent on each behaviour by one pet over a stretch of time. */
+  function minutesOf(spec: Partial<Record<Behavior, 'p' | 'a'>>, settings: Partial<PetBehaviorSettings>, minutes: number, quiet: { from: string; to: string } | null = null) {
+    engine?.dispose()
+    host = new FakeHost()
+    engine = make(9)
+    engine.setActivity({ autonomous: true, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true, quietHours: quiet })
+    host.put('cat', 500)
+    engine.sync([pet('cat', spec, settings, 'calm')])
+    const counts = new Map<Behavior, number>()
+    for (let i = 0; i < minutes; i++) {
+      vi.advanceTimersByTime(MIN)
+      const b = host.last('cat') as Behavior
+      counts.set(b, (counts.get(b) ?? 0) + 1)
+    }
+    engine.dispose()
+    return (b: Behavior) => (counts.get(b) ?? 0) / minutes
+  }
+
+  it('during quiet hours pets stay calm: no running, much less walking and playing', () => {
+    const spec = { idle: 'a', walk: 'a', play: 'a', run: 'a', sit: 'p' } as const
+    const normal = minutesOf(spec, {}, 90)
+    const quiet = minutesOf(spec, {}, 90, { from: '13:00', to: '18:00' })
+    expect(quiet('run')).toBe(0)
+    expect(quiet('walk') + quiet('play')).toBeLessThan((normal('walk') + normal('play')) * 0.6)
+  })
+
+  it('with routines off there is no bedtime; favourites come up more often', () => {
+    vi.setSystemTime(new Date(2026, 11, 16, 2, 0))
+    const spec = { idle: 'p', sit: 'p', sleep: 'p', groom: 'p' } as const
+    const bed = { bedtime: { from: '22:00', to: '07:00' } }
+    const withRoutine = minutesOf(spec, bed, 240)
+    vi.setSystemTime(new Date(2026, 11, 16, 2, 0))
+    const without = minutesOf(spec, { ...bed, routines: false }, 240)
+    expect(withRoutine('sleep')).toBeGreaterThan(without('sleep') + 0.2)
+    vi.setSystemTime(new Date(2026, 11, 16, 12, 0))
+    const plain = minutesOf(spec, { routines: false }, 240)
+    vi.setSystemTime(new Date(2026, 11, 16, 12, 0))
+    const fav = minutesOf(spec, { routines: false, favorites: ['groom'] }, 240)
+    expect(fav('groom')).toBeGreaterThan(plain('groom'))
   })
 })

@@ -76,8 +76,11 @@ on your computer is never touched.
 
 **My Pets** lists all your pets. Open one to add or edit photos, open its Animation Studio,
 change how it moves, edit its profile, put it on or take it off the desktop, hide it for a
-while, or delete it. Several pets
+while, duplicate it, or delete it. Several pets
 can be on the desktop at once.
+
+**Duplicating a pet** makes a separate pet ("Name (copy)") with its own copies of the photos,
+cut-outs, animations and settings. Change or delete either one without affecting the other.
 
 **Deleting a pet** removes its profile, cut-outs, animations and the app's copies of its photos
 and videos. The photos
@@ -123,6 +126,14 @@ artwork. Its page in **My Pets** lists what it can do under **On your desktop**.
   pet remembers where it stopped. **Walking speed** lets you match its steps.
 - **Bedtime and mealtimes:** at bedtime a pet with sleeping artwork mostly sleeps; around
   mealtimes it eats and drinks (if it has that artwork). Turn bedtime off or change the times.
+- **Daily routine:** pets are livelier in the morning (5–10), steady during the day, wind down in
+  the evening and rest at night. Turn **Daily routine** off on the pet's page to keep its mood the
+  same all day (bedtime and mealtimes are then ignored too).
+- **Favourite things to do:** pick up to 5 on the pet's page; it does them more often.
+- **Quiet hours** (Settings → Pet activity): between the times you choose, every pet stays calm:
+  no running, much less moving about, more resting.
+- **Pets greet each other:** two pets on the same screen now and then walk over and say hello
+  (only pets that can walk; never during quiet hours).
 - **Your mouse:** hovering stops it and it looks at you (if it can); stroke the mouse back and
   forth over it to pet it (hearts appear); double-click for a jump or play; dragging shows
   *Being picked up*. Turn these off with **React when I pet or double-click it**.
@@ -149,12 +160,48 @@ Up to **5 pets** can be on the desktop at once, each with its own size, place, p
 routine and animations. They try not to stop on top of each other when walking. With two or
 more, the tray menu has **Pets on desktop** to hide or show each one.
 
+## Live wallpaper (Windows)
+
+Open **Wallpapers** in the app. Add a wallpaper with **Add a wallpaper**:
+
+- a **scene** drawn by MyPet (Sunny meadow, Starry night, Beach, Snowy day, Cosy room), with
+  gentle movement such as drifting clouds, twinkling stars or falling snow;
+- **your own picture** (JPEG, PNG, WebP, or an animated GIF) or **video** (MP4 or WebM, played
+  without sound). MyPet copies it into its data folder; your file is never changed, moved or
+  uploaded. Adding the same file twice keeps it once;
+- a **plain colour**.
+
+**Edit** a wallpaper to choose which pets live in it (up to 5, each using only its own photos and
+animations), their size, and how a picture fits the screen. **Preview** opens it in a window, on any
+computer. That window is only a preview, and says so.
+
+Turn on **Live wallpaper** and choose a wallpaper for each display. MyPet puts it behind your
+desktop icons, where your Windows wallpaper normally is. Your pets live in it and do their own
+thing, as on the desktop. While the mouse is over the bare desktop (not over an app), they notice it:
+stroke a pet to pet it, click it to get its attention. Only the mouse position and the main button
+are read, and only over the desktop itself; keys are never read. You can turn this off with **Pets
+react to the mouse on the desktop**.
+
+The wallpaper holds still while the screen is locked, the computer sleeps, a full-screen app or game
+is open, pets are paused from the tray, or (optionally) on battery. If Windows Explorer restarts, the
+computer wakes up or a display is added or removed, MyPet puts the wallpaper back by itself. If
+Windows doesn't allow it, the display shows **Couldn't place it** with the reason; MyPet never puts
+a window over your desktop and calls it a wallpaper.
+
+**Your Windows wallpaper:** the live wallpaper is drawn over it and doesn't change your Windows
+settings; turning it off shows your Windows wallpaper again. **Set as Windows wallpaper** (on a
+picture) does change it, so that picture shows even when MyPet isn't running. MyPet saves your
+original Windows wallpaper the first time either happens, and **Restore original wallpaper** puts
+it back (and turns the live wallpaper off).
+
+The tray menu has **Live wallpaper** (on/off) and **Change wallpaper…**.
+
 ## The tray icon
 
 When you close the main window, the app keeps running and your pets stay. The paw icon near
 the clock (possibly under the **^** arrow) opens a menu: open the app, show or hide pets (and
 each pet when there are several), **Pause pets**, click-through, keep on top, bring pets back,
-settings, help and **Quit**.
+**Live wallpaper**, **Change wallpaper…**, settings, help and **Quit**.
 
 ## Recovery shortcut
 
@@ -178,6 +225,4 @@ videos are processed by a program bundled with the app, which has no internet ac
 
 ## Coming next
 
-- **Live wallpapers** (Windows), then reminders, optional AI features,
-  sounds, pet care, and backup and export.
-- **Live wallpaper.**
+- Reminders, focus sessions and tasks, optional AI features, sounds, pet care, and backup and export.

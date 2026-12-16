@@ -10,6 +10,8 @@ import {
   moveSpeed,
   pickWeighted,
   routineAt,
+  dayPartAt,
+  type RoutineState,
   stepToward,
   walkRange,
   walkTarget,
@@ -200,3 +202,33 @@ describe('petting', () => {
     expect([0, 40, 0, 40, 0].map((x, i) => d.feed(x, i * 2000)).some(Boolean)).toBe(false)
   })
 })
+
+describe('daily routine and quiet hours', () => {
+  const all = new Set<Behavior>(['sit', 'lie', 'sleep', 'stretch', 'look', 'groom', 'eat', 'drink', 'play', 'wag', 'roll', 'jump', 'run', 'walk'])
+  const weights = (routine: RoutineState, favorites: Behavior[] = []) =>
+    behaviorWeights({ personality: 'calm', activityLevel: 3, abilities: all, movement: 'walks', routine, previous: null, favorites })
+
+  it('knows the part of the day and quiet hours that run past midnight', () => {
+    expect([300, 659, 660, 1019, 1020, 1319, 1320, 299].map(dayPartAt)).toEqual(['morning', 'morning', 'day', 'day', 'evening', 'evening', 'night', 'night'])
+    const quiet = { from: '22:00', to: '07:00' }
+    expect(routineAt(minutesOf('23:00') as number, null, [], { quietHours: quiet }).quiet).toBe(true)
+    expect(routineAt(minutesOf('12:00') as number, null, [], { quietHours: quiet }).quiet).toBe(false)
+    expect(routineAt(minutesOf('12:00') as number, null, []).part).toBe('day')
+  })
+
+  it('routines off: no bedtime, mealtimes or parts of the day (quiet hours still apply)', () => {
+    const r = routineAt(minutesOf('23:30') as number, { from: '22:00', to: '07:00' }, ['23:30'], { routines: false, quietHours: { from: '23:00', to: '23:59' } })
+    expect(r).toEqual({ bedtime: false, mealtime: false, part: null, quiet: true })
+  })
+
+  it('mornings bring stretching, evenings rest, quiet hours calm, favourites more often', () => {
+    const base = { bedtime: false, mealtime: false }
+    expect(weights({ ...base, part: 'morning' }).stretch).toBeGreaterThan((weights({ ...base, part: 'day' }).stretch ?? 0) * 2)
+    expect(weights({ ...base, part: 'evening' }).lie).toBeGreaterThan(weights({ ...base, part: 'day' }).lie ?? 0)
+    const quiet = weights({ ...base, part: 'day', quiet: true })
+    expect(quiet.run).toBeUndefined()
+    expect(quiet.walk).toBeLessThan((weights({ ...base, part: 'day' }).walk ?? 0) * 0.3)
+    expect(weights({ ...base }, ['groom']).groom).toBeCloseTo((weights({ ...base }).groom ?? 0) * 2.5)
+  })
+})
+

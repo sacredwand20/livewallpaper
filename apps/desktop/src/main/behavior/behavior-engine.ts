@@ -97,14 +97,18 @@ interface Brain {
   walk: Walk | null
   hover: boolean
   held: boolean
+  /** When it last went to say hello to another pet (Date.now()). */
+  lastGreet: number
 }
 
 const MAX_WALK_MS = 30_000
+/** At least this long between one pet's visits to another. */
+const GREET_GAP_MS = 4 * 60_000
 const PET_WINDOW_MARGIN = 12
 
 export class BehaviorEngine {
   private readonly brains = new Map<string, Brain>()
-  private activity: ActivitySettings = { autonomous: true, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true }
+  private activity: ActivitySettings = { autonomous: true, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true, quietHours: null }
   private paused = false
   private away = false
   private ticker: ReturnType<typeof setInterval> | null = null
@@ -161,6 +165,7 @@ export class BehaviorEngine {
       walk: null,
       hover: false,
       held: false,
+      lastGreet: Date.now(),
     }
     this.refresh(b)
     const idle = pet.model.assets.find((a) => a.key === pet.model.defaultAsset)
@@ -351,7 +356,10 @@ export class BehaviorEngine {
 
   private routine(b: Brain): RoutineState {
     const d = this.clock()
-    return routineAt(d.getHours() * 60 + d.getMinutes(), b.pet.settings.bedtime, b.pet.settings.mealtimes)
+    return routineAt(d.getHours() * 60 + d.getMinutes(), b.pet.settings.bedtime, b.pet.settings.mealtimes, {
+      routines: b.pet.settings.routines,
+      quietHours: this.activity.quietHours,
+    })
   }
 
   private decide(b: Brain): void {
@@ -361,6 +369,7 @@ export class BehaviorEngine {
     const cursor = this.followTarget(b)
     if (cursor !== null && this.startWalk(b, 'walk', cursor, () => this.afterWalk(b))) return
     const routine = this.routine(b)
+    if (!routine.quiet && this.maybeGreet(b)) return
     const choice = pickWeighted(
       behaviorWeights({
         personality: profile.personality,
@@ -369,6 +378,7 @@ export class BehaviorEngine {
         movement: b.movement,
         routine,
         previous: b.current,
+        favorites: b.pet.settings.favorites,
       }),
       this.rng,
     )
@@ -383,6 +393,50 @@ export class BehaviorEngine {
       if (wake) return this.doFor(b, wake, this.lengthOf(b, wake, true), () => this.doFor(b, choice, this.lengthOf(b, choice, false)))
     }
     this.doFor(b, choice, this.lengthOf(b, choice, false))
+  }
+
+  // ---- pets together ------------------------------------------------------------------------
+
+  /**
+   * Now and then a pet walks over to another pet on the same display and they say hello (each
+   * with its own artwork: playing, wagging or looking). Not too often, and only when both are free.
+   */
+  private maybeGreet(b: Brain): boolean {
+    if (b.movement === 'stays' || Date.now() - b.lastGreet < GREET_GAP_MS / this.timeScale || this.rng() > 0.25) return false
+    const f = this.host.frame(b.pet.id)
+    if (!f) return false
+    const free = (o: Brain): boolean => o !== b && o.mode === 'free' && !o.walk && !o.hover && !o.held && o.current !== 'sleep'
+    let best: { o: Brain; x: number } | null = null
+    for (const o of this.brains.values()) {
+      if (!free(o)) continue
+      const of = this.host.frame(o.pet.id)
+      if (!of || of.displayKey !== f.displayKey) continue
+      const x = of.bounds.x + of.bounds.width / 2
+      if (Math.abs(x - (f.bounds.x + f.bounds.width / 2)) < f.bounds.width * 1.4) continue
+      if (!best || this.rng() < 0.5) best = { o, x }
+    }
+    if (!best) return false
+    const other = best.o
+    b.lastGreet = Date.now()
+    return this.startWalk(b, 'walk', best.x, () => this.greet(b, other))
+  }
+
+  private greet(b: Brain, o: Brain): void {
+    b.mode = 'free'
+    const hello = (x: Brain): Behavior => (['play', 'wag', 'look', 'sit'] as const).find((g) => x.abilities.has(g)) ?? 'idle'
+    const fb = this.host.frame(b.pet.id)
+    const fo = this.host.frame(o.pet.id)
+    if (fb && fo) {
+      b.facing = fo.bounds.x > fb.bounds.x ? 'right' : 'left'
+      if (o.mode === 'free' && !o.walk && !o.hover && !o.held && o.current !== 'sleep' && this.brains.get(o.pet.id) === o) {
+        o.facing = b.facing === 'right' ? 'left' : 'right'
+        o.lastGreet = Date.now()
+        const what = hello(o)
+        this.doFor(o, what, Math.min(8000, this.lengthOf(o, what, true)))
+      }
+    }
+    const what = hello(b)
+    this.doFor(b, what, Math.min(8000, this.lengthOf(b, what, true)))
   }
 
   private doFor(b: Brain, behavior: Behavior, ms: number, then?: () => void): void {

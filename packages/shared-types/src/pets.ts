@@ -122,6 +122,7 @@ export const DEFAULT_PROFILE: Readonly<Omit<PetProfile, 'name'>> = Object.freeze
 /** A time of day, "HH:MM" (24-hour clock). */
 export const TimeOfDaySchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 07:30.')
 export const MAX_MEALTIMES = 4
+export const MAX_FAVORITES = 5
 export const WALK_SPEED_MIN = 0.25
 export const WALK_SPEED_MAX = 3
 
@@ -142,6 +143,10 @@ export const PetBehaviorSettingsSchema = z.object({
   bedtime: z.object({ from: TimeOfDaySchema, to: TimeOfDaySchema }).strict().nullable(),
   /** When the pet likes to eat and drink (if it has artwork for that). */
   mealtimes: z.array(TimeOfDaySchema).max(MAX_MEALTIMES),
+  /** Follow a daily routine (bedtime, mealtimes, livelier days, calmer evenings). Off: the same all day. */
+  routines: z.boolean(),
+  /** Things the pet does more often (only those it has its own artwork for). */
+  favorites: z.array(z.enum(BEHAVIORS)).max(MAX_FAVORITES),
 })
 export type PetBehaviorSettings = z.infer<typeof PetBehaviorSettingsSchema>
 export const DEFAULT_PET_BEHAVIOR: Readonly<PetBehaviorSettings> = Object.freeze({
@@ -154,6 +159,8 @@ export const DEFAULT_PET_BEHAVIOR: Readonly<PetBehaviorSettings> = Object.freeze
   walkSpeed: 1,
   bedtime: { from: '23:00', to: '07:00' },
   mealtimes: ['08:00', '18:00'],
+  routines: true,
+  favorites: [],
 })
 export const PetBehaviorPatchSchema = PetBehaviorSettingsSchema.partial().strict()
 

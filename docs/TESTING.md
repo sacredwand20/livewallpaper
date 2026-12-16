@@ -31,7 +31,7 @@ log is attached to the Playwright report.
 
 ## Automated test suites
 
-### Unit tests (Vitest), 121 tests
+### Unit tests (Vitest), 138 tests
 
 | File | Tests | Covers |
 |---|---|---|
@@ -41,9 +41,12 @@ log is attached to the Playwright report.
 | `packages/desktop-overlay/src/behavior.test.ts` | 15 | Behaviour choice offers only what the pet has its own artwork for (a photo-only pet never walks unless gliding is allowed; gliding never runs), personality and activity level shift the odds, bedtime and mealtimes (including across midnight), fewer repeats, durations that finish an animation's pass, walking ranges per resting spot, walk targets inside the display and away from other pets, walking beside the mouse, steady steps, petting gesture recognition (and ignoring passes, jitter and slow strokes) |
 | `apps/desktop/src/main/behavior/behavior-engine.test.ts` | 13 | The engine with fake timers and a fake window host: photo-only pets never move; a pet with its own walking animation walks within its display, faces the way it goes and saves its spot; "walk around" off; gliding only when allowed; hover stops walking and looks at you; petting hearts and reactions setting; double-click; picked up shows "held" (not for a quick click); naps while away and wakes; autonomous off keeps pets idle but menu commands work; pauses while locked; a sleepy pet mostly sleeps at bedtime; several pets |
 | `packages/desktop-overlay/src/model.test.ts` | 5 | The model box shared by all of a pet's poses (feet on one ground line), stage size rounding and cap, behaviour fallbacks that only use the same pet's artwork |
-| `packages/database/src/database.test.ts` | 18 | Migrations v1→v2, idempotence, backup before upgrade, rollback of a failing migration, refusal of a newer schema, settings persistence and recovery, several active pets, hiding, profile edits, media/pose/animation repositories, behaviour assignment refuses another pet's artwork, clean-up triggers, cascade delete |
+| `packages/database/src/database.test.ts` | 19 | Wallpaper profiles, display assignments and saved app state; migrations v1→v2, idempotence, backup before upgrade, rollback of a failing migration, refusal of a newer schema, settings persistence and recovery, several active pets, hiding, profile edits, media/pose/animation repositories, behaviour assignment refuses another pet's artwork, clean-up triggers, cascade delete |
 | `apps/desktop/src/main/main-utils.test.ts` | 28 | Data folder resolution, data subfolders, sample-pet folder, the asset URL guard against 19 hostile URLs, log redaction of the home folder (account name), byte ranges for video streaming (suffix, open-ended, clamped, unsatisfiable, multi-range refused), video types served only as videos |
 | `apps/desktop/src/main/services/animation-meta.test.ts` | 5 | Frames a part of a video becomes, trim checks, stored video requests (damaged ones rejected), video details keep only preview files the app named, import settings |
+| `apps/desktop/src/main/services/pet-service.test.ts` | 2 | Duplicating a pet: every media, pose and animation gets a new id, references between them (main pose, behaviour assignments, the video an animation came from) point at the copies, files are copied under the new ids (temporary files aren't), the copy starts off the desktop, deleting the original leaves the copy whole; names are never reused; samples and pets still being processed can't be copied |
+| `apps/desktop/src/main/services/wallpaper-service.test.ts` | 4 | Wallpaper files recognised by their first bytes (JPEG, PNG, APNG, GIF, WebP, animated WebP, MP4, WebM; programs refused); a picture is copied once, the original is untouched and only MyPet's copy is deleted; files that aren't what their name says are refused; scenes, the default scene, and the Windows wallpaper saved only once |
+| `apps/desktop/src/main/native/desktop-helper.test.ts` | 4 | The helper client: line splitting, command encoding (only safe words), not available off Windows, window handles from Electron's native handle |
 | `apps/desktop/src/main/worker/worker-client.test.ts` | 13 | Worker client against a fake worker: start on demand, serial jobs, progress, errors, cancel then kill after a grace period, crash recovery and restart, late exit events from a replaced process, idle shutdown, environment allowlist, home-folder redaction in messages; plus the **real Python worker** answering `hello` and refusing a path outside the data folder |
 
 ### Worker tests (pytest), 34 tests, `services/worker/tests`
@@ -59,7 +62,7 @@ log is attached to the Playwright report.
 The synthetic test photo is the licensed sample cat pasted onto a generated background; no
 personal media is used anywhere in the tests.
 
-### UI tests (Playwright driving Electron), 12 tests (one Windows-only)
+### UI tests (Playwright driving Electron), 14 tests (two Windows-only)
 
 `apps/desktop/e2e/app.spec.ts`:
 
@@ -80,17 +83,24 @@ personal media is used anywhere in the tests.
 | Petting and activity settings | Stroking the mouse back and forth over the sample cat shows floating hearts and the *petted* reaction; the hearts disappear; with reactions turned off nothing happens; **Pets do things on their own** off is saved across a restart |
 | Walking | A pet made from **synthetic** frames (a drawn blob, not an animal) gets an approved walking animation through the real worker; its page reports it as walking; **Preview** walking moves the pet window sideways (by more than 20 px), at the same height, within the display's work area; when it stops, the saved position matches where it is; turning off "walk around" reports it staying in place |
 
+`apps/desktop/e2e/wallpaper.spec.ts`:
+
+| Test | What it checks |
+|---|---|
+| Scene wallpaper with the sample pet | On Linux the page says live wallpapers aren't available and the switch and **Restore** are disabled → a *Starry night* scene is added and the pet on the desktop joins it → **Preview** opens a window titled "Wallpaper preview (not your real wallpaper)" with the preview note → the canvas has a sky and a ground of different colours and changes over 0.7 s (it moves) → the pet stands on the ground inside the window → stroking it there shows hearts and *petted*, and the engine reports it → changing the scene updates the open preview → a picture is copied once (a second copy is reported as a duplicate), the user's file is unchanged, and a fake `.png` is refused → the picture shows in the preview → deleting removes MyPet's copy (not the user's file) and closes the preview → profiles survive a restart |
+
 `apps/desktop/e2e/windows-desktop.spec.ts` (Windows with the built helper only; skipped elsewhere):
 
 | Test | What it checks |
 |---|---|
+| Live wallpaper | Turning it on places a wallpaper window for the main display; a second copy of the helper reads its parent window, which must be the desktop's wallpaper layer (`WorkerW` or `Progman`); the Windows wallpaper was saved first; the sample pet lives in it; turning it off removes the window |
 | Desktop Only | The app reports the helper available; a second copy of the helper reads the real stacking order: with **Keep on top** the pet is topmost and nothing ordinary is above it; after **Desktop only** is turned on (with Notepad open) the pet is no longer topmost, is behind another window and still above the desktop window; turning it off makes it topmost again |
 
 `apps/desktop/e2e/create-pet.spec.ts` and `studio.spec.ts` (need the model; skipped without it):
 
 | Test | What it checks |
 |---|---|
-| Create My Pet, end to end | Profile form → the engine status says processing is local → a synthetic photo is added (a second copy is refused as a duplicate) → the **real worker and model** remove the background → the user's file is unchanged and the app's copy in `originals/` has the same SHA-256 → the cut-out is about 402 × 300 with a transparent corner and an opaque cat → the review page → the hand-editing brush erases part of the cat, and after **Save changes** the cut-out is narrower → gentle breathing is chosen → the pet appears in a transparent desktop window, labelled "Photo with simulated motion" → deleting the pet removes its window and folder while the user's photo stays |
+| Create My Pet, end to end | Profile form → the engine status says processing is local → a synthetic photo is added (a second copy is refused as a duplicate) → the **real worker and model** remove the background → the user's file is unchanged and the app's copy in `originals/` has the same SHA-256 → the cut-out is about 402 × 300 with a transparent corner and an opaque cat → the review page → the hand-editing brush erases part of the cat, and after **Save changes** the cut-out is narrower → gentle breathing is chosen → the pet appears in a transparent desktop window, labelled "Photo with simulated motion" → **Duplicate** makes "Biscuit (copy)" with its own folder, off the desktop; deleting the copy leaves Biscuit's files → deleting the pet removes its window and folder while the user's photo stays |
 | Animation Studio, end to end | All media is **synthetic** (the licensed sample cat moving over a generated background, made by `e2e/fixtures/make_media.py`). A 3-second MP4 is added (a second copy is refused) → its length, size, frame rate and 12 preview images are read by the worker → the clip dialog (the built-in player can't play this MPEG-4 Part 2 file, so the previews are shown instead) makes 0.0–0.5 s at 8 fps = 4 frames → the **real model** removes the background from each frame; the result has a transparent corner and an opaque cat, and is **not used until approved** → the editor shows all frames; **Looks good, use it** approves it for *Walking* and the pet's label becomes "Real movement from video" → an animated PNG (6 frames, timing read from the file) and 6 frame images are imported with their transparency kept; retrying a finished animation is refused → where `ffmpeg` with VP9 is installed, a transparent WebM is decoded in the app and imported with its alpha (skipped, and noted, elsewhere) → with the APNG used for *Idle*, the pet goes on the desktop, **Preview** shows walking in the pet window and it returns to idle by itself → trims beyond the last frame are refused → removing the video keeps the animation made from it and leaves the user's file unchanged → deleting the idle animation clears that behaviour → no page errors in the app window |
 
 ## Latest results
@@ -304,3 +314,10 @@ the PC's processor.
 | W54 | With Desktop only on, click the pet and drag it | Can be petted and dragged on the bare desktop; goes back behind windows once another app is used |
 | W55 | Restart Explorer (Task Manager → Windows Explorer → Restart) with Desktop only on | Pet stays behind windows afterwards |
 | W56 | Start a full-screen game or a full-screen video with a pet walking | Pet stops while it is full screen and resumes afterwards |
+| W57 | Wallpapers → add *Sunny meadow* → turn on **Live wallpaper** | The scene appears behind the desktop icons (icons stay clickable and on top); the taskbar stays visible; the pet stands above the taskbar |
+| W58 | Stroke a wallpaper pet with the mouse over the bare desktop; click it | Hearts and *petted*; a click gets its attention; nothing happens while the mouse is over an app window |
+| W59 | Add your own photo and an MP4 video as wallpapers, switch between them | Both show full screen; the video loops silently; CPU use stays reasonable (note it) |
+| W60 | Two monitors with different scaling (e.g. 100 % and 150 %): a different wallpaper on each | Each fills its own monitor exactly, no gaps or overlap |
+| W61 | Restart Windows Explorer with the live wallpaper on; sleep and wake the computer | The live wallpaper comes back by itself within a few seconds |
+| W62 | **Set as Windows wallpaper** on a picture, then **Restore original wallpaper** | Windows shows that picture (also with MyPet closed); after Restore the original picture and its fit are back and the live wallpaper is off |
+| W63 | Turn the live wallpaper off; quit MyPet with it on | The normal Windows wallpaper shows again, with no frozen frame left behind |

@@ -56,6 +56,19 @@ Photos and videos are processed by a separate Python program bundled with the ap
 | Videos are served to the app's own pages only from the pets folder, only as video types, with validated byte ranges; other files and folders are refused as before | `main/asset-path.ts`, `main/protocol.ts` |
 | Paths stored with videos (preview image names) are checked against the names the app itself writes before they are turned into URLs | `main/services/animation-meta.ts` |
 
+## The desktop helper and live wallpaper
+
+| Measure | Where |
+|---|---|
+| The helper only acts on commands from MyPet over stdin; it has no network code and opens no files except reading/writing the Windows wallpaper setting when asked | `native/desktop-helper/DesktopHelper.cs` |
+| It only moves windows that belong to the MyPet process that started it | `Ours()` in the helper |
+| Command arguments are plain words (`[A-Za-z0-9+/=._-]`); paths are sent base64-encoded | `main/native/desktop-helper.ts` |
+| Mouse: position and main button only, only while the mouse is over the bare desktop, only while a live wallpaper with pets is on and **Pets react to the mouse** is on. Keys, other apps' contents and screenshots are never read | `PollPointer()` in the helper, `wallpaper-window.ts` |
+| The Windows wallpaper is changed only by **Set as Windows wallpaper** and **Restore original wallpaper**; the original is saved once, before the first change | `main/controller.ts`, `services/wallpaper-service.ts` |
+| Wallpaper files are recognised by their first bytes, copied into the app's folder (the user's file is never changed), at most 1 GB, and served only from that folder | `services/wallpaper-service.ts`, `main/asset-path.ts` |
+| The wallpaper page is sandboxed like the pet window; its bridge can only report pointer events on its own pets | `preload/wallpaper.ts`, `main/wallpaper-ipc.ts` |
+| The helper is unsigned like the rest of the app | |
+
 ## Known gaps
 
 - **The installer is not code-signed.** Windows SmartScreen will warn on first run. Signing

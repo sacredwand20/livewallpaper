@@ -3,6 +3,7 @@ import type Database from 'better-sqlite3'
 import {
   AnimationRepository,
   BehaviorRepository,
+  duplicatePetRows,
   MediaRepository,
   PetRepository,
   PoseRepository,
@@ -78,7 +79,7 @@ export class PetService {
   private readonly builtins: Map<string, BuiltinPet>
 
   constructor(
-    db: Database.Database,
+    private readonly db: Database.Database,
     builtins: BuiltinPet[],
     readonly files: PetFiles,
   ) {
@@ -561,6 +562,34 @@ export class PetService {
       if (!a.approved) throw new Error('Approve this animation before using it.')
     }
     this.behaviors.assign(petId, behavior, assignment)
+  }
+
+  /**
+   * Make an independent copy of one of the user's pets: profile, behaviour settings, photos, cut-outs and
+   * animations, all under new ids, so changing or deleting either pet never affects the other. The copy
+   * gets a new name and starts off the desktop; nothing existing is overwritten.
+   */
+  async duplicate(id: string): Promise<PetRecord> {
+    const p = this.require(id)
+    if (p.origin === 'builtin') throw new Error("Sample pets can't be copied. Create your own pet instead.")
+    const poses = this.poses.listForPet(id)
+    const anims = this.animations.listForPet(id)
+    if ([...poses, ...anims].some((x) => x.status === 'pending')) throw new Error(`${p.name} is still being prepared. Try again when processing has finished.`)
+    const ids = new Map<string, string>()
+    for (const x of [...this.media.listForPet(id), ...poses, ...anims]) ids.set(x.id, randomUUID())
+    const newId = randomUUID()
+    const taken = new Set(this.pets.list().map((x) => x.name.toLowerCase()))
+    const base = p.name.slice(0, 50)
+    let name = `${base} (copy)`
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base} (copy ${n})`
+    await this.files.copyPet(id, newId, ids)
+    try {
+      duplicatePetRows(this.db, id, newId, name, ids)
+    } catch (err) {
+      await this.files.removePet(newId)
+      throw err
+    }
+    return this.require(newId)
   }
 
   /** Remove a pet and the app's copies of its photos and videos (the user's own files elsewhere are untouched). */

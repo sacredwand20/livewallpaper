@@ -435,3 +435,38 @@ export class BehaviorRepository {
       .run(petId, behavior, asset.kind, asset.id)
   }
 }
+
+/**
+ * Copy a pet's rows (profile, placement, media, poses, animations, behaviours) to a new pet,
+ * giving every copied row a new id. Ids inside stored file names and JSON are replaced too, so
+ * the copy points at its own files (which the caller copies under the new ids first). One transaction.
+ * `assetIds` maps every media, pose and animation id of the pet to its new id.
+ */
+export function duplicatePetRows(db: DB, fromId: string, toId: string, name: string, assetIds: ReadonlyMap<string, string>): void {
+  const ids = new Map<string, string>([[fromId, toId], ...assetIds])
+  const remap = (v: unknown): unknown => {
+    if (typeof v !== 'string') return v
+    let out = v
+    for (const [a, b] of ids) if (out.includes(a)) out = out.split(a).join(b)
+    return out
+  }
+  const copy = (table: string, where: string, args: unknown[], patch: (row: Record<string, unknown>) => void): void => {
+    const rows = db.prepare(`SELECT * FROM ${table} WHERE ${where}`).all(...args) as Record<string, unknown>[]
+    for (const row of rows) {
+      patch(row)
+      const cols = Object.keys(row)
+      db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).run(...cols.map((c) => remap(row[c])))
+    }
+  }
+  db.transaction(() => {
+    const t = new Date().toISOString()
+    copy('pets', 'id = ?', [fromId], (r) => {
+      Object.assign(r, { name, origin: 'user', builtin_key: null, created_at: t, updated_at: t })
+    })
+    copy('pet_placement', 'pet_id = ?', [fromId], (r) => {
+      Object.assign(r, { is_active: 0, is_hidden: 0, activated_at: null, updated_at: t })
+    })
+    // Media first (poses and animations refer to it).
+    for (const table of ['pet_media', 'pet_poses', 'pet_animations', 'pet_behaviors']) copy(table, 'pet_id = ?', [fromId], () => {})
+  })()
+}

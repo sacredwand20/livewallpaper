@@ -3,8 +3,9 @@
 _Last updated: 16 December 2026. Current phase: **Phase 1**, working through the authorised
 priorities P1–P6. **P1 (your own pet from photos)** passes the automated tests on Linux and on
 the Windows CI runner. **P2 (real movement from videos, Animation Studio)** passes the automated
-tests in the Linux container and on the Windows CI runner. Nothing has been checked by hand on a
-real Windows PC yet._
+tests in the Linux container and on the Windows CI runner. **P3 (a pet that lives on the
+desktop)** and **P4 (Desktop Only mode, live wallpaper)** pass the automated tests on both too.
+Nothing has been checked by hand on a real Windows PC yet._
 
 ## Verified Complete
 
@@ -29,13 +30,23 @@ real Windows PC yet._
   the bundled runtime, including the Animation Studio test (54.5 s); the unsigned installer built
   (370,678,399 bytes, SHA-256 in TESTING.md); the packaged smoke test passed (12.7 s).
 
+- **P3, both platforms** (commits `004e23b`, `941b829`, `b52cd04`; Windows CI run 49791928987):
+  behaviour engine, reactions, routines, away naps, pause on lock/sleep/tray, menus and tray for
+  several pets, limit of 5, pet and activity settings, Home shows each pet's activity; installer
+  `MyPetDesktop-Setup-0.3.0-x64.exe` built (SHA-256 in TESTING.md).
+- **P4, Windows CI runner** (commit `4a0cc27`, run 49798629609): the desktop helper built from
+  source and its smoke test passed (7/7 replies); **14/14 UI tests on Windows**, including Desktop
+  Only (the pet window stays behind other windows and above the desktop) and the live wallpaper
+  test (the wallpaper window becomes a child of the desktop's WorkerW/Progman layer, the original
+  Windows wallpaper is saved, turning it off removes the window); 129 unit tests (1 skipped:
+  Linux-only); installer built. Linux CI run 49798629465 passed.
+
 ## In Progress
 
-- **P3 a pet that lives on the desktop** (commits `004e23b`, `941b829`): behaviour engine,
-  reactions, routines, away naps, pause on lock/sleep/tray, menus and tray for several pets,
-  limit of 5, pet and activity settings, Home shows each pet's activity. Linux: 121/121 unit
-  tests, 11/11 UI tests. **Windows CI run 49791928987 (`b52cd04`): 11/11 UI tests, installer
-  `MyPetDesktop-Setup-0.3.0-x64.exe` built** (SHA-256 in TESTING.md). W43–W52 pending.
+- **P3/P4 additions** (after `4a0cc27`): daily routine (morning/day/evening/night) that can be
+  turned off per pet, quiet hours, favourite activities, pets on the same screen greeting each
+  other, and **Duplicate pet** (a separate pet with its own copies of every file). Linux: 138/138
+  unit tests.
 
 - **Manual Windows checklist** W1–W42 in [TESTING.md](TESTING.md) (W33–W42 are new for P2):
   needs you, on your PC, with the installer artifact.
@@ -44,10 +55,6 @@ real Windows PC yet._
 
 In the authorised order:
 
-- **P3 remaining:** Home page with several pets and their current activity; fullscreen and
-  battery awareness; quiet hours for reactions; pet-to-pet interactions; P3 Windows CI record.
-- **P4 Desktop wallpaper:** Desktop Only mode and interactive live wallpaper (Windows-native,
-  isolated, with Restore Original Wallpaper).
 - **P5 Companion features:** optional AI chat (secure key storage, explicit consent), optional AI
   animation generation, reminders and productivity, sounds, optional pet care.
 - **P6 Production quality:** import/export and backup, diagnostics, performance presets,
@@ -64,14 +71,19 @@ In the authorised order:
 
 ## Manual Verification Required
 
-All of W1–W52 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
+All of W1–W63 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
 photos (W23) and videos (W33–W38), speed on your PC (W26, W36), HEIC (W22), and that deleting
 pets and videos keeps your originals (W29, W41).
 
 ## Known Limitations
 
-- **Fullscreen apps and games** aren't detected yet; pets keep running (they pause when the
-  screen is locked or the computer sleeps, or with **Pause pets**).
+- **Fullscreen apps and games** are detected on Windows only (through the desktop helper); pets and
+  the live wallpaper pause while one is in front when **Pause in fullscreen apps** is on.
+- **Live wallpaper** works on Windows only. It places a window inside the desktop's wallpaper
+  layer (WorkerW/Progman), an undocumented but long-standing technique: the app checks the result,
+  shows "Couldn't place" if it fails, and never falls back to a window over your apps. It is not
+  a Windows wallpaper file; **Set as Windows wallpaper** (static pictures) and **Restore original**
+  are separate, documented calls. Other platforms show a preview window only.
 - **Photo pets don't walk.** Their movement is simulated (breathing, small sways) and labelled as
   such. Real movement comes from the user's own videos (Animation Studio), labelled "Real
   movement from video".
@@ -102,5 +114,6 @@ pets and videos keeps your originals (W29, W41).
 
 ## Continuation Point
 
-If this session ends (prompt in [CONTINUATION_PROMPT.md](CONTINUATION_PROMPT.md)), continue with P4 (Desktop Only mode with a
-Windows-native helper, interactive live wallpaper with Restore Original Wallpaper), then P5 and P6.
+If this session ends (prompt in [CONTINUATION_PROMPT.md](CONTINUATION_PROMPT.md)), continue with P5 (reminders, Pomodoro and
+tasks with speech bubbles; optional pet care; sounds; AI companion chat; optional AI animation
+generation), then P6.

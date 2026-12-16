@@ -33,6 +33,7 @@ const api: MyPetApi = {
   updatePetProfile: (id, patch) => invoke(P.petUpdateProfile, id, patch),
   updatePetBehavior: (id, patch) => invoke(P.petUpdateBehavior, id, patch),
   deletePet: (id) => invoke(P.petDelete, id),
+  duplicatePet: (id) => invoke(P.petDuplicate, id),
   setPetActive: (id, on) => invoke(P.petSetActive, id, on),
   setPetHidden: (id, on) => invoke(P.petSetHidden, id, on),
   setMainPose: (id, pose) => invoke(P.petSetMainPose, id, pose),

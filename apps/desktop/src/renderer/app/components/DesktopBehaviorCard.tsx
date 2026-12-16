@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BEHAVIOR_LABELS, MAX_MEALTIMES, WALK_SPEED_MAX, WALK_SPEED_MIN, type PetBehaviorSettings, type PetDetail } from '@mypet/shared-types'
+import { BEHAVIOR_LABELS, MAX_FAVORITES, MAX_MEALTIMES, WALK_SPEED_MAX, WALK_SPEED_MIN, type PetBehaviorSettings, type PetDetail } from '@mypet/shared-types'
 import { useApp } from '../state'
 import { Badge, Button, Card, SectionTitle, Slider, Switch, inputClass } from '../ui'
 
@@ -52,6 +52,37 @@ export function DesktopBehaviorCard({ pet }: { pet: PetDetail }) {
         <Switch label="Turn around by mirroring" description="Flips its picture when it walks the other way." checked={b.allowMirror} onChange={(v) => save({ allowMirror: v })} />
         <Slider label="Walking speed" value={b.walkSpeed} min={WALK_SPEED_MIN} max={WALK_SPEED_MAX} step={0.05} format={(v) => `${Math.round(v * 100)}%`} onCommit={(walkSpeed) => save({ walkSpeed })} />
         <div className="py-3">
+          <p className="text-sm font-medium">Favourite things to do</p>
+          <p className="mt-0.5 text-sm text-muted">Chosen more often (up to {MAX_FAVORITES}). Only things {pet.name} has its own artwork for.</p>
+          {tricks.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">Nothing to choose yet: add poses or animations first.</p>
+          ) : (
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Favourite things to do">
+              {tricks.map((x) => {
+                const on = b.favorites.includes(x)
+                return (
+                  <button
+                    key={x}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={!on && b.favorites.length >= MAX_FAVORITES}
+                    onClick={() => save({ favorites: on ? b.favorites.filter((f) => f !== x) : [...b.favorites, x] })}
+                    className={`rounded-full border px-3 py-1 text-sm ${on ? 'border-accent bg-accent text-accent-ink' : 'border-line hover:bg-soft'} disabled:opacity-50`}
+                  >
+                    {BEHAVIOR_LABELS[x]}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+        <Switch
+          label="Daily routine"
+          description="Livelier in the day, stretching in the morning, calmer in the evening, plus the bedtime and mealtimes below. Off: the same all day."
+          checked={b.routines}
+          onChange={(v) => save({ routines: v })}
+        />
+        <div className={b.routines ? 'py-3' : 'py-3 opacity-60'}>
           <Switch label="Bedtime" description="Mostly sleeps at these times (if it has sleeping artwork)." checked={b.bedtime !== null} onChange={(v) => save({ bedtime: v ? { from: '23:00', to: '07:00' } : null })} />
           {b.bedtime && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -62,7 +93,7 @@ export function DesktopBehaviorCard({ pet }: { pet: PetDetail }) {
             </div>
           )}
         </div>
-        <div className="py-3">
+        <div className={b.routines ? 'py-3' : 'py-3 opacity-60'}>
           <p className="text-sm font-medium">Mealtimes</p>
           <p className="mt-0.5 text-sm text-muted">Likes to eat and drink around these times (if it has artwork for it).</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">

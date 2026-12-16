@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Clapperboard, Eye, EyeOff, Monitor, MonitorOff, Trash2 } from 'lucide-react'
+import { ArrowLeft, Clapperboard, Copy, Eye, EyeOff, Monitor, MonitorOff, Trash2 } from 'lucide-react'
 import { PHOTO_MOTIONS, VISUAL_KIND_LABELS, type PetDetail, type PhotoMotion } from '@mypet/shared-types'
 import { usePet } from '../hooks'
 import { useApp } from '../state'
@@ -50,6 +50,13 @@ export function PetDetailPage() {
   }
   const setMotion = (photoMotion: PhotoMotion): void => {
     void guard(() => api.updatePetBehavior(pet.id, { photoMotion }))
+  }
+  const duplicate = async (): Promise<void> => {
+    const copy = await guard(() => api.duplicatePet(pet.id))
+    if (!copy) return
+    toast('info', `Made ${copy.name}. Changes to one pet don't affect the other.`)
+    await refreshPets()
+    navigate({ page: 'pet', petId: copy.id })
   }
   const remove = async (): Promise<void> => {
     setConfirmDelete(false)
@@ -185,6 +192,18 @@ export function PetDetailPage() {
               })
             }}
           />
+        </Card>
+      )}
+
+      {!builtin && (
+        <Card>
+          <SectionTitle hint="Makes a separate pet with its own copies of the photos, cut-outs, animations and settings. Handy for trying a different personality or look.">
+            Duplicate {pet.name}
+          </SectionTitle>
+          <Button onClick={() => void duplicate()}>
+            <Copy size={16} aria-hidden="true" />
+            Duplicate {pet.name}
+          </Button>
         </Card>
       )}
 

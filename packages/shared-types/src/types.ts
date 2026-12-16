@@ -153,6 +153,8 @@ export interface MyPetApi {
   updatePetProfile(petId: string, patch: PetProfilePatch): Promise<PetDetail>
   updatePetBehavior(petId: string, patch: Partial<PetBehaviorSettings>): Promise<PetDetail>
   deletePet(petId: string): Promise<void>
+  /** Copy one of the user's pets, with its own copies of every photo, cut-out and animation. */
+  duplicatePet(petId: string): Promise<PetDetail>
   setPetActive(petId: string, active: boolean): Promise<void>
   setPetHidden(petId: string, hidden: boolean): Promise<void>
   setMainPose(petId: string, poseId: string): Promise<PetDetail>

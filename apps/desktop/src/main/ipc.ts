@@ -72,6 +72,7 @@ export interface AppHandlers {
   updatePetProfile(petId: string, patch: PetProfilePatch): PetDetail
   updatePetBehavior(petId: string, patch: Partial<PetBehaviorSettings>): PetDetail
   deletePet(petId: string): Promise<void>
+  duplicatePet(petId: string): Promise<PetDetail>
   setPetActive(petId: string, active: boolean): void
   setPetHidden(petId: string, hidden: boolean): void
   setMainPose(petId: string, poseId: string): PetDetail
@@ -137,6 +138,7 @@ export function registerIpc(app: AppHandlers, pets: PetWindowManager): void {
   handle(P.petUpdateProfile, (id, patch) => app.updatePetProfile(PetIdSchema.parse(id), PetProfilePatchSchema.parse(patch)))
   handle(P.petUpdateBehavior, (id, patch) => app.updatePetBehavior(PetIdSchema.parse(id), PetBehaviorPatchSchema.parse(patch)))
   handle(P.petDelete, (id) => app.deletePet(PetIdSchema.parse(id)))
+  handle(P.petDuplicate, (id) => app.duplicatePet(PetIdSchema.parse(id)))
   handle(P.petSetActive, (id, on) => app.setPetActive(PetIdSchema.parse(id), BooleanSchema.parse(on)))
   handle(P.petSetHidden, (id, on) => app.setPetHidden(PetIdSchema.parse(id), BooleanSchema.parse(on)))
   handle(P.petSetMainPose, (id, pose) => app.setMainPose(PetIdSchema.parse(id), UuidSchema.parse(pose)))

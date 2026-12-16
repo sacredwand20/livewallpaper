@@ -1,7 +1,7 @@
 import { FolderOpen } from 'lucide-react'
 import { PET_OPACITY_MAX, PET_OPACITY_MIN, PET_SCALE_MAX, PET_SCALE_MIN, type Theme } from '@mypet/shared-types'
 import { useApp } from '../state'
-import { Button, Card, Kbd, SectionTitle, Slider, Switch, cx } from '../ui'
+import { Button, Card, Kbd, SectionTitle, Slider, Switch, cx, inputClass } from '../ui'
 import { PageHeader } from './Home'
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -131,6 +131,34 @@ export function SettingsPage() {
             disabled={!info.desktopHelperAvailable}
             onChange={(v) => void updateSettings({ activity: { pauseInFullscreen: v } })}
           />
+          <div className="py-3">
+            <Switch
+              label="Quiet hours"
+              description="Pets stay calm at these times: no running about and fewer lively moves."
+              checked={settings.activity.quietHours !== null}
+              onChange={(v) => void updateSettings({ activity: { quietHours: v ? { from: '22:00', to: '07:00' } : null } })}
+            />
+            {settings.activity.quietHours && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <label htmlFor="quiet-from">From</label>
+                <input
+                  id="quiet-from"
+                  type="time"
+                  className={inputClass + ' w-32'}
+                  value={settings.activity.quietHours.from}
+                  onChange={(e) => e.target.value && void updateSettings({ activity: { quietHours: { from: e.target.value, to: settings.activity.quietHours?.to ?? '07:00' } } })}
+                />
+                <label htmlFor="quiet-to">to</label>
+                <input
+                  id="quiet-to"
+                  type="time"
+                  className={inputClass + ' w-32'}
+                  value={settings.activity.quietHours.to}
+                  onChange={(e) => e.target.value && void updateSettings({ activity: { quietHours: { from: settings.activity.quietHours?.from ?? '22:00', to: e.target.value } } })}
+                />
+              </div>
+            )}
+          </div>
           <Slider
             label="Away after"
             value={settings.activity.awayMinutes}
