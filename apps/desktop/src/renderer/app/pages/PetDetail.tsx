@@ -8,6 +8,7 @@ import { PhotoDrop } from '../components/PhotoDrop'
 import { PoseCard } from '../components/PoseCard'
 import { PoseEditor } from '../components/PoseEditor'
 import { ProfileForm } from '../components/ProfileForm'
+import { DesktopBehaviorCard } from '../components/DesktopBehaviorCard'
 import { MOTION_INFO, MotionPreview } from './CreatePet'
 
 const api = window.mypet
@@ -161,6 +162,8 @@ export function PetDetailPage() {
           </div>
         </Card>
       )}
+
+      {!builtin && <DesktopBehaviorCard pet={pet} />}
 
       {!builtin && (
         <Card className="mb-5">

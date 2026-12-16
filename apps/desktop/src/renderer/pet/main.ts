@@ -52,7 +52,7 @@ async function start(): Promise<void> {
     if (dragging) return
     setHover(hits(e))
     // Stroking the mouse back and forth over the pet counts as petting it.
-    if (hovering && e.buttons === 0 && strokes.feed(e.screenX, e.timeStamp)) host.petted()
+    if (hovering && e.buttons === 0 && strokes.feed(e.clientX, e.timeStamp)) host.petted()
   })
   document.addEventListener('mouseleave', () => {
     if (!dragging) setHover(false)

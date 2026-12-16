@@ -109,6 +109,34 @@ export function SettingsPage() {
       </Card>
 
       <Card className="mb-5">
+        <SectionTitle hint="Each pet's own settings are on its page in My Pets.">Pet activity</SectionTitle>
+        <div className="divide-y divide-line">
+          <Switch
+            label="Pets do things on their own"
+            description="Sitting, sleeping, walking and more, depending on each pet's personality and the artwork it has. When off, pets stay in their idle pose."
+            checked={settings.activity.autonomous}
+            onChange={(v) => void updateSettings({ activity: { autonomous: v } })}
+          />
+          <Switch
+            label="Nap while I'm away"
+            description="Pets with sleeping artwork sleep when the keyboard and mouse haven't been used for a while. Only that idle time is read."
+            checked={settings.activity.sleepWhenAway}
+            onChange={(v) => void updateSettings({ activity: { sleepWhenAway: v } })}
+          />
+          <Slider
+            label="Away after"
+            value={settings.activity.awayMinutes}
+            min={1}
+            max={60}
+            step={1}
+            format={(v) => `${v} min`}
+            disabled={!settings.activity.sleepWhenAway}
+            onCommit={(awayMinutes) => void updateSettings({ activity: { awayMinutes } })}
+          />
+        </div>
+      </Card>
+
+      <Card className="mb-5">
         <SectionTitle>Startup</SectionTitle>
         <div className="divide-y divide-line">
           <Switch

@@ -82,6 +82,8 @@ test('Animation Studio: video to animation, approve, behaviours, imports, deskto
   page.on('console', (m) => {
     if (m.type() === 'error') pageErrors.push(m.text())
   })
+  // Keep the pet from choosing its own behaviours, so the checks below see only what the test asks for.
+  await page.evaluate(() => window.mypet.updateSettings({ activity: { autonomous: false, sleepWhenAway: false } }))
   const petId = await page.evaluate(
     async () =>
       (
