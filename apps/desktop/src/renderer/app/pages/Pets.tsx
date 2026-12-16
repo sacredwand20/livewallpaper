@@ -1,43 +1,65 @@
-import { ImagePlus } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import { VISUAL_KIND_LABELS } from '@mypet/shared-types'
 import { useApp } from '../state'
-import { Button, Card, ComingBadge, PetPreview, StatusBadge } from '../ui'
+import { Badge, Button, Card, PetPreview, StatusBadge } from '../ui'
 import { PageHeader } from './Home'
 
 export function PetsPage() {
-  const { pets, settings, activatePet } = useApp()
+  const { pets, settings, guard, navigate, refreshPets } = useApp()
   const visible = settings?.display.petVisible ?? true
+  const setActive = async (id: string, on: boolean): Promise<void> => {
+    await guard(() => window.mypet.setPetActive(id, on))
+    await refreshPets()
+  }
 
   return (
     <>
-      <PageHeader title="My Pets" subtitle="Pick which pet appears on your desktop." />
+      <PageHeader title="My Pets" subtitle="Choose which pets appear on your desktop. You can have more than one." />
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {pets.map((p) => (
           <li key={p.id}>
             <Card className="flex h-full flex-col p-4">
-              <PetPreview url={p.previewUrl} name={p.name} className="h-44 p-2" />
+              <button type="button" className="text-left" onClick={() => navigate({ page: 'pet', petId: p.id })} aria-label={`Open ${p.name}`}>
+                <PetPreview url={p.previewUrl} name={p.name} className="h-44 p-2" />
+              </button>
               <div className="mt-3 flex items-center justify-between gap-2">
                 <h2 className="truncate text-base font-semibold">{p.name}</h2>
                 {p.origin === 'builtin' && <span className="text-xs text-muted">Sample</span>}
               </div>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {p.ready && <Badge title={VISUAL_KIND_LABELS[p.visualKind].hint}>{VISUAL_KIND_LABELS[p.visualKind].label}</Badge>}
+                {p.processing && <Badge tone="warn">Processing…</Badge>}
+                {!p.ready && !p.processing && <Badge tone="warn">Needs a photo</Badge>}
+              </div>
               {p.note && <p className="mt-1 text-sm text-muted">{p.note}</p>}
-              <div className="mt-auto pt-4">
+              <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                 {p.isActive ? (
-                  <StatusBadge>{visible ? 'On your desktop' : 'Chosen (hidden)'}</StatusBadge>
-                ) : (
-                  <Button variant="primary" onClick={() => void activatePet(p.id)}>
+                  <>
+                    {visible && !p.isHidden ? <StatusBadge>On your desktop</StatusBadge> : <Badge tone="warn">Hidden</Badge>}
+                    <Button variant="ghost" className="ml-auto px-3 py-1.5" onClick={() => void setActive(p.id, false)}>
+                      Remove
+                    </Button>
+                  </>
+                ) : p.ready ? (
+                  <Button variant="primary" onClick={() => void setActive(p.id, true)}>
                     Put on desktop
                   </Button>
+                ) : (
+                  <Button onClick={() => navigate({ page: 'pet', petId: p.id })}>Continue setting up</Button>
                 )}
               </div>
             </Card>
           </li>
         ))}
         <li>
-          <div className="flex h-full min-h-72 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-line p-6 text-center">
-            <ImagePlus size={28} className="text-muted" aria-hidden="true" />
-            <p className="text-sm font-medium">Add a pet from your own photos</p>
-            <ComingBadge>Coming in milestone 1B</ComingBadge>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('create')}
+            className="flex h-full min-h-72 w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-line p-6 text-center hover:bg-soft"
+          >
+            <Plus size={28} className="text-muted" aria-hidden="true" />
+            <span className="text-sm font-medium">Create a pet from your own photos</span>
+          </button>
         </li>
       </ul>
     </>

@@ -1,4 +1,16 @@
 import type { InteractionMode, Settings, SettingsPatch } from './settings'
+import type {
+  Behavior,
+  BehaviorAssignment,
+  PetBehaviorSettings,
+  PetDetail,
+  PetProfile,
+  PetProfilePatch,
+  PoseMeta,
+  VisualKind,
+  VisualModel,
+} from './pets'
+import type { FilePickKind } from './ipc'
 
 export interface Point {
   x: number
@@ -18,8 +30,16 @@ export interface PetSummary {
   species: string
   origin: PetOrigin
   isActive: boolean
-  /** mypet-asset:// URL of the pet's main transparent image. */
-  previewUrl: string
+  isHidden: boolean
+  /** mypet-asset:// URL of the pet's main transparent image, or null while it's still being made. */
+  previewUrl: string | null
+  /** True when the pet has at least one finished cut-out or animation to show. */
+  ready: boolean
+  /** True while photos or videos are still being processed. */
+  processing: boolean
+  visualKind: VisualKind
+  poseCount: number
+  animationCount: number
   /** Short note shown under the name, e.g. the licence of a sample pet. */
   note: string | null
   createdAt: string
@@ -64,7 +84,7 @@ export interface AppInfo {
   launchAtLoginSupported: boolean
 }
 
-export type AppPage = 'home' | 'pets' | 'settings' | 'help'
+export type AppPage = 'home' | 'pets' | 'create' | 'pet' | 'studio' | 'wallpapers' | 'activities' | 'companion' | 'settings' | 'help'
 
 /** Hit testing used by the overlay: per-pixel alpha, or the whole window where forwarding is unsupported. */
 export type HitTestMode = 'alpha' | 'window'
@@ -72,7 +92,8 @@ export type HitTestMode = 'alpha' | 'window'
 export interface OverlayInit {
   petId: string
   name: string
-  imageUrl: string
+  model: VisualModel
+  scale: number
   opacity: number
   interaction: InteractionMode
   hitTestMode: HitTestMode
@@ -81,6 +102,15 @@ export interface OverlayInit {
 export interface OverlayUpdate {
   opacity?: number
   interaction?: InteractionMode
+  scale?: number
+  model?: VisualModel
+  name?: string
+  /** What the pet should do now (sent by the behaviour engine). */
+  play?: { behavior: Behavior; facing?: 'left' | 'right'; once?: boolean }
+  /** Short message shown in a speech bubble next to the pet. */
+  bubble?: { text: string; ms: number } | null
+  paused?: boolean
+  maxFps?: number
 }
 
 /** API exposed to the main app window by its preload script. */
@@ -100,6 +130,35 @@ export interface MyPetApi {
   onPetsChanged(cb: () => void): () => void
   onPlacementChanged(cb: (placement: PetPlacement) => void): () => void
   onNavigate(cb: (page: AppPage) => void): () => void
+  // ---- personalised pets ----
+  getPet(petId: string): Promise<PetDetail>
+  createPet(profile: PetProfile): Promise<PetDetail>
+  updatePetProfile(petId: string, patch: PetProfilePatch): Promise<PetDetail>
+  updatePetBehavior(petId: string, patch: Partial<PetBehaviorSettings>): Promise<PetDetail>
+  deletePet(petId: string): Promise<void>
+  setPetActive(petId: string, active: boolean): Promise<void>
+  setPetHidden(petId: string, hidden: boolean): Promise<void>
+  setMainPose(petId: string, poseId: string): Promise<PetDetail>
+  setProfilePose(petId: string, poseId: string): Promise<PetDetail>
+  assignBehavior(petId: string, behavior: Behavior, assignment: BehaviorAssignment | null): Promise<PetDetail>
+  /** Open a file chooser; returns the chosen paths (empty if cancelled). */
+  pickFiles(kind: FilePickKind): Promise<string[]>
+  /** Path of a file dropped onto the page. */
+  pathForFile(file: File): string
+  addPhotos(petId: string, paths: string[]): Promise<AddMediaResult>
+  editPose(poseId: string, edit: { softness?: number; edgeShift?: number; keep?: number[] | null }): Promise<void>
+  saveMask(poseId: string, png: Uint8Array): Promise<void>
+  resetMask(poseId: string): Promise<void>
+  cropPose(poseId: string, crop: CropRect | null): Promise<void>
+  retryPose(poseId: string): Promise<void>
+  replacePose(poseId: string, path: string): Promise<void>
+  deletePose(poseId: string): Promise<void>
+  updatePose(poseId: string, meta: PoseMeta): Promise<void>
+  listJobs(): Promise<JobInfo[]>
+  cancelJob(jobId: string): Promise<void>
+  engineStatus(): Promise<EngineStatus>
+  onJobsChanged(cb: (jobs: JobInfo[]) => void): () => void
+  onPetChanged(cb: (petId: string) => void): () => void
 }
 
 /** API exposed to the transparent pet window by its preload script. */
@@ -112,4 +171,40 @@ export interface PetHostApi {
   wheelResize(direction: 1 | -1): void
   ready(): void
   onUpdate(cb: (update: OverlayUpdate) => void): () => void
+}
+
+export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
+export type JobKind = 'photo' | 'edit' | 'video' | 'import' | 'preview'
+
+/** A background processing task (background removal, video processing...), for progress display. */
+export interface JobInfo {
+  id: string
+  petId: string
+  kind: JobKind
+  targetId: string | null
+  title: string
+  status: JobStatus
+  progress: number
+  stage: string
+  error: string | null
+  createdAt: string
+}
+
+/** Part of a photo to keep, as fractions (0..1) of the upright photo. */
+export interface CropRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface AddMediaResult {
+  added: number
+  problems: string[]
+}
+
+export interface EngineStatus {
+  available: boolean
+  message: string
+  details: Record<string, string>
 }

@@ -1,0 +1,305 @@
+import { z } from 'zod'
+import { PET_NAME_MAX } from './limits'
+
+export const SPECIES = ['cat', 'dog', 'rabbit', 'guinea-pig', 'bird', 'other'] as const
+export const SEXES = ['female', 'male', 'unknown'] as const
+export const PERSONALITIES = ['playful', 'calm', 'sleepy', 'curious', 'affectionate', 'independent'] as const
+export const RESTING_SPOTS = ['taskbar', 'left', 'right', 'anywhere'] as const
+export const FACINGS = ['left', 'right', 'front'] as const
+/** How a pet that only has photos moves: a still picture, or gentle simulated breathing. */
+export const PHOTO_MOTIONS = ['static', 'breathing', 'lively'] as const
+
+/**
+ * Behaviours the animation engine knows. A pet can do a behaviour only when one of its own
+ * photos (pose) or animations is assigned to it; another animal's artwork is never used.
+ */
+export const BEHAVIORS = [
+  'idle',
+  'walk',
+  'run',
+  'sit',
+  'lie',
+  'sleep',
+  'wake',
+  'stretch',
+  'look',
+  'groom',
+  'scratch',
+  'eat',
+  'drink',
+  'play',
+  'wag',
+  'roll',
+  'jump',
+  'petted',
+  'held',
+] as const
+
+export type Species = (typeof SPECIES)[number]
+export type Sex = (typeof SEXES)[number]
+export type Personality = (typeof PERSONALITIES)[number]
+export type RestingSpot = (typeof RESTING_SPOTS)[number]
+export type Facing = (typeof FACINGS)[number]
+export type PhotoMotion = (typeof PHOTO_MOTIONS)[number]
+export type Behavior = (typeof BEHAVIORS)[number]
+
+export const BEHAVIOR_LABELS: Readonly<Record<Behavior, string>> = {
+  idle: 'Idle / standing',
+  walk: 'Walking',
+  run: 'Running',
+  sit: 'Sitting',
+  lie: 'Lying down',
+  sleep: 'Sleeping',
+  wake: 'Waking up',
+  stretch: 'Stretching',
+  look: 'Looking around',
+  groom: 'Grooming',
+  scratch: 'Scratching',
+  eat: 'Eating',
+  drink: 'Drinking',
+  play: 'Playing',
+  wag: 'Tail wagging',
+  roll: 'Rolling over',
+  jump: 'Jumping',
+  petted: 'Being petted',
+  held: 'Being picked up',
+}
+
+export const PERSONALITY_LABELS: Readonly<Record<Personality, { label: string; hint: string }>> = {
+  playful: { label: 'Playful', hint: 'Moves and plays often' },
+  calm: { label: 'Calm', hint: 'Relaxed, moves now and then' },
+  sleepy: { label: 'Sleepy', hint: 'Naps a lot' },
+  curious: { label: 'Curious', hint: 'Explores and looks around' },
+  affectionate: { label: 'Affectionate', hint: 'Stays near your mouse' },
+  independent: { label: 'Independent', hint: 'Does its own thing' },
+}
+
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((s) => !Number.isNaN(Date.parse(s)) && s >= '1980-01-01' && s <= '2100-12-31', 'Invalid date')
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((s) => (s === '' ? null : s))
+    .nullable()
+
+export const PetProfileSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Give your pet a name.').max(PET_NAME_MAX),
+    species: z.enum(SPECIES),
+    breed: optionalText(60),
+    sex: z.enum(SEXES).nullable(),
+    birthday: isoDate.nullable(),
+    ageNote: optionalText(40),
+    personality: z.enum(PERSONALITIES),
+    activityLevel: z.number().int().min(1).max(5),
+    restingSpot: z.enum(RESTING_SPOTS),
+    notes: optionalText(500),
+  })
+  .strict()
+export type PetProfile = z.infer<typeof PetProfileSchema>
+export type PetProfileInput = z.input<typeof PetProfileSchema>
+
+export const PetProfilePatchSchema = PetProfileSchema.partial().strict()
+export type PetProfilePatch = z.infer<typeof PetProfilePatchSchema>
+
+export const DEFAULT_PROFILE: Readonly<Omit<PetProfile, 'name'>> = Object.freeze({
+  species: 'cat',
+  breed: null,
+  sex: null,
+  birthday: null,
+  ageNote: null,
+  personality: 'calm',
+  activityLevel: 3,
+  restingSpot: 'taskbar',
+  notes: null,
+})
+
+/** Per-pet behaviour preferences (stored as JSON on the pet). */
+export const PetBehaviorSettingsSchema = z.object({
+  photoMotion: z.enum(PHOTO_MOTIONS),
+  /** Mirror the pet when it turns to walk the other way. */
+  allowMirror: z.boolean(),
+  /** Walk around on its own (only when it has a walking animation or the user allows gliding). */
+  roam: z.boolean(),
+  /** A photo-only pet may glide across the screen (clearly not real walking). */
+  glideWhenNoWalk: z.boolean(),
+  followMouse: z.boolean(),
+  reactToMouse: z.boolean(),
+})
+export type PetBehaviorSettings = z.infer<typeof PetBehaviorSettingsSchema>
+export const DEFAULT_PET_BEHAVIOR: Readonly<PetBehaviorSettings> = Object.freeze({
+  photoMotion: 'breathing',
+  allowMirror: true,
+  roam: true,
+  glideWhenNoWalk: false,
+  followMouse: false,
+  reactToMouse: true,
+})
+export const PetBehaviorPatchSchema = PetBehaviorSettingsSchema.partial().strict()
+
+export type AssetStatus = 'pending' | 'ready' | 'failed'
+export type AssetKind = 'pose' | 'animation'
+export type LoopMode = 'loop' | 'pingpong' | 'once'
+export const LOOP_MODES = ['loop', 'pingpong', 'once'] as const
+
+/** One region found in a photo (e.g. one of two animals). */
+export interface PhotoComponent {
+  id: number
+  x: number
+  y: number
+  width: number
+  height: number
+  area: number
+}
+
+export interface PoseInfo {
+  id: string
+  petId: string
+  label: Behavior | null
+  facing: Facing
+  status: AssetStatus
+  error: string | null
+  isMain: boolean
+  isProfile: boolean
+  cutoutUrl: string | null
+  thumbUrl: string | null
+  sourceUrl: string | null
+  maskUrl: string | null
+  maskAutoUrl: string | null
+  /** The upright original photo (for cropping), when the browser can display it. */
+  originalUrl: string | null
+  originalName: string | null
+  /** Part of the upright original that is used (fractions 0..1), or null for the whole photo. */
+  crop: { x: number; y: number; width: number; height: number } | null
+  cutoutWidth: number
+  cutoutHeight: number
+  sourceWidth: number
+  sourceHeight: number
+  softness: number
+  edgeShift: number
+  keep: number[] | null
+  components: PhotoComponent[]
+  scale: number
+  createdAt: string
+}
+
+export interface AnimationInfo {
+  id: string
+  petId: string
+  name: string
+  source: 'video' | 'import' | 'generated'
+  status: AssetStatus
+  error: string | null
+  approved: boolean
+  frameCount: number
+  fps: number
+  width: number
+  height: number
+  anchorX: number
+  groundY: number
+  speed: number
+  scale: number
+  groundOffset: number
+  trimStart: number
+  trimEnd: number
+  loopMode: LoopMode
+  facing: Facing
+  thumbUrl: string | null
+  frameUrls: string[]
+  createdAt: string
+}
+
+export interface MediaInfo {
+  id: string
+  kind: 'photo' | 'video' | 'animation' | 'sound'
+  originalName: string
+  bytes: number
+  url: string | null
+  durationMs: number | null
+  width: number | null
+  height: number | null
+  createdAt: string
+}
+
+/** Honest label for how lifelike a pet's movement is. */
+export type VisualKind = 'sample' | 'static-photo' | 'simulated-photo' | 'video' | 'ai-generated'
+
+export const VISUAL_KIND_LABELS: Readonly<Record<VisualKind, { label: string; hint: string }>> = {
+  sample: { label: 'Sample', hint: 'A bundled sample, for trying the app.' },
+  'static-photo': { label: 'Still photo', hint: 'Your photo, shown still.' },
+  'simulated-photo': {
+    label: 'Photo with simulated motion',
+    hint: 'Your photo with gentle breathing and turning. It is not real walking.',
+  },
+  video: { label: 'Real movement from video', hint: 'Animations made from your own videos.' },
+  'ai-generated': { label: 'Includes AI-generated movement', hint: 'Some animations were generated by AI and may not look exactly like your pet.' },
+}
+
+export interface BehaviorAssignment {
+  kind: AssetKind
+  id: string
+}
+
+export interface PetDetail {
+  id: string
+  name: string
+  origin: 'user' | 'builtin'
+  profile: PetProfile
+  behavior: PetBehaviorSettings
+  visualKind: VisualKind
+  isActive: boolean
+  isHidden: boolean
+  previewUrl: string | null
+  poses: PoseInfo[]
+  animations: AnimationInfo[]
+  media: MediaInfo[]
+  behaviors: Partial<Record<Behavior, BehaviorAssignment>>
+  createdAt: string
+  updatedAt: string
+}
+
+/** Artwork the desktop window needs to draw a pet. */
+export interface VisualAsset {
+  key: string
+  kind: AssetKind
+  urls: string[]
+  fps: number
+  width: number
+  height: number
+  anchorX: number
+  groundY: number
+  /** On-screen height in CSS pixels at pet size 100%. */
+  displayHeight: number
+  facing: Facing
+  loopMode: LoopMode
+  speed: number
+}
+
+export interface VisualModel {
+  assets: VisualAsset[]
+  /** Space all assets fit in, measured from the feet (see @mypet/desktop-overlay modelBox). */
+  box: { halfWidth: number; above: number; below: number }
+  behaviors: Partial<Record<Behavior, string>>
+  defaultAsset: string
+  photoMotion: PhotoMotion
+  allowMirror: boolean
+}
+
+export const PoseMetaSchema = z
+  .object({
+    label: z.enum(BEHAVIORS).nullable().optional(),
+    facing: z.enum(FACINGS).optional(),
+    scale: z.number().min(0.2).max(5).optional(),
+  })
+  .strict()
+export type PoseMeta = z.infer<typeof PoseMetaSchema>
+
+export const BehaviorAssignmentSchema = z
+  .object({ kind: z.enum(['pose', 'animation']), id: z.uuid() })
+  .strict()
+  .nullable()

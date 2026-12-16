@@ -1,62 +1,8 @@
-import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, test, type ElectronApplication } from '@playwright/test'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-
-const appDir = resolve(__dirname, '..')
-const shotDir = process.env.MYPET_SCREENSHOT_DIR
-
-interface PetWindowInfo {
-  bounds: { x: number; y: number; width: number; height: number }
-  workArea: { x: number; y: number; width: number; height: number }
-  visible: boolean
-  onTop: boolean
-}
-
-async function launch(dataDir: string): Promise<ElectronApplication> {
-  const args = ['.']
-  // Linux test machines only: Chromium refuses to start as root, and Ubuntu 24.04 CI runners
-  // block its sandbox through AppArmor. The product itself never disables the sandbox.
-  if (process.platform === 'linux' && (process.getuid?.() === 0 || process.env.CI)) args.push('--no-sandbox')
-  return electron.launch({
-    args,
-    cwd: appDir,
-    env: { ...process.env, MYPET_DATA_DIR: dataDir, ELECTRON_RENDERER_URL: '' },
-  })
-}
-
-async function petWindow(app: ElectronApplication): Promise<PetWindowInfo | null> {
-  return app.evaluate(({ BrowserWindow, screen }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w.getTitle().endsWith('(desktop pet)'))
-    if (!win) return null
-    const bounds = win.getBounds()
-    return {
-      bounds,
-      workArea: screen.getDisplayMatching(bounds).workArea,
-      visible: win.isVisible(),
-      onTop: win.isAlwaysOnTop(),
-    }
-  })
-}
-
-async function petPage(app: ElectronApplication): Promise<Page> {
-  const find = (): Page | undefined => app.windows().find((p) => p.url().includes('/pet/index.html'))
-  await expect.poll(() => !!find(), { timeout: 15_000 }).toBe(true)
-  return find() as Page
-}
-
-async function mainPage(app: ElectronApplication): Promise<Page> {
-  const find = (): Page | undefined => app.windows().find((p) => p.url().includes('/app/index.html'))
-  await expect.poll(() => !!find(), { timeout: 15_000 }).toBe(true)
-  const page = find() as Page
-  await page.waitForLoadState('domcontentloaded')
-  return page
-}
-
-async function waitForPetVisible(app: ElectronApplication): Promise<PetWindowInfo> {
-  await expect.poll(async () => (await petWindow(app))?.visible ?? false, { timeout: 15_000 }).toBe(true)
-  return (await petWindow(app)) as PetWindowInfo
-}
+import { join } from 'node:path'
+import { launch, mainPage, petPage, petWindow, shotDir, waitForPetVisible, type PetWindowInfo } from './helpers'
 
 let dataDir: string
 let app: ElectronApplication | null = null
@@ -74,12 +20,11 @@ test.afterEach(async ({}, testInfo) => {
   rmSync(dataDir, { recursive: true, force: true })
 })
 
-test('first run: home page, honest "coming soon" state, data in the chosen folder', async () => {
+test('first run: home page, Create My Pet available, data in the chosen folder', async () => {
   app = await launch(dataDir)
   const page = await app.firstWindow()
   await expect(page.getByRole('heading', { name: 'Your pet, on your desktop' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Create My Pet' })).toBeDisabled()
-  await expect(page.getByText('Coming in the next update (milestone 1B)')).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button', { name: 'Create My Pet' })).toBeEnabled()
   await expect(page.getByRole('button', { name: 'Try the sample pet' })).toBeVisible()
   await expect(page.getByText('No pet on your desktop yet.')).toBeVisible()
   expect(existsSync(join(dataDir, 'db', 'mypet.db'))).toBe(true)
@@ -213,9 +158,9 @@ test('hiding the pet and click-through mode are applied and remembered', async (
   const page = await app.firstWindow()
   await page.getByRole('button', { name: 'Try the sample pet' }).click()
   await waitForPetVisible(app)
-  await page.getByRole('switch', { name: 'Show on desktop' }).click()
+  await page.getByRole('switch', { name: 'Show pets on desktop' }).click()
   await expect.poll(async () => await petWindow(app!)).toBeNull()
-  await page.getByRole('switch', { name: 'Show on desktop' }).click()
+  await page.getByRole('switch', { name: 'Show pets on desktop' }).click()
   await waitForPetVisible(app)
 
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()

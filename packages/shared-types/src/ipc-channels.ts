@@ -25,3 +25,32 @@ export const IPC = {
   overlayWheelResize: 'overlay:wheel-resize',
   overlayReady: 'overlay:ready',
 } as const
+
+/** Channels added for personalised pets (milestone 1B onwards). */
+export const IPC_PETS = {
+  petGet: 'pet:get',
+  petCreate: 'pet:create',
+  petUpdateProfile: 'pet:update-profile',
+  petUpdateBehavior: 'pet:update-behavior',
+  petDelete: 'pet:delete',
+  petSetActive: 'pet:set-active',
+  petSetHidden: 'pet:set-hidden',
+  petSetMainPose: 'pet:set-main-pose',
+  petSetProfilePose: 'pet:set-profile-pose',
+  petAssignBehavior: 'pet:assign-behavior',
+  filesPick: 'files:pick',
+  mediaAddPhotos: 'media:add-photos',
+  poseEdit: 'pose:edit',
+  poseSaveMask: 'pose:save-mask',
+  poseResetMask: 'pose:reset-mask',
+  poseCrop: 'pose:crop',
+  poseRetry: 'pose:retry',
+  poseReplace: 'pose:replace',
+  poseDelete: 'pose:delete',
+  poseUpdate: 'pose:update',
+  jobsList: 'jobs:list',
+  jobsCancel: 'jobs:cancel',
+  jobsChanged: 'jobs:changed',
+  engineStatus: 'engine:status',
+  petChanged: 'pet:changed',
+} as const

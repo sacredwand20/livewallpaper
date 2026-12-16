@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type {
   AppInfo,
+  AppPage,
+  JobInfo,
   DisplayInfo,
   PetPlacement,
   PetSummary,
@@ -10,6 +12,11 @@ import type {
 } from '@mypet/shared-types'
 
 const api = window.mypet
+
+export interface Route {
+  page: AppPage
+  petId?: string
+}
 
 export interface Toast {
   id: number
@@ -26,11 +33,19 @@ interface AppStore {
   placement: PetPlacement | null
   displays: DisplayInfo[]
   toasts: Toast[]
+  jobs: JobInfo[]
+  route: Route
+  navigate(route: Route | AppPage): void
+  toast(kind: Toast['kind'], text: string): void
+  /** Run an API call, showing any error as a toast. Returns undefined on failure. */
+  guard<T>(fn: () => Promise<T>): Promise<T | undefined>
+  refreshPets(): Promise<void>
   dismissToast(id: number): void
   updateSettings(patch: SettingsPatch): Promise<void>
   activatePet(id: string): Promise<void>
   updatePlacement(update: PlacementUpdate): Promise<void>
-  resetPlacement(): Promise<void>
+  /** Move a pet (default: the most recently activated one) back to its default spot. */
+  resetPlacement(petId?: string): Promise<void>
   openDataFolder(): Promise<void>
 }
 
@@ -50,6 +65,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [displays, setDisplays] = useState<DisplayInfo[]>([])
   const [toasts, setToasts] = useState<Toast[]>([])
   const [ready, setReady] = useState(false)
+  const [jobs, setJobs] = useState<JobInfo[]>([])
+  const [route, setRoute] = useState<Route>(() => {
+    const h = window.location.hash.slice(1) as AppPage
+    return { page: h || 'home' }
+  })
   const toastId = useRef(0)
 
   const toast = useCallback((kind: Toast['kind'], text: string) => {
@@ -70,17 +90,21 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [toast],
   )
 
-  const activePet = useMemo(() => pets.find((p) => p.isActive) ?? null, [pets])
+  // The most recently activated pet: the one the Settings page sliders apply to.
+  const activePet = useMemo(() => pets.filter((p) => p.isActive && !p.isHidden).at(-1) ?? pets.find((p) => p.isActive) ?? null, [pets])
 
-  const refreshPets = useCallback(() => guard(async () => setPets(await api.listPets())), [guard])
+  const refreshPets = useCallback(async () => {
+    await guard(async () => setPets(await api.listPets()))
+  }, [guard])
   const refreshDisplays = useCallback(() => guard(async () => setDisplays(await api.listDisplays())), [guard])
 
   useEffect(() => {
     let alive = true
     void (async () => {
       await guard(async () => {
-        const [i, s, p, d] = await Promise.all([api.getAppInfo(), api.getSettings(), api.listPets(), api.listDisplays()])
+        const [i, s, p, d, j] = await Promise.all([api.getAppInfo(), api.getSettings(), api.listPets(), api.listDisplays(), api.listJobs()])
         if (!alive) return
+        setJobs(j)
         setInfo(i)
         setSettings(s)
         setPets(p)
@@ -91,6 +115,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const offs = [
       api.onSettingsChanged((s) => setSettings(s)),
       api.onPetsChanged(() => void refreshPets()),
+      api.onJobsChanged((j) => setJobs(j)),
+      api.onNavigate((page) => setRoute({ page })),
       api.onPlacementChanged((p) => setPlacement((cur) => (cur && cur.petId !== p.petId ? cur : p))),
     ]
     const onFocus = (): void => void refreshDisplays()
@@ -119,6 +145,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     placement,
     displays,
     toasts,
+    jobs,
+    route,
+    navigate: (r) => {
+      setRoute(typeof r === 'string' ? { page: r } : r)
+      document.querySelector('main')?.scrollTo({ top: 0 })
+    },
+    toast,
+    guard,
+    refreshPets,
     dismissToast: (id) => setToasts((t) => t.filter((x) => x.id !== id)),
     updateSettings: async (patch) => {
       const next = await guard(() => api.updateSettings(patch))
@@ -132,12 +167,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const next = await guard(() => api.updatePlacement(update))
       if (next) setPlacement(next)
     },
-    resetPlacement: async () => {
-      if (!activePet) return
-      const next = await guard(() => api.resetPlacement(activePet.id))
+    resetPlacement: async (petId) => {
+      const pet = petId ? pets.find((p) => p.id === petId) : activePet
+      if (!pet) return
+      const next = await guard(() => api.resetPlacement(pet.id))
       if (next) {
-        setPlacement(next)
-        toast('info', `${activePet.name} is back in the bottom-right corner.`)
+        if (pet.id === activePet?.id) setPlacement(next)
+        toast('info', `${pet.name} is back in the bottom-right corner.`)
       }
     },
     openDataFolder: async () => {

@@ -1,7 +1,7 @@
 import { app, dialog, Menu, session } from 'electron'
 import { join, sep } from 'node:path'
 import { DatabaseTooNewError } from '@mypet/database'
-import { APP_CONFIG } from '@mypet/shared-types'
+import { APP_CONFIG, IPC_PETS } from '@mypet/shared-types'
 import windowIcon from '../../resources/icon.png?asset'
 import trayIconPng from '../../resources/tray.png?asset'
 import trayIconIco from '../../resources/tray.ico?asset'
@@ -12,8 +12,12 @@ import { Logger } from './logger'
 import { builtinPetsDir, dataPathsFor, ensureDataDirs, resolveDataRoot } from './paths'
 import { handleAssetProtocol, registerAssetScheme } from './protocol'
 import { hardenSession, hardenWebContents } from './security'
+import { PetFiles } from './services/pet-files'
 import { PetService } from './services/pet-service'
+import { ProcessingService } from './services/processing-service'
 import { SettingsService } from './services/settings-service'
+import { resolveWorkerRuntime } from './worker/runtime'
+import { WorkerClient } from './worker/worker-client'
 
 // ---- before ready: identity, data folder, sandbox, custom scheme ------------------------
 app.setName(APP_CONFIG.appName)
@@ -81,8 +85,24 @@ function start(): void {
   handleAssetProtocol({ builtin: builtinDir, pets: paths.pets }, log)
 
   const settings = new SettingsService(db)
-  const pets = new PetService(db, builtins)
+  const pets = new PetService(db, builtins, new PetFiles(paths.pets))
   pets.seedBuiltins()
+  const interrupted = pets.recoverInterrupted()
+  if (interrupted) log.warn('Marked interrupted processing jobs as failed', { count: interrupted })
+
+  const runtime = resolveWorkerRuntime({
+    isPackaged: app.isPackaged,
+    resourcesPath: process.resourcesPath,
+    appPath: app.getAppPath(),
+    platform: process.platform,
+    env: process.env,
+  })
+  const worker = new WorkerClient(runtime, { roots: [paths.pets], cacheDir: join(paths.root, 'cache') }, log)
+  app.on('will-quit', () => worker.dispose())
+  const processing = new ProcessingService(pets, worker, log, {
+    jobs: (jobs) => controller?.mainWindow.send(IPC_PETS.jobsChanged, jobs),
+    pet: (petId) => controller?.petChanged(petId),
+  })
 
   controller = new AppController({
     db,
@@ -90,6 +110,7 @@ function start(): void {
     log,
     settings,
     pets,
+    processing,
     preload: { app: join(__dirname, '../preload/app.js'), pet: join(__dirname, '../preload/pet.js') },
     icons: { window: unpacked(windowIcon), tray: unpacked(process.platform === 'win32' ? trayIconIco : trayIconPng) },
   })

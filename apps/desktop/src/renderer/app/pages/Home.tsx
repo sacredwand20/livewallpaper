@@ -1,7 +1,7 @@
 import { Camera, MousePointer2, Move, PawPrint, Scaling } from 'lucide-react'
-import type { AppPage } from '@mypet/shared-types'
+import { VISUAL_KIND_LABELS } from '@mypet/shared-types'
 import { useApp } from '../state'
-import { Button, Card, ComingBadge, Kbd, PetPreview, SectionTitle, StatusBadge, Switch } from '../ui'
+import { Badge, Button, Card, Kbd, PetPreview, SectionTitle, StatusBadge, Switch } from '../ui'
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
@@ -12,9 +12,11 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle?: stri
   )
 }
 
-export function HomePage({ onNavigate }: { onNavigate: (p: AppPage) => void }) {
-  const { activePet, pets, settings, info, updateSettings, activatePet, resetPlacement } = useApp()
+export function HomePage() {
+  const { pets, settings, info, updateSettings, activatePet, resetPlacement, navigate } = useApp()
   const sample = pets.find((p) => p.origin === 'builtin')
+  const own = pets.filter((p) => p.origin === 'user')
+  const onDesktop = pets.filter((p) => p.isActive)
   const visible = settings?.display.petVisible ?? true
 
   return (
@@ -24,22 +26,19 @@ export function HomePage({ onNavigate }: { onNavigate: (p: AppPage) => void }) {
       <Card className="mb-5">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-md">
-            <h2 className="text-lg font-semibold">Create My Pet</h2>
+            <h2 className="text-lg font-semibold">{own.length ? 'Add another pet' : 'Create My Pet'}</h2>
             <p className="mt-1 text-sm text-muted">
               Choose a photo of your pet. The background is removed automatically, right here on your computer, and your
               pet appears on your desktop.
             </p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Button variant="primary" disabled aria-describedby="create-soon">
+            <div className="mt-4">
+              <Button variant="primary" onClick={() => navigate('create')}>
                 <Camera size={18} aria-hidden="true" />
                 Create My Pet
               </Button>
-              <span id="create-soon">
-                <ComingBadge>Coming in the next update (milestone 1B)</ComingBadge>
-              </span>
             </div>
           </div>
-          {sample && !sample.isActive && (
+          {sample && !sample.isActive && !own.length && (
             <div className="rounded-xl bg-soft p-4 text-sm">
               <p className="font-medium">Want to see how it works?</p>
               <p className="mt-0.5 mb-3 text-muted">Put the sample cat on your desktop.</p>
@@ -54,28 +53,35 @@ export function HomePage({ onNavigate }: { onNavigate: (p: AppPage) => void }) {
 
       <Card className="mb-5">
         <SectionTitle>On your desktop</SectionTitle>
-        {activePet ? (
-          <div className="flex flex-wrap gap-6">
-            <PetPreview url={activePet.previewUrl} name={activePet.name} className="h-40 w-52 p-2" />
-            <div className="min-w-64 flex-1">
-              <div className="flex items-center gap-3">
-                <h3 className="text-base font-semibold">{activePet.name}</h3>
-                {visible ? <StatusBadge>On your desktop</StatusBadge> : <ComingBadge>Hidden</ComingBadge>}
-              </div>
-              {activePet.note && <p className="mt-1 text-sm text-muted">{activePet.note}</p>}
-              <Switch
-                label="Show on desktop"
-                checked={visible}
-                onChange={(v) => void updateSettings({ display: { petVisible: v } })}
-              />
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => void resetPlacement()}>Bring back to default spot</Button>
-                <Button variant="ghost" onClick={() => onNavigate('settings')}>
-                  Size and display settings
-                </Button>
-              </div>
+        {onDesktop.length ? (
+          <>
+            <ul className="space-y-4">
+              {onDesktop.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center gap-5">
+                  <PetPreview url={p.previewUrl} name={p.name} className="h-28 w-36 p-2" />
+                  <div className="min-w-56 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-semibold">{p.name}</h3>
+                      {visible && !p.isHidden ? <StatusBadge>On your desktop</StatusBadge> : <Badge tone="warn">Hidden</Badge>}
+                      <Badge title={VISUAL_KIND_LABELS[p.visualKind].hint}>{VISUAL_KIND_LABELS[p.visualKind].label}</Badge>
+                    </div>
+                    {p.note && <p className="mt-1 text-sm text-muted">{p.note}</p>}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Button className="py-1.5" onClick={() => navigate({ page: 'pet', petId: p.id })}>
+                        Open
+                      </Button>
+                      <Button variant="ghost" className="py-1.5" onClick={() => void resetPlacement(p.id)}>
+                        Bring back to default spot
+                      </Button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 border-t border-line">
+              <Switch label="Show pets on desktop" checked={visible} onChange={(v) => void updateSettings({ display: { petVisible: v } })} />
             </div>
-          </div>
+          </>
         ) : (
           <p className="text-sm text-muted">No pet on your desktop yet.</p>
         )}

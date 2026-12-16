@@ -3,10 +3,9 @@ import { Card, ComingBadge, Kbd, SectionTitle } from '../ui'
 import { PageHeader } from './Home'
 
 const ROADMAP: { id: string; title: string; text: string }[] = [
-  { id: '1B', title: 'Your own pet from a photo', text: 'Choose a photo, remove the background automatically on this computer, preview, and put your pet on the desktop.' },
-  { id: '1C', title: 'Pets from videos', text: 'Turn short clips of your pet into smooth animations.' },
-  { id: '1D', title: 'A pet that moves on its own', text: 'Wandering, sitting and sleeping, and reactions to your mouse.' },
-  { id: '1E', title: 'Installer', text: 'A Windows installer with everything included.' },
+  { id: 'Next', title: 'Pets from videos', text: 'Turn short clips of your pet into real animations, and import animation files.' },
+  { id: 'Later', title: 'A pet that moves on its own', text: 'Wandering, sitting and sleeping, routines, and reactions to your mouse.' },
+  { id: 'Later', title: 'Desktop-only mode and live wallpaper', text: 'Your pet behind your windows, on the desktop itself.' },
 ]
 
 export function HelpPage() {
@@ -19,6 +18,16 @@ export function HelpPage() {
       <Card className="mb-5">
         <SectionTitle>Using your pet</SectionTitle>
         <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-[12rem_1fr]">
+          <dt className="font-medium">Create your pet</dt>
+          <dd className="text-muted">
+            Open Create My Pet and add a sharp photo where your pet is fully visible. The background is removed on this computer;
+            nothing is uploaded. Fix any mistakes with Edit: adjust the edges, erase or restore parts by hand, or crop.
+          </dd>
+          <dt className="font-medium">Photos only?</dt>
+          <dd className="text-muted">
+            A pet made from photos shows your photo with gentle simulated breathing (or completely still, if you prefer). It
+            doesn't really walk. Real movement needs videos of your pet, which comes in a later update.
+          </dd>
           <dt className="font-medium">Move it</dt>
           <dd className="text-muted">Press on your pet and drag. It stays inside the screen, above the taskbar.</dd>
           <dt className="font-medium">Resize it</dt>
@@ -51,11 +60,11 @@ export function HelpPage() {
       </Card>
 
       <Card className="mb-5">
-        <SectionTitle hint="This version is an early foundation. These parts are next.">What's coming</SectionTitle>
+        <SectionTitle hint="These parts are not in this version yet.">What's coming</SectionTitle>
         <ul className="space-y-3 text-sm">
           {ROADMAP.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <ComingBadge>Milestone {r.id}</ComingBadge>
+            <li key={r.title} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <ComingBadge>{r.id}</ComingBadge>
               <span className="font-medium">{r.title}</span>
               <span className="text-muted">{r.text}</span>
             </li>
@@ -70,7 +79,7 @@ export function HelpPage() {
         </p>
         <p className="mt-2 text-sm text-muted">
           The sample cat photo is “Chelsea the cat” by Stefan van der Walt, released under CC0 and distributed with
-          scikit-image. Its background was removed with BiRefNet (MIT licence). The Poppins font is under the SIL Open Font
+          scikit-image. Its background was removed with BiRefNet (MIT licence), the same model this app uses for your photos. The Poppins font is under the SIL Open Font
           Licence and the icons are from Lucide (ISC licence).
         </p>
       </Card>

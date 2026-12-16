@@ -96,3 +96,43 @@ input[type='range'] {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* In-app preview of the simulated photo motion (same amplitudes and periods as the desktop pet,
+   see renderer/pet/player.ts). */
+.motion-preview img {
+  transform-origin: 50% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motion-breathing img {
+    animation: mypet-breathe-soft 1.7s ease-in-out infinite alternate;
+  }
+  .motion-lively img {
+    animation:
+      mypet-breathe-lively 1.7s ease-in-out infinite alternate,
+      mypet-tilt 3.65s ease-in-out infinite alternate;
+  }
+}
+@keyframes mypet-breathe-soft {
+  from {
+    scale: 1 0.989;
+  }
+  to {
+    scale: 1 1.011;
+  }
+}
+@keyframes mypet-breathe-lively {
+  from {
+    scale: 1 0.984;
+  }
+  to {
+    scale: 1 1.016;
+  }
+}
+@keyframes mypet-tilt {
+  from {
+    rotate: -0.69deg;
+  }
+  to {
+    rotate: 0.69deg;
+  }
+}

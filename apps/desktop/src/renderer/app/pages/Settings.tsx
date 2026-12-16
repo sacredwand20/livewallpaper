@@ -38,7 +38,7 @@ export function SettingsPage() {
             label="Desktop only"
             description={
               <>
-                Show your pet only on the desktop, behind every window. <ComingBadge>Phase 4</ComingBadge>
+                Show your pet only on the desktop, behind every window. <ComingBadge>Coming later</ComingBadge>
               </>
             }
             checked={false}

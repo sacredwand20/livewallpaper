@@ -49,6 +49,107 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 2,
+    name: 'personalised pets: profiles, media, poses, animations, behaviours, several pets',
+    sql: `
+      ALTER TABLE pets ADD COLUMN resting_spot TEXT NOT NULL DEFAULT 'taskbar';
+      ALTER TABLE pets ADD COLUMN behavior_json TEXT;
+      ALTER TABLE pets ADD COLUMN routine_json TEXT;
+      ALTER TABLE pets ADD COLUMN main_pose_id TEXT;
+      ALTER TABLE pets ADD COLUMN profile_pose_id TEXT;
+
+      ALTER TABLE pet_placement ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0 CHECK (is_hidden IN (0, 1));
+      ALTER TABLE pet_placement ADD COLUMN activated_at TEXT;
+      UPDATE pet_placement SET activated_at = updated_at WHERE is_active = 1;
+
+      -- Originals the user imported. Files live in the pet's folder; only paths are stored here.
+      CREATE TABLE pet_media (
+        id            TEXT PRIMARY KEY,
+        pet_id        TEXT NOT NULL REFERENCES pets(id) ON DELETE CASCADE,
+        kind          TEXT NOT NULL CHECK (kind IN ('photo', 'video', 'animation', 'sound')),
+        original_name TEXT NOT NULL,
+        stored_file   TEXT NOT NULL,
+        sha256        TEXT NOT NULL,
+        bytes         INTEGER NOT NULL CHECK (bytes >= 0),
+        width         INTEGER,
+        height        INTEGER,
+        duration_ms   INTEGER,
+        created_at    TEXT NOT NULL
+      );
+      CREATE INDEX pet_media_pet ON pet_media(pet_id);
+
+      -- A cut-out made from one photo.
+      CREATE TABLE pet_poses (
+        id              TEXT PRIMARY KEY,
+        pet_id          TEXT NOT NULL REFERENCES pets(id) ON DELETE CASCADE,
+        media_id        TEXT REFERENCES pet_media(id) ON DELETE SET NULL,
+        label           TEXT,
+        facing          TEXT NOT NULL DEFAULT 'front' CHECK (facing IN ('left', 'right', 'front')),
+        status          TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'ready', 'failed')),
+        error           TEXT,
+        source_w        INTEGER NOT NULL DEFAULT 0,
+        source_h        INTEGER NOT NULL DEFAULT 0,
+        cutout_w        INTEGER NOT NULL DEFAULT 0,
+        cutout_h        INTEGER NOT NULL DEFAULT 0,
+        softness        REAL NOT NULL DEFAULT 1 CHECK (softness BETWEEN 0 AND 20),
+        edge_shift      REAL NOT NULL DEFAULT 0 CHECK (edge_shift BETWEEN -20 AND 20),
+        keep_json       TEXT,
+        crop_json       TEXT,
+        components_json TEXT,
+        scale           REAL NOT NULL DEFAULT 1 CHECK (scale BETWEEN 0.2 AND 5),
+        created_at      TEXT NOT NULL,
+        updated_at      TEXT NOT NULL
+      );
+      CREATE INDEX pet_poses_pet ON pet_poses(pet_id);
+
+      -- A frame animation (from a video, an import, or an approved AI generation).
+      CREATE TABLE pet_animations (
+        id            TEXT PRIMARY KEY,
+        pet_id        TEXT NOT NULL REFERENCES pets(id) ON DELETE CASCADE,
+        media_id      TEXT REFERENCES pet_media(id) ON DELETE SET NULL,
+        name          TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 60),
+        source        TEXT NOT NULL CHECK (source IN ('video', 'import', 'generated')),
+        status        TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'ready', 'failed')),
+        approved      INTEGER NOT NULL DEFAULT 1 CHECK (approved IN (0, 1)),
+        error         TEXT,
+        params_json   TEXT,
+        frame_count   INTEGER NOT NULL DEFAULT 0,
+        fps           REAL NOT NULL DEFAULT 12 CHECK (fps > 0 AND fps <= 60),
+        width         INTEGER NOT NULL DEFAULT 0,
+        height        INTEGER NOT NULL DEFAULT 0,
+        anchor_x      REAL NOT NULL DEFAULT 0,
+        ground_y      REAL NOT NULL DEFAULT 0,
+        speed         REAL NOT NULL DEFAULT 1 CHECK (speed BETWEEN 0.1 AND 4),
+        scale         REAL NOT NULL DEFAULT 1 CHECK (scale BETWEEN 0.2 AND 5),
+        ground_offset REAL NOT NULL DEFAULT 0 CHECK (ground_offset BETWEEN -200 AND 200),
+        trim_start    INTEGER NOT NULL DEFAULT 0 CHECK (trim_start >= 0),
+        trim_end      INTEGER NOT NULL DEFAULT 0 CHECK (trim_end >= 0),
+        loop_mode     TEXT NOT NULL DEFAULT 'loop' CHECK (loop_mode IN ('loop', 'pingpong', 'once')),
+        facing        TEXT NOT NULL DEFAULT 'right' CHECK (facing IN ('left', 'right', 'front')),
+        created_at    TEXT NOT NULL,
+        updated_at    TEXT NOT NULL
+      );
+      CREATE INDEX pet_animations_pet ON pet_animations(pet_id);
+
+      -- Which of the pet's own poses or animations is used for each behaviour.
+      CREATE TABLE pet_behaviors (
+        pet_id     TEXT NOT NULL REFERENCES pets(id) ON DELETE CASCADE,
+        behavior   TEXT NOT NULL,
+        asset_kind TEXT NOT NULL CHECK (asset_kind IN ('pose', 'animation')),
+        asset_id   TEXT NOT NULL,
+        PRIMARY KEY (pet_id, behavior)
+      );
+      CREATE TRIGGER pet_poses_unassign AFTER DELETE ON pet_poses BEGIN
+        DELETE FROM pet_behaviors WHERE asset_kind = 'pose' AND asset_id = OLD.id;
+        UPDATE pets SET main_pose_id = NULL WHERE main_pose_id = OLD.id;
+        UPDATE pets SET profile_pose_id = NULL WHERE profile_pose_id = OLD.id;
+      END;
+      CREATE TRIGGER pet_animations_unassign AFTER DELETE ON pet_animations BEGIN
+        DELETE FROM pet_behaviors WHERE asset_kind = 'animation' AND asset_id = OLD.id;
+      END;
+    `,
+  },
 ]
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0)

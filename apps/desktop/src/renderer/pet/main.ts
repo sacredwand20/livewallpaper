@@ -1,46 +1,29 @@
-import { PET_WINDOW_MARGIN, createAlphaMask, imageRectInWindow, pointHitsPet, type AlphaMask } from '@mypet/desktop-overlay'
-import type { InteractionMode, OverlayInit, Rect } from '@mypet/shared-types'
+import { maskHit } from '@mypet/desktop-overlay'
+import type { InteractionMode, OverlayInit } from '@mypet/shared-types'
+import { PetPlayer } from './player'
 import { createDomRenderer, createPixiRenderer, type PetRenderer } from './renderers'
 
 const host = window.petHost
 const stage = document.getElementById('stage') as HTMLElement
 const WHEEL_STEP_MS = 70
 
-async function loadImage(url: string): Promise<{ bitmap: ImageBitmap; mask: AlphaMask }> {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`Could not load pet image (${res.status})`)
-  const bitmap = await createImageBitmap(await res.blob())
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })
-  if (!ctx) throw new Error('2D canvas unavailable')
-  ctx.drawImage(bitmap, 0, 0)
-  const pixels = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data
-  return { bitmap, mask: createAlphaMask(pixels, bitmap.width, bitmap.height) }
-}
-
 async function start(): Promise<void> {
   const init: OverlayInit = await host.init()
   document.title = init.name
-  const { bitmap, mask } = await loadImage(init.imageUrl)
-  const imageSize = { width: bitmap.width, height: bitmap.height }
 
   let renderer: PetRenderer
   try {
-    renderer = await createPixiRenderer(stage, bitmap)
+    renderer = await createPixiRenderer(stage)
   } catch (err) {
     console.warn('WebGL unavailable, using basic renderer', err)
-    renderer = createDomRenderer(stage, init.imageUrl)
+    renderer = createDomRenderer(stage)
   }
   document.body.dataset.renderer = renderer.kind
 
-  let rect: Rect = { x: 0, y: 0, width: 0, height: 0 }
-  const layout = (): void => {
-    rect = imageRectInWindow(imageSize, { width: window.innerWidth, height: window.innerHeight }, PET_WINDOW_MARGIN)
-    renderer.layout(rect)
-  }
-  layout()
-  window.addEventListener('resize', layout)
-  renderer.setOpacity(init.opacity)
+  const player = new PetPlayer(renderer, { model: init.model, scale: init.scale, opacity: init.opacity })
+  await player.setModel(init.model)
+  document.body.dataset.asset = player.currentKey
+  window.addEventListener('resize', () => player.redraw())
 
   let interaction: InteractionMode = init.interaction
   let hovering = false
@@ -53,7 +36,7 @@ async function start(): Promise<void> {
     document.body.classList.toggle('over-pet', over)
     host.setHover(over)
   }
-  const hits = (e: MouseEvent): boolean => interaction === 'interactive' && pointHitsPet(mask, rect, { x: e.clientX, y: e.clientY })
+  const hits = (e: MouseEvent): boolean => interaction === 'interactive' && player.hits({ x: e.clientX, y: e.clientY }, maskHit)
   const endDrag = (): void => {
     if (!dragging) return
     dragging = false
@@ -107,7 +90,17 @@ async function start(): Promise<void> {
   )
 
   host.onUpdate((update) => {
-    if (update.opacity !== undefined) renderer.setOpacity(update.opacity)
+    if (update.name) document.title = update.name
+    if (update.opacity !== undefined) player.setOpacity(update.opacity)
+    if (update.scale !== undefined) player.setScale(update.scale)
+    if (update.model) void player.setModel(update.model).then(() => (document.body.dataset.asset = player.currentKey))
+    if (update.play) {
+      void player.play(update.play.behavior, update.play.facing, update.play.once).then(() => {
+        document.body.dataset.asset = player.currentKey
+      })
+    }
+    if (update.paused !== undefined) renderer.setPaused(update.paused)
+    if (update.maxFps !== undefined) renderer.setMaxFps(update.maxFps)
     if (update.interaction !== undefined) {
       interaction = update.interaction
       if (interaction === 'click-through') {

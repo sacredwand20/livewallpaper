@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { CircleHelp, House, PawPrint, Settings as SettingsIcon, X } from 'lucide-react'
+import { CircleHelp, House, PawPrint, Plus, Settings as SettingsIcon, X } from 'lucide-react'
 import { APP_CONFIG, type AppPage } from '@mypet/shared-types'
 import { useApp } from './state'
 import { cx } from './ui'
@@ -7,24 +6,26 @@ import { HomePage } from './pages/Home'
 import { PetsPage } from './pages/Pets'
 import { SettingsPage } from './pages/Settings'
 import { HelpPage } from './pages/Help'
+import { CreatePetPage } from './pages/CreatePet'
+import { PetDetailPage } from './pages/PetDetail'
 
 const NAV: { page: AppPage; label: string; icon: typeof House }[] = [
   { page: 'home', label: 'Home', icon: House },
   { page: 'pets', label: 'My Pets', icon: PawPrint },
+  { page: 'create', label: 'Create My Pet', icon: Plus },
   { page: 'settings', label: 'Settings', icon: SettingsIcon },
   { page: 'help', label: 'Help', icon: CircleHelp },
 ]
 
-function initialPage(): AppPage {
-  const h = window.location.hash.slice(1)
-  return NAV.some((n) => n.page === h) ? (h as AppPage) : 'home'
+/** Which navigation entry a page belongs to. */
+function navFor(page: AppPage): AppPage {
+  return page === 'pet' ? 'pets' : page
 }
 
 export function App() {
-  const { ready, toasts, dismissToast, info } = useApp()
-  const [page, setPage] = useState<AppPage>(initialPage)
-
-  useEffect(() => window.mypet.onNavigate((p) => setPage(p)), [])
+  const { ready, toasts, dismissToast, info, route, navigate } = useApp()
+  const page = route.page
+  const current = navFor(page)
 
   return (
     <div className="flex h-full">
@@ -40,11 +41,11 @@ export function App() {
             <li key={p}>
               <button
                 type="button"
-                onClick={() => setPage(p)}
-                aria-current={page === p ? 'page' : undefined}
+                onClick={() => navigate(p)}
+                aria-current={current === p ? 'page' : undefined}
                 className={cx(
                   'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                  page === p ? 'bg-card text-ink shadow-sm' : 'text-muted hover:bg-soft hover:text-ink',
+                  current === p ? 'bg-card text-ink shadow-sm' : 'text-muted hover:bg-soft hover:text-ink',
                 )}
               >
                 <Icon size={18} aria-hidden="true" />
@@ -59,17 +60,21 @@ export function App() {
       </nav>
 
       <main className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-4xl px-8 py-8">
+        <div className="mx-auto max-w-5xl px-8 py-8">
           {!ready ? (
             <p className="text-sm text-muted">Loading…</p>
-          ) : page === 'home' ? (
-            <HomePage onNavigate={setPage} />
           ) : page === 'pets' ? (
             <PetsPage />
+          ) : page === 'create' ? (
+            <CreatePetPage key={route.petId ? 'resume' : 'new'} />
+          ) : page === 'pet' && route.petId ? (
+            <PetDetailPage key={route.petId} />
           ) : page === 'settings' ? (
             <SettingsPage />
-          ) : (
+          ) : page === 'help' ? (
             <HelpPage />
+          ) : (
+            <HomePage />
           )}
         </div>
       </main>

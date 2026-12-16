@@ -8,8 +8,12 @@ import { DEFAULT_SETTINGS } from '@mypet/shared-types'
 import {
   DatabaseTooNewError,
   LATEST_SCHEMA_VERSION,
+  AnimationRepository,
+  BehaviorRepository,
+  MediaRepository,
   PetRepository,
   PlacementRepository,
+  PoseRepository,
   SettingsRepository,
   backupDatabase,
   configureConnection,
@@ -118,19 +122,32 @@ describe('settings', () => {
 describe('pets and placement', () => {
   beforeEach(() => migrate(db))
 
-  it('activates one pet at a time', () => {
+  it('activates several pets, hides and deactivates them', () => {
     const pets = new PetRepository(db)
     const a = pets.insert({ id: randomUUID(), name: 'A', species: 'cat', origin: 'user' })
     const b = pets.insert({ id: randomUUID(), name: 'B', species: 'dog', origin: 'user' })
     expect(pets.getActive()).toBeUndefined()
-    pets.setActive(a.id)
-    expect(pets.getActive()?.id).toBe(a.id)
-    pets.setActive(b.id)
+    pets.setActive(a.id, true)
+    pets.setActive(b.id, true)
+    expect(pets.listActive().map((p) => p.id)).toEqual([a.id, b.id])
     expect(pets.getActive()?.id).toBe(b.id)
-    expect(pets.list().filter((p) => p.isActive)).toHaveLength(1)
-    pets.setActive(null)
+    pets.setHidden(a.id, true)
+    expect(pets.get(a.id)).toMatchObject({ isActive: true, isHidden: true })
+    pets.setActive(a.id, false)
+    expect(pets.listActive().map((p) => p.id)).toEqual([b.id])
+    pets.deactivateAll()
     expect(pets.getActive()).toBeUndefined()
-    expect(() => pets.setActive(randomUUID())).toThrow('Pet not found')
+    expect(() => pets.setActive(randomUUID(), true)).toThrow('Pet not found')
+  })
+
+  it('stores and edits profile fields', () => {
+    const pets = new PetRepository(db)
+    const p = pets.insert({ id: randomUUID(), name: 'Mochi', species: 'cat', origin: 'user', personality: 'playful', activityLevel: 4 })
+    expect(p).toMatchObject({ personality: 'playful', activityLevel: 4, restingSpot: 'taskbar', breed: null })
+    const next = pets.update(p.id, { breed: 'Tabby', birthday: '2020-04-01', name: 'Mochi Jr' })
+    expect(next).toMatchObject({ breed: 'Tabby', birthday: '2020-04-01', name: 'Mochi Jr' })
+    expect(() => pets.update(p.id, { activityLevel: 9 })).toThrow()
+    expect(() => pets.update(randomUUID(), { name: 'X' })).toThrow('Pet not found')
   })
 
   it('rejects invalid names and duplicate builtin keys', () => {
@@ -153,8 +170,73 @@ describe('pets and placement', () => {
   it('deletes placement with its pet', () => {
     const pets = new PetRepository(db)
     const p = pets.insert({ id: randomUUID(), name: 'A', species: 'cat', origin: 'user' })
-    pets.setActive(p.id)
+    pets.setActive(p.id, true)
     db.prepare('DELETE FROM pets WHERE id = ?').run(p.id)
     expect(db.prepare('SELECT count(*) AS n FROM pet_placement').get()).toEqual({ n: 0 })
+  })
+})
+
+describe('pet assets', () => {
+  beforeEach(() => migrate(db))
+
+  const setup = () => {
+    const pets = new PetRepository(db)
+    const pet = pets.insert({ id: randomUUID(), name: 'A', species: 'cat', origin: 'user' })
+    const other = pets.insert({ id: randomUUID(), name: 'B', species: 'dog', origin: 'user' })
+    return { pets, pet, other }
+  }
+
+  it('tracks media, poses and their status', () => {
+    const { pet } = setup()
+    const media = new MediaRepository(db)
+    const m = media.insert({ id: randomUUID(), petId: pet.id, kind: 'photo', originalName: 'cat.jpg', storedFile: 'originals/x.jpg', sha256: 'ab', bytes: 10, width: null, height: null, durationMs: null })
+    expect(media.findBySha(pet.id, 'ab')?.id).toBe(m.id)
+    const poses = new PoseRepository(db)
+    const pose = poses.insert({ id: randomUUID(), petId: pet.id, mediaId: m.id })
+    expect(pose.status).toBe('pending')
+    expect(poses.update(pose.id, { status: 'ready', cutoutW: 100, cutoutH: 80, keepJson: '[0]' })).toMatchObject({ status: 'ready', cutoutW: 100 })
+    expect(() => poses.update(pose.id, { softness: 99 })).toThrow()
+    media.delete(m.id)
+    expect(poses.get(pose.id)?.mediaId).toBeNull()
+  })
+
+  it('marks jobs interrupted by a crash as failed', () => {
+    const { pet } = setup()
+    const poses = new PoseRepository(db)
+    const anims = new AnimationRepository(db)
+    poses.insert({ id: randomUUID(), petId: pet.id, mediaId: null })
+    anims.insert({ id: randomUUID(), petId: pet.id, mediaId: null, name: 'Walk', source: 'video' })
+    expect(poses.failInterrupted('stopped')).toBe(1)
+    expect(anims.failInterrupted('stopped')).toBe(1)
+    expect(poses.listForPet(pet.id)[0]).toMatchObject({ status: 'failed', error: 'stopped' })
+  })
+
+  it('assigns only the pet\'s own artwork to behaviours and cleans up on delete', () => {
+    const { pets, pet, other } = setup()
+    const poses = new PoseRepository(db)
+    const anims = new AnimationRepository(db)
+    const behaviors = new BehaviorRepository(db)
+    const pose = poses.insert({ id: randomUUID(), petId: pet.id, mediaId: null })
+    const foreign = poses.insert({ id: randomUUID(), petId: other.id, mediaId: null })
+    const walk = anims.insert({ id: randomUUID(), petId: pet.id, mediaId: null, name: 'Walk', source: 'video' })
+    behaviors.assign(pet.id, 'sit', { kind: 'pose', id: pose.id })
+    behaviors.assign(pet.id, 'walk', { kind: 'animation', id: walk.id })
+    expect(() => behaviors.assign(pet.id, 'sleep', { kind: 'pose', id: foreign.id })).toThrow("doesn't belong")
+    pets.update(pet.id, { mainPoseId: pose.id, profilePoseId: pose.id })
+    expect(behaviors.listForPet(pet.id)).toHaveLength(2)
+    poses.delete(pose.id)
+    anims.delete(walk.id)
+    expect(behaviors.listForPet(pet.id)).toHaveLength(0)
+    expect(pets.get(pet.id)).toMatchObject({ mainPoseId: null, profilePoseId: null })
+  })
+
+  it('removes everything with the pet', () => {
+    const { pets, pet } = setup()
+    new PoseRepository(db).insert({ id: randomUUID(), petId: pet.id, mediaId: null })
+    pets.setActive(pet.id, true)
+    pets.delete(pet.id)
+    for (const t of ['pet_poses', 'pet_placement', 'pet_behaviors', 'pet_media']) {
+      expect(db.prepare(`SELECT count(*) AS n FROM ${t}`).get()).toEqual({ n: 0 })
+    }
   })
 })

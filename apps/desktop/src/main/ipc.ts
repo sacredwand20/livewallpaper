@@ -1,18 +1,47 @@
 import { ipcMain, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { z } from 'zod'
 import {
+  BEHAVIORS,
+  BehaviorAssignmentSchema,
   BooleanSchema,
+  CropRectSchema,
+  FilePickKindSchema,
   IPC,
+  IPC_PETS,
+  MaskBytesSchema,
+  PathListSchema,
+  PetBehaviorPatchSchema,
   PetIdSchema,
+  PetProfilePatchSchema,
+  PetProfileSchema,
   PlacementUpdateSchema,
+  PoseEditSchema,
+  PoseMetaSchema,
+  UuidSchema,
   WheelDirectionSchema,
+  type AddMediaResult,
   type AppInfo,
+  type BehaviorAssignment,
+  type Behavior,
+  type CropRect,
   type DisplayInfo,
+  type EngineStatus,
+  type FilePickKind,
+  type JobInfo,
+  type PetBehaviorSettings,
+  type PetDetail,
   type PetPlacement,
+  type PetProfile,
+  type PetProfilePatch,
   type PetSummary,
+  type PoseMeta,
   type Settings,
 } from '@mypet/shared-types'
 import { isPageUrl, type PageName } from './pages'
+import type { PoseEdit } from './services/processing-service'
 import type { PetWindowManager } from './windows/pet-window'
+
+type Awaitable<T> = T | Promise<T>
 
 /** What the main app window may ask for. Every argument is validated before it gets here. */
 export interface AppHandlers {
@@ -28,6 +57,30 @@ export interface AppHandlers {
   listDisplays(): DisplayInfo[]
   openDataFolder(): Promise<void>
   quit(): void
+  // personalised pets
+  getPet(petId: string): PetDetail
+  createPet(profile: PetProfile): PetDetail
+  updatePetProfile(petId: string, patch: PetProfilePatch): PetDetail
+  updatePetBehavior(petId: string, patch: Partial<PetBehaviorSettings>): PetDetail
+  deletePet(petId: string): Promise<void>
+  setPetActive(petId: string, active: boolean): void
+  setPetHidden(petId: string, hidden: boolean): void
+  setMainPose(petId: string, poseId: string): PetDetail
+  setProfilePose(petId: string, poseId: string): PetDetail
+  assignBehavior(petId: string, behavior: Behavior, assignment: BehaviorAssignment | null): PetDetail
+  pickFiles(kind: FilePickKind): Promise<string[]>
+  addPhotos(petId: string, paths: string[]): Promise<AddMediaResult>
+  editPose(poseId: string, edit: PoseEdit): Promise<void>
+  saveMask(poseId: string, png: Uint8Array): Promise<void>
+  resetMask(poseId: string): Promise<void>
+  cropPose(poseId: string, crop: CropRect | null): Promise<void>
+  retryPose(poseId: string): Awaitable<void>
+  replacePose(poseId: string, path: string): Promise<void>
+  deletePose(poseId: string): Promise<void>
+  updatePose(poseId: string, meta: PoseMeta): void
+  listJobs(): JobInfo[]
+  cancelJob(jobId: string): void
+  engineStatus(): Promise<EngineStatus>
 }
 
 /** Only our own top-level page, in our own window, may call the API. */
@@ -35,6 +88,8 @@ function trusted(event: IpcMainEvent | IpcMainInvokeEvent, page: PageName, isOur
   const frame = event.senderFrame
   return !!frame && frame.parent === null && isPageUrl(frame.url, page) && isOurWindow(event.sender)
 }
+
+const BehaviorSchema = z.enum(BEHAVIORS)
 
 export function registerIpc(app: AppHandlers, pets: PetWindowManager): void {
   const handle = <T>(channel: string, fn: (...args: unknown[]) => T): void => {
@@ -55,6 +110,33 @@ export function registerIpc(app: AppHandlers, pets: PetWindowManager): void {
   handle(IPC.displaysList, () => app.listDisplays())
   handle(IPC.appOpenDataFolder, () => app.openDataFolder())
   handle(IPC.appQuit, () => app.quit())
+
+  const P = IPC_PETS
+  handle(P.petGet, (id) => app.getPet(PetIdSchema.parse(id)))
+  handle(P.petCreate, (profile) => app.createPet(PetProfileSchema.parse(profile)))
+  handle(P.petUpdateProfile, (id, patch) => app.updatePetProfile(PetIdSchema.parse(id), PetProfilePatchSchema.parse(patch)))
+  handle(P.petUpdateBehavior, (id, patch) => app.updatePetBehavior(PetIdSchema.parse(id), PetBehaviorPatchSchema.parse(patch)))
+  handle(P.petDelete, (id) => app.deletePet(PetIdSchema.parse(id)))
+  handle(P.petSetActive, (id, on) => app.setPetActive(PetIdSchema.parse(id), BooleanSchema.parse(on)))
+  handle(P.petSetHidden, (id, on) => app.setPetHidden(PetIdSchema.parse(id), BooleanSchema.parse(on)))
+  handle(P.petSetMainPose, (id, pose) => app.setMainPose(PetIdSchema.parse(id), UuidSchema.parse(pose)))
+  handle(P.petSetProfilePose, (id, pose) => app.setProfilePose(PetIdSchema.parse(id), UuidSchema.parse(pose)))
+  handle(P.petAssignBehavior, (id, behavior, assignment) =>
+    app.assignBehavior(PetIdSchema.parse(id), BehaviorSchema.parse(behavior), BehaviorAssignmentSchema.parse(assignment)),
+  )
+  handle(P.filesPick, (kind) => app.pickFiles(FilePickKindSchema.parse(kind)))
+  handle(P.mediaAddPhotos, (id, paths) => app.addPhotos(PetIdSchema.parse(id), PathListSchema.parse(paths)))
+  handle(P.poseEdit, (id, edit) => app.editPose(UuidSchema.parse(id), PoseEditSchema.parse(edit)))
+  handle(P.poseSaveMask, (id, png) => app.saveMask(UuidSchema.parse(id), MaskBytesSchema.parse(png)))
+  handle(P.poseResetMask, (id) => app.resetMask(UuidSchema.parse(id)))
+  handle(P.poseCrop, (id, crop) => app.cropPose(UuidSchema.parse(id), CropRectSchema.nullable().parse(crop)))
+  handle(P.poseRetry, (id) => app.retryPose(UuidSchema.parse(id)))
+  handle(P.poseReplace, (id, path) => app.replacePose(UuidSchema.parse(id), z.string().min(1).max(4096).parse(path)))
+  handle(P.poseDelete, (id) => app.deletePose(UuidSchema.parse(id)))
+  handle(P.poseUpdate, (id, meta) => app.updatePose(UuidSchema.parse(id), PoseMetaSchema.parse(meta)))
+  handle(P.jobsList, () => app.listJobs())
+  handle(P.jobsCancel, (id) => app.cancelJob(UuidSchema.parse(id)))
+  handle(P.engineStatus, () => app.engineStatus())
 
   // ---- pet windows ----
   const isPetWindow = (wc: WebContents): boolean => !!pets.findByWebContents(wc)

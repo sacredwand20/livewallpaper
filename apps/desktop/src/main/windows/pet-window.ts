@@ -6,8 +6,8 @@ import {
   displayKeyOf,
   dragPosition,
   normalizedFromAnchor,
-  petSize,
   placePetWindow,
+  stageSize,
   resizeKeepingAnchor,
   resolveDisplay,
   stepScale,
@@ -118,23 +118,42 @@ export class PetWindowManager {
     return all.find((d) => d.id === match.id) ?? resolveDisplay(all, null)
   }
 
+  private sizeFor(visual: PetVisual, scale: number): Size {
+    return windowSizeForPet(stageSize(visual.model.box, scale))
+  }
+
   private boundsFor(visual: PetVisual, placement: PetPlacement): Rect {
-    const size = windowSizeForPet(petSize(visual.imageSize, placement.scale))
+    const size = this.sizeFor(visual, placement.scale)
     const display = resolveDisplay(this.displays(), placement.displayKey)
     return placePetWindow(display, placement.xNorm, placement.yNorm, size)
   }
 
   // ---- lifecycle ------------------------------------------------------------------------
 
-  /** Show a pet on the desktop. Phase 1 shows one pet at a time. */
+  /** Show exactly these pets on the desktop: open, update or close windows to match. */
+  sync(visuals: PetVisual[]): void {
+    const wanted = new Set(visuals.map((v) => v.pet.id))
+    for (const id of [...this.pets.keys()]) if (!wanted.has(id)) this.close(id)
+    for (const v of visuals) this.show(v)
+  }
+
+  /** Show one pet on the desktop, or refresh its artwork if it is already there. */
   show(visual: PetVisual): void {
     const existing = this.pets.get(visual.pet.id)
     if (existing && !existing.win.isDestroyed()) {
+      const changed = JSON.stringify(existing.visual.model) !== JSON.stringify(visual.model) || existing.visual.pet.name !== visual.pet.name
       existing.visual = visual
-      if (this.deps.settings().display.petVisible && !existing.win.isVisible()) existing.win.showInactive()
+      if (changed) {
+        const placement = this.deps.placements.get(visual.pet.id)
+        if (!existing.drag) {
+          const current = toRect(existing.win.getBounds())
+          existing.win.setBounds(resizeKeepingAnchor(current, this.sizeFor(visual, placement.scale), this.displayMatching(current).workArea))
+        }
+        this.sendUpdate(existing, { model: visual.model, scale: placement.scale, name: visual.pet.name })
+      }
+      if (this.deps.settings().display.petVisible && existing.ready && !existing.win.isVisible()) existing.win.showInactive()
       return
     }
-    for (const id of [...this.pets.keys()]) if (id !== visual.pet.id) this.close(id)
     this.create(visual, 0)
   }
 
@@ -269,7 +288,8 @@ export class PetWindowManager {
     return {
       petId: state.petId,
       name: state.visual.pet.name,
-      imageUrl: state.visual.imageUrl,
+      model: state.visual.model,
+      scale: placement.scale,
       opacity: placement.opacity,
       interaction: this.deps.settings().display.interaction,
       hitTestMode: this.deps.hitTestMode,
@@ -348,8 +368,8 @@ export class PetWindowManager {
     const state = this.pets.get(petId)
     if (state && !state.win.isDestroyed() && !state.drag) {
       const current = toRect(state.win.getBounds())
-      const size = windowSizeForPet(petSize(state.visual.imageSize, placement.scale))
-      state.win.setBounds(resizeKeepingAnchor(current, size, this.displayMatching(current).workArea))
+      state.win.setBounds(resizeKeepingAnchor(current, this.sizeFor(state.visual, placement.scale), this.displayMatching(current).workArea))
+      this.sendUpdate(state, { scale: placement.scale })
     }
     this.deps.onPlacementChanged(placement)
     return placement

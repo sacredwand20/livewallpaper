@@ -19,3 +19,7 @@ __pycache__/
 *.pyc
 .venv/
 apps/desktop/build/generated/
+.pytest_cache/
+# Model files are downloaded and verified, never committed
+.models/
+*.onnx
