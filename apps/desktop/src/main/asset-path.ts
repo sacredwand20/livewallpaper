@@ -6,6 +6,8 @@ export const ASSET_TYPES: Readonly<Record<string, string>> = Object.freeze({
   '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  // Animated pictures chosen as live wallpapers.
+  '.gif': 'image/gif',
   // Videos, for previews while trimming (served from the pets folder only, with Range support).
   '.mp4': 'video/mp4',
   '.m4v': 'video/mp4',

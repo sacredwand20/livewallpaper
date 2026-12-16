@@ -157,6 +157,37 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE pet_media ADD COLUMN meta_json TEXT;
     `,
   },
+  {
+    version: 4,
+    name: 'live wallpapers: profiles, which display shows which, saved app state',
+    sql: `
+      CREATE TABLE wallpaper_profiles (
+        id          TEXT PRIMARY KEY,
+        name        TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 60),
+        kind        TEXT NOT NULL CHECK (kind IN ('environment', 'image', 'video', 'color')),
+        environment TEXT,
+        file_name   TEXT,
+        file_sha256 TEXT,
+        animated    INTEGER NOT NULL DEFAULT 0 CHECK (animated IN (0, 1)),
+        color       TEXT NOT NULL DEFAULT '#2f3b52',
+        fit         TEXT NOT NULL DEFAULT 'cover' CHECK (fit IN ('cover', 'contain')),
+        pets_json   TEXT NOT NULL DEFAULT '[]',
+        pet_scale   REAL NOT NULL DEFAULT 1 CHECK (pet_scale BETWEEN 0.5 AND 2),
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL
+      );
+      CREATE TABLE wallpaper_displays (
+        display_key TEXT PRIMARY KEY,
+        profile_id  TEXT NOT NULL REFERENCES wallpaper_profiles(id) ON DELETE CASCADE
+      );
+      -- Small facts the app must remember, such as the Windows wallpaper before MyPet changed it.
+      CREATE TABLE app_state (
+        key        TEXT PRIMARY KEY,
+        value      TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    `,
+  },
 ]
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0)

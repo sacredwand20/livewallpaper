@@ -2,7 +2,7 @@ import { app, type BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-export type PageName = 'app' | 'pet'
+export type PageName = 'app' | 'pet' | 'wallpaper'
 
 /** Vite dev server URL: only in development builds, and only a local http address. */
 function devServerUrl(): string | undefined {
@@ -37,5 +37,5 @@ export function isPageUrl(url: string, page: PageName): boolean {
 }
 
 export function isAnyPageUrl(url: string): boolean {
-  return isPageUrl(url, 'app') || isPageUrl(url, 'pet')
+  return isPageUrl(url, 'app') || isPageUrl(url, 'pet') || isPageUrl(url, 'wallpaper')
 }

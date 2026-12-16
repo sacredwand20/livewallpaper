@@ -42,17 +42,28 @@ export const ActivitySettingsSchema = z.object({
 })
 export type ActivitySettings = z.infer<typeof ActivitySettingsSchema>
 
+export const WallpaperSettingsSchema = z.object({
+  /** Windows: show the live wallpaper in the desktop's wallpaper layer. */
+  enabled: z.boolean(),
+  /** Pets in the wallpaper react to the mouse over the bare desktop. */
+  interactive: z.boolean(),
+  /** Stop animating the wallpaper while running on battery. */
+  pauseOnBattery: z.boolean(),
+})
+export type WallpaperSettings = z.infer<typeof WallpaperSettingsSchema>
+
 export const SettingsSchema = z.object({
   display: DisplaySettingsSchema,
   startup: StartupSettingsSchema,
   appearance: AppearanceSettingsSchema,
   notices: NoticeSettingsSchema,
   activity: ActivitySettingsSchema,
+  wallpaper: WallpaperSettingsSchema,
 })
 export type Settings = z.infer<typeof SettingsSchema>
 export type SettingsSection = keyof Settings
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity']
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper']
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   display: { petVisible: true, interaction: 'interactive', alwaysOnTop: true, desktopOnly: false },
@@ -60,6 +71,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   appearance: { theme: 'system' },
   notices: { trayHintShown: false },
   activity: { autonomous: true, sleepWhenAway: true, awayMinutes: 5, pauseInFullscreen: true },
+  wallpaper: { enabled: false, interactive: true, pauseOnBattery: true },
 })
 
 export const SettingsPatchSchema = z
@@ -69,6 +81,7 @@ export const SettingsPatchSchema = z
     appearance: AppearanceSettingsSchema.partial().strict().optional(),
     notices: NoticeSettingsSchema.partial().strict().optional(),
     activity: ActivitySettingsSchema.partial().strict().optional(),
+    wallpaper: WallpaperSettingsSchema.partial().strict().optional(),
   })
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -79,6 +92,7 @@ const SECTION_SCHEMAS = {
   appearance: AppearanceSettingsSchema,
   notices: NoticeSettingsSchema,
   activity: ActivitySettingsSchema,
+  wallpaper: WallpaperSettingsSchema,
 } as const
 
 /**
@@ -108,6 +122,7 @@ export function applySettingsPatch(current: Settings, patch: SettingsPatch): Set
     appearance: { ...current.appearance, ...patch.appearance },
     notices: { ...current.notices, ...patch.notices },
     activity: { ...current.activity, ...patch.activity },
+    wallpaper: { ...current.wallpaper, ...patch.wallpaper },
   }
   return SettingsSchema.parse(next)
 }

@@ -8,6 +8,8 @@ export interface DataPaths {
   pets: string
   logs: string
   backups: string
+  /** Copies of pictures and videos chosen as live wallpapers. */
+  wallpapers: string
   /** Chromium/Electron profile data (caches, local storage). */
   electron: string
 }
@@ -41,12 +43,13 @@ export function dataPathsFor(root: string): DataPaths {
     pets: join(root, 'pets'),
     logs: join(root, 'logs'),
     backups: join(root, 'backups'),
+    wallpapers: join(root, 'wallpapers'),
     electron: join(root, 'electron'),
   }
 }
 
 export function ensureDataDirs(paths: DataPaths): void {
-  for (const dir of [join(paths.root, 'db'), paths.pets, paths.logs, paths.backups, paths.electron]) {
+  for (const dir of [join(paths.root, 'db'), paths.pets, paths.logs, paths.backups, paths.wallpapers, paths.electron]) {
     mkdirSync(dir, { recursive: true })
   }
 }

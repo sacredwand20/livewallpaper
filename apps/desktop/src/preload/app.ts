@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import { IPC, IPC_PETS as P } from '@mypet/shared-types/ipc-channels'
-import type { JobInfo, MyPetApi, NavTarget, PetPlacement, Settings } from '@mypet/shared-types'
+import { IPC, IPC_PETS as P, IPC_WALLPAPER as W } from '@mypet/shared-types/ipc-channels'
+import type { JobInfo, MyPetApi, NavTarget, PetPlacement, Settings, WallpaperStatus } from '@mypet/shared-types'
 
 function subscribe<T>(channel: string, cb: (value: T) => void): () => void {
   const listener = (_e: IpcRendererEvent, value: T): void => cb(value)
@@ -64,6 +64,19 @@ const api: MyPetApi = {
   deleteAnimation: (id) => invoke(P.animDelete, id),
   previewBehavior: (id, behavior) => invoke(P.petPreviewBehavior, id, behavior),
   petActivity: () => invoke(P.petActivity),
+  wallpaperStatus: () => invoke(W.status),
+  onWallpaperStatus: (cb) => subscribe<WallpaperStatus>(W.statusChanged, cb),
+  listWallpapers: () => invoke(W.list),
+  createWallpaper: (input) => invoke(W.create, input),
+  importWallpaper: (path) => invoke(W.importFile, path),
+  updateWallpaper: (id, patch) => invoke(W.update, id, patch),
+  deleteWallpaper: (id) => invoke(W.delete, id),
+  assignWallpaper: (displayKey, profileId) => invoke(W.assign, { displayKey, profileId }),
+  setWallpaperEnabled: (on) => invoke(W.setEnabled, on),
+  previewWallpaper: (id) => invoke(W.preview, id),
+  setWindowsWallpaper: (id) => invoke(W.setWindowsWallpaper, id),
+  restoreOriginalWallpaper: () => invoke(W.restoreOriginal),
+  wallpaperActivity: () => invoke(W.activity),
 }
 
 contextBridge.exposeInMainWorld('mypet', api)

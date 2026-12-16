@@ -66,7 +66,9 @@ export class DesktopHelper {
     proc.stdout.on('data', (chunk: string) => {
       for (const line of lines.push(chunk)) this.onLine(line)
     })
-    proc.stderr.on('data', () => undefined)
+    let stderr = ''
+    proc.stderr.setEncoding('utf8')
+    proc.stderr.on('data', (chunk: string) => (stderr = (stderr + chunk).slice(-2000)))
     proc.on('error', (err) => this.log.warn('Desktop helper failed to start', err))
     proc.on('exit', (code) => {
       if (this.proc === proc) this.proc = null
@@ -75,7 +77,7 @@ export class DesktopHelper {
         p.resolve({ ok: false, error: 'The desktop helper stopped.' })
         this.pending.delete(id)
       }
-      if (!this.stopped && code !== 0) this.log.warn('Desktop helper exited', { code })
+      if (!this.stopped && code !== 0) this.log.warn('Desktop helper exited', { code, stderr: stderr.trim() || undefined })
     })
     this.proc = proc
     return proc

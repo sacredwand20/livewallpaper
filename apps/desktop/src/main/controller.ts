@@ -1,12 +1,14 @@
 import { app, BrowserWindow, dialog, globalShortcut, nativeTheme, Notification, powerMonitor, screen, shell, type Tray } from 'electron'
 import type Database from 'better-sqlite3'
 import { PlacementRepository } from '@mypet/database'
-import { stepScale } from '@mypet/desktop-overlay'
+import { displayKeyOf, stepScale } from '@mypet/desktop-overlay'
 import {
   APP_CONFIG,
   BEHAVIOR_LABELS,
   IPC,
   IPC_PETS,
+  IPC_WALLPAPER,
+  MAX_WALLPAPER_PETS,
   MAX_PETS_ON_DESKTOP,
   PET_SCALE_DEFAULT,
   movementOf,
@@ -17,9 +19,13 @@ import {
   type NavTarget,
   type PetDetail,
   type Settings,
+  type WallpaperStatus,
 } from '@mypet/shared-types'
 import { BehaviorEngine, type EnginePet } from './behavior/behavior-engine'
 import { DesktopHelper, hwndOf } from './native/desktop-helper'
+import { registerWallpaperIpc, type WallpaperHandlers } from './wallpaper-ipc'
+import type { WallpaperService } from './services/wallpaper-service'
+import { WallpaperManager } from './windows/wallpaper-window'
 import { registerIpc, type AppHandlers } from './ipc'
 import { buildTrayMenu, createTray, popupPetMenu, type MenuActions } from './menus'
 import type { Logger } from './logger'
@@ -39,7 +45,8 @@ export interface ControllerDeps {
   pets: PetService
   processing: ProcessingService
   animations: AnimationService
-  preload: { app: string; pet: string }
+  wallpapers: WallpaperService
+  preload: { app: string; pet: string; wallpaper: string }
   icons: { window: string; tray: string }
   /** Speeds up pets' decisions (development and automated tests only). */
   timeScale?: number
@@ -63,7 +70,7 @@ const PICKERS: Record<FilePickKind, { title: string; filters: Electron.FileFilte
   frames: { title: 'Choose the frame images, in order', filters: [{ name: 'Images', extensions: ['png', 'webp', 'jpg', 'jpeg'] }], multi: true },
   spritesheet: { title: 'Choose a sprite sheet', filters: [{ name: 'Sprite sheets', extensions: ['png', 'webp'] }], multi: false },
   sound: { title: 'Choose a sound', filters: [{ name: 'Sounds', extensions: ['mp3', 'wav', 'ogg', 'm4a'] }], multi: false },
-  wallpaper: { title: 'Choose a wallpaper', filters: [{ name: 'Images and videos', extensions: ['jpg', 'jpeg', 'png', 'webp', 'mp4', 'webm'] }], multi: false },
+  wallpaper: { title: 'Choose a picture or video', filters: [{ name: 'Pictures and videos', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'webm', 'm4v'] }], multi: false },
   package: { title: 'Choose a pet package', filters: [{ name: 'MyPet package', extensions: ['mypet'] }], multi: false },
   backup: { title: 'Choose a backup', filters: [{ name: 'MyPet backup', extensions: ['mypetbackup'] }], multi: false },
 }
@@ -86,6 +93,7 @@ export class AppController {
   private fullscreen = false
   private fullscreenTimer: NodeJS.Timeout | null = null
   readonly helper: DesktopHelper
+  readonly wallpapers: WallpaperManager
 
   constructor(private readonly d: ControllerDeps) {
     this.placements = new PlacementRepository(d.db)
@@ -126,6 +134,20 @@ export class AppController {
       },
       { timeScale: d.timeScale ?? 1 },
     )
+    this.wallpapers = new WallpaperManager({
+      preload: d.preload.wallpaper,
+      helper: this.helper,
+      log: d.log,
+      service: d.wallpapers,
+      settings: () => d.settings.get(),
+      pet: (petId) => {
+        const v = d.pets.visual(petId)
+        return v ? { visual: v, engine: { profile: d.pets.profileOf(v.pet), settings: d.pets.behaviorSettings(v.pet), model: v.model } } : null
+      },
+      timeScale: d.timeScale ?? 1,
+      icon: d.icons.window,
+      onStatus: () => this.wallpaperStatusChanged(),
+    })
   }
 
   get launchAtLoginSupported(): boolean {
@@ -145,13 +167,16 @@ export class AppController {
     if (!this.shortcutRegistered) log.warn('Recovery shortcut is in use by another app', { shortcut: APP_CONFIG.recoveryShortcut })
 
     registerIpc(this.handlers, this.petWindows)
+    registerWallpaperIpc(this.wallpaperHandlers, this.wallpapers)
     settings.onChange((next, prev) => this.onSettingsChanged(next, prev))
     this.behavior.setActivity(settings.get().activity)
+    this.wallpapers.setActivity(settings.get().activity)
     this.watchPower()
     this.watchFullscreen()
 
     this.applyLoginItem()
     this.syncPetWindows()
+    this.wallpapers.start()
     this.refreshTray()
     if (!hidden) this.mainWindow.show()
   }
@@ -165,6 +190,7 @@ export class AppController {
     this.awayTimer = null
     if (this.fullscreenTimer) clearInterval(this.fullscreenTimer)
     this.fullscreenTimer = null
+    this.wallpapers.dispose()
     this.helper.stop()
     this.behavior.dispose()
     globalShortcut.unregisterAll()
@@ -192,7 +218,9 @@ export class AppController {
     const poll = (): void => {
       const { awayMinutes } = this.d.settings.get().activity
       try {
-        this.behavior.setAway(powerMonitor.getSystemIdleTime() >= awayMinutes * 60)
+        const away = powerMonitor.getSystemIdleTime() >= awayMinutes * 60
+        this.behavior.setAway(away)
+        this.wallpapers.setAway(away)
       } catch (err) {
         this.d.log.warn('Could not read idle time', err)
       }
@@ -222,7 +250,8 @@ export class AppController {
   private watchFullscreen(): void {
     if (!this.helper.available) return
     this.fullscreenTimer = setInterval(() => {
-      if (!this.d.settings.get().activity.pauseInFullscreen || !this.petWindows.activePetIds.length) {
+      const s = this.d.settings.get()
+      if (!s.activity.pauseInFullscreen || (!this.petWindows.activePetIds.length && !s.wallpaper.enabled)) {
         if (this.fullscreen) ((this.fullscreen = false), this.applyPause())
         return
       }
@@ -240,6 +269,7 @@ export class AppController {
     const paused = this.locked || this.suspended || this.userPaused || this.fullscreen
     this.behavior.setPaused(paused)
     this.petWindows.setPaused(paused)
+    this.wallpapers.setPaused(paused)
   }
 
   private bringPetsBack(): void {
@@ -270,6 +300,7 @@ export class AppController {
     this.mainWindow.send(IPC.petsChanged)
     const pet = this.d.pets.get(petId)
     if (pet?.isActive) this.syncPetWindows()
+    this.wallpapers.sync()
     this.refreshTray()
   }
 
@@ -281,7 +312,11 @@ export class AppController {
       if (next.display.desktopOnly !== prev.display.desktopOnly) for (const { win } of this.petWindows.shownWindows()) this.placeOnLayer(win)
     }
     if (JSON.stringify(next.startup) !== JSON.stringify(prev.startup)) this.applyLoginItem()
-    if (JSON.stringify(next.activity) !== JSON.stringify(prev.activity)) this.behavior.setActivity(next.activity)
+    if (JSON.stringify(next.activity) !== JSON.stringify(prev.activity)) {
+      this.behavior.setActivity(next.activity)
+      this.wallpapers.setActivity(next.activity)
+    }
+    this.wallpapers.settingsChanged(next, prev)
     this.mainWindow.send(IPC.settingsChanged, next)
     this.refreshTray()
   }
@@ -415,6 +450,8 @@ export class AppController {
       await this.d.processing.cancelForPet(id)
       this.petWindows.close(id)
       await this.d.pets.delete(id)
+      this.d.wallpapers.repo.removePet(id)
+      this.wallpapers.sync()
       this.syncPetWindows()
       this.mainWindow.send(IPC.petsChanged)
       this.refreshTray()
@@ -554,7 +591,121 @@ export class AppController {
       }),
     setPetHidden: (petId, hidden) => this.guardMenu(() => this.setPetHidden(petId, hidden)),
     removePet: (petId) => this.guardMenu(() => this.setPetActive(petId, false)),
+    wallpaperOn: () => (this.wallpapers.supported ? this.d.settings.get().wallpaper.enabled : null),
+    setWallpaperOn: (on) => this.guardMenu(() => this.setWallpaperEnabled(on)),
     quit: () => this.quit(),
+  }
+
+  // ---- live wallpapers -------------------------------------------------------------------
+
+  private wallpaperStatusChanged(): void {
+    if (!this.wallpapers) return
+    this.mainWindow.send(IPC_WALLPAPER.statusChanged, this.wallpapers.status())
+    this.refreshTray()
+  }
+
+  /** Pets that join a new wallpaper: the ones on the desktop, or else the first pet that can be shown. */
+  private defaultWallpaperPets(): string[] {
+    const active = this.d.pets.activeVisuals().map((v) => v.pet.id)
+    if (active.length) return active.slice(0, MAX_WALLPAPER_PETS)
+    const first = this.d.pets.pets.list().find((p) => this.d.pets.visual(p.id))
+    return first ? [first.id] : []
+  }
+
+  private setWallpaperEnabled(on: boolean): WallpaperStatus {
+    if (on && !this.wallpapers.supported) {
+      throw new Error('Live wallpapers need Windows 10 or 11 and the desktop helper that comes with the installed app. You can still preview them.')
+    }
+    if (on && this.d.wallpapers.repo.assignments().size === 0) {
+      const profile = this.d.wallpapers.ensureDefault(this.defaultWallpaperPets())
+      const primary = screen.getPrimaryDisplay()
+      this.d.wallpapers.repo.assign(displayKeyOf(primary.id, primary.bounds), profile.id)
+    }
+    this.d.settings.update({ wallpaper: { enabled: on } })
+    this.wallpapers.sync()
+    return this.wallpapers.status()
+  }
+
+  private requireWindowsHelper(): void {
+    if (!this.wallpapers.supported) throw new Error('Changing the Windows wallpaper needs Windows and the desktop helper that comes with the installed app.')
+  }
+
+  private readonly wallpaperHandlers: WallpaperHandlers = {
+    isAppWindow: (wc) => this.mainWindow.isWebContents(wc),
+    status: () => this.wallpapers.status(),
+    list: () => this.d.wallpapers.list(),
+    create: (input) => {
+      const profile = this.d.wallpapers.create(input, this.defaultWallpaperPets())
+      this.wallpaperStatusChanged()
+      return profile
+    },
+    importFile: async (path) => {
+      const result = await this.d.wallpapers.importFile(path)
+      if (!result.duplicate) {
+        const pets = this.defaultWallpaperPets()
+        if (pets.length) result.profile = this.d.wallpapers.update(result.profile.id, { petIds: pets })
+      }
+      this.wallpaperStatusChanged()
+      return result
+    },
+    update: (id, patch) => {
+      if (patch.petIds) {
+        for (const petId of patch.petIds) if (!this.d.pets.visual(petId)) throw new Error('One of those pets has nothing to show yet.')
+      }
+      const profile = this.d.wallpapers.update(id, patch)
+      this.wallpapers.sync()
+      return profile
+    },
+    delete: async (id) => {
+      await this.d.wallpapers.delete(id)
+      this.wallpapers.sync()
+    },
+    assign: (displayKey, profileId) => {
+      if (profileId) this.d.wallpapers.require(profileId)
+      this.d.wallpapers.repo.assign(displayKey, profileId)
+      this.wallpapers.sync()
+      return this.wallpapers.status()
+    },
+    setEnabled: (on) => this.setWallpaperEnabled(on),
+    preview: (id) => (id ? this.wallpapers.openPreview(id) : this.wallpapers.closePreview()),
+    setWindowsWallpaper: async (id) => {
+      this.requireWindowsHelper()
+      const row = this.d.wallpapers.require(id)
+      const file = this.d.wallpapers.filePath(row)
+      if (row.kind !== 'image' || !file) throw new Error('Only a picture can be the Windows wallpaper.')
+      // Save the current Windows wallpaper first, so it can be put back.
+      if (!this.d.wallpapers.original()) {
+        const cur = await this.helper.request('get-wallpaper')
+        if (!cur.ok || typeof cur.path !== 'string') throw new Error("Couldn't read the current Windows wallpaper, so it wasn't changed.")
+        this.d.wallpapers.saveOriginal({ path: cur.path, style: String(cur.style ?? ''), tile: String(cur.tile ?? '') })
+      }
+      const r = await this.helper.request('set-wallpaper', Buffer.from(file, 'utf8').toString('base64'), '10', '0')
+      if (!r.ok || r.applied !== true) throw new Error(`Windows didn't accept the picture${r.ok ? '' : `: ${r.error}`}.`)
+      this.d.wallpapers.changedWindowsWallpaper = true
+      this.d.log.info('Set a picture as the Windows wallpaper')
+      this.wallpaperStatusChanged()
+      return this.wallpapers.status()
+    },
+    restoreOriginal: async () => {
+      this.requireWindowsHelper()
+      const saved = this.d.wallpapers.original()
+      if (!saved) throw new Error('No earlier Windows wallpaper was saved, so there is nothing to restore.')
+      if (this.d.settings.get().wallpaper.enabled) this.d.settings.update({ wallpaper: { enabled: false } })
+      this.wallpapers.sync()
+      const enc = (v: string): string => (v ? v : '-')
+      const r = await this.helper.request(
+        'set-wallpaper',
+        saved.path ? Buffer.from(saved.path, 'utf8').toString('base64') : '-',
+        enc(saved.style),
+        enc(saved.tile),
+      )
+      if (!r.ok || r.applied !== true) throw new Error(`Windows didn't restore the wallpaper${r.ok ? '' : `: ${r.error}`}. The live wallpaper is off.`)
+      this.d.wallpapers.forgetOriginal()
+      this.d.log.info('Restored the original Windows wallpaper')
+      this.wallpaperStatusChanged()
+      return this.wallpapers.status()
+    },
+    activity: () => this.wallpapers.activity(),
   }
 
   /** Menu clicks have nowhere to show an error, so log it instead of crashing. */

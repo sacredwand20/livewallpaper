@@ -66,3 +66,27 @@ export const IPC_PETS = {
   petPreviewBehavior: 'pet:preview-behavior',
   petActivity: 'pet:activity',
 } as const
+
+/** Live wallpapers: the app page's requests, and the wallpaper page's own channels. */
+export const IPC_WALLPAPER = {
+  status: 'wallpaper:status',
+  statusChanged: 'wallpaper:status-changed',
+  list: 'wallpaper:list',
+  create: 'wallpaper:create',
+  importFile: 'wallpaper:import-file',
+  update: 'wallpaper:update',
+  delete: 'wallpaper:delete',
+  assign: 'wallpaper:assign',
+  setEnabled: 'wallpaper:set-enabled',
+  preview: 'wallpaper:preview',
+  setWindowsWallpaper: 'wallpaper:set-windows-wallpaper',
+  restoreOriginal: 'wallpaper:restore-original',
+  activity: 'wallpaper:activity',
+  // the wallpaper page
+  pageInit: 'wallpaper-page:init',
+  pageReady: 'wallpaper-page:ready',
+  pageHover: 'wallpaper-page:hover',
+  pagePetted: 'wallpaper-page:petted',
+  pagePoke: 'wallpaper-page:poke',
+  pageUpdate: 'wallpaper-page:update',
+} as const

@@ -104,7 +104,7 @@ export interface AppHandlers {
 }
 
 /** Only our own top-level page, in our own window, may call the API. */
-function trusted(event: IpcMainEvent | IpcMainInvokeEvent, page: PageName, isOurWindow: (wc: WebContents) => boolean): boolean {
+export function trusted(event: IpcMainEvent | IpcMainInvokeEvent, page: PageName, isOurWindow: (wc: WebContents) => boolean): boolean {
   const frame = event.senderFrame
   return !!frame && frame.parent === null && isPageUrl(frame.url, page) && isOurWindow(event.sender)
 }

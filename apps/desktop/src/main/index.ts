@@ -11,6 +11,7 @@ import { AppController } from './controller'
 import { openDatabase } from './db'
 import { Logger } from './logger'
 import { builtinPetsDir, dataPathsFor, ensureDataDirs, resolveDataRoot } from './paths'
+import { WallpaperService } from './services/wallpaper-service'
 import { handleAssetProtocol, registerAssetScheme } from './protocol'
 import { hardenSession, hardenWebContents } from './security'
 import { PetFiles } from './services/pet-files'
@@ -84,7 +85,7 @@ function start(): void {
 
   const builtinDir = builtinPetsDir(app.isPackaged, process.resourcesPath, app.getAppPath())
   const builtins = loadBuiltinPets(builtinDir, (dir, err) => log.warn('Skipping invalid sample pet', { dir, err: String(err) }))
-  handleAssetProtocol({ builtin: builtinDir, pets: paths.pets }, log)
+  handleAssetProtocol({ builtin: builtinDir, pets: paths.pets, wallpapers: paths.wallpapers }, log)
 
   const settings = new SettingsService(db)
   const pets = new PetService(db, builtins, new PetFiles(paths.pets))
@@ -117,7 +118,8 @@ function start(): void {
     pets,
     processing,
     animations,
-    preload: { app: join(__dirname, '../preload/app.js'), pet: join(__dirname, '../preload/pet.js') },
+    wallpapers: new WallpaperService(db, paths.wallpapers),
+    preload: { app: join(__dirname, '../preload/app.js'), pet: join(__dirname, '../preload/pet.js'), wallpaper: join(__dirname, '../preload/wallpaper.js') },
     icons: { window: unpacked(windowIcon), tray: unpacked(process.platform === 'win32' ? trayIconIco : trayIconPng) },
     helperExe: helperPath(app.isPackaged, process.resourcesPath, app.getAppPath()),
     // Faster pet decisions for development and automated tests; ignored in the installed app.

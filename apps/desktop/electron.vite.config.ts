@@ -58,6 +58,7 @@ export default defineConfig({
         input: {
           app: resolve(root, 'src/preload/app.ts'),
           pet: resolve(root, 'src/preload/pet.ts'),
+          wallpaper: resolve(root, 'src/preload/wallpaper.ts'),
         },
       },
     },
@@ -70,6 +71,7 @@ export default defineConfig({
         input: {
           app: resolve(root, 'src/renderer/app/index.html'),
           pet: resolve(root, 'src/renderer/pet/index.html'),
+          wallpaper: resolve(root, 'src/renderer/wallpaper/index.html'),
         },
       },
     },

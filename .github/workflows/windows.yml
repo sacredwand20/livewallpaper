@@ -48,6 +48,8 @@ jobs:
         run: npm run prepare:runtime -w @mypet/desktop
       - name: Build the desktop helper (Desktop Only mode, live wallpaper)
         run: npm run build:helper -w @mypet/desktop
+      - name: Desktop helper smoke test
+        run: node apps/desktop/scripts/helper-smoke.mjs
       - run: npm run build
       - name: UI tests (Electron on Windows, using the bundled runtime)
         run: npm run test:e2e

@@ -15,6 +15,8 @@ import {
   PlacementRepository,
   PoseRepository,
   SettingsRepository,
+  WallpaperRepository,
+  AppStateRepository,
   backupDatabase,
   configureConnection,
   migrate,
@@ -238,5 +240,45 @@ describe('pet assets', () => {
     for (const t of ['pet_poses', 'pet_placement', 'pet_behaviors', 'pet_media']) {
       expect(db.prepare(`SELECT count(*) AS n FROM ${t}`).get()).toEqual({ n: 0 })
     }
+  })
+})
+
+describe('wallpapers', () => {
+  beforeEach(() => {
+    migrate(db)
+  })
+
+  it('stores profiles, display assignments and app state', () => {
+    const repo = new WallpaperRepository(db)
+    const meadow = repo.create({ name: 'Meadow', kind: 'environment', environment: 'meadow' })
+    const photo = repo.create({ name: 'Beach photo', kind: 'image', fileName: 'a.jpg', fileSha256: 'abc' })
+    expect(repo.list().map((w) => w.name)).toEqual(['Meadow', 'Beach photo'])
+    expect(repo.findBySha('abc')?.id).toBe(photo.id)
+    const petA = randomUUID()
+    const updated = repo.update(meadow.id, { petIds: [petA, petA], petScale: 1.5, fit: 'contain' })
+    expect(updated).toMatchObject({ petIds: [petA], petScale: 1.5, fit: 'contain', environment: 'meadow' })
+    repo.removePet(petA)
+    expect(repo.get(meadow.id)?.petIds).toEqual([])
+    expect(() => repo.update(meadow.id, { petScale: 5 })).toThrow()
+
+    repo.assign('display-1', meadow.id)
+    repo.assign('display-2', photo.id)
+    repo.assign('display-2', meadow.id)
+    expect([...repo.assignments()]).toEqual([
+      ['display-1', meadow.id],
+      ['display-2', meadow.id],
+    ])
+    repo.delete(meadow.id)
+    expect(repo.assignments().size).toBe(0)
+    repo.assign('display-1', photo.id)
+    repo.assign('display-1', null)
+    expect(repo.assignments().size).toBe(0)
+
+    const state = new AppStateRepository(db)
+    expect(state.get('original-wallpaper')).toBeNull()
+    state.set('original-wallpaper', { path: 'C:/x.jpg' })
+    expect(state.get('original-wallpaper')).toEqual({ path: 'C:/x.jpg' })
+    state.delete('original-wallpaper')
+    expect(state.get('original-wallpaper')).toBeNull()
   })
 })

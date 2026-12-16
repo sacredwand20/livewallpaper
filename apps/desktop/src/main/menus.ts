@@ -57,6 +57,9 @@ export interface MenuActions {
   updatePetBehavior(petId: string, patch: Partial<PetBehaviorSettings>): void
   setPetHidden(petId: string, hidden: boolean): void
   removePet(petId: string): void
+  /** Live wallpaper: null where it isn't available (not Windows, or no helper). */
+  wallpaperOn(): boolean | null
+  setWallpaperOn(on: boolean): void
   quit(): void
 }
 
@@ -115,12 +118,21 @@ export function buildTrayMenu(a: MenuActions, shortcutLabel: string | null): Men
       click: () => a.bringPetsBack(),
     },
     { type: 'separator' },
+    ...wallpaperItems(a),
     { label: 'Settings', click: () => a.openApp('settings') },
     { label: 'Help', click: () => a.openApp('help') },
     { type: 'separator' },
     { label: `Quit ${APP_CONFIG.appName}`, click: () => a.quit() },
   )
   return Menu.buildFromTemplate(items)
+}
+
+function wallpaperItems(a: MenuActions): MenuItemConstructorOptions[] {
+  const on = a.wallpaperOn()
+  const items: MenuItemConstructorOptions[] = []
+  if (on !== null) items.push({ label: 'Live wallpaper', type: 'checkbox', checked: on, click: (item) => a.setWallpaperOn(item.checked) })
+  items.push({ label: 'Change wallpaper…', click: () => a.openApp('wallpapers') })
+  return items
 }
 
 /** The menu items for one pet (exported for tests). */

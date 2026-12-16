@@ -1,4 +1,5 @@
 import type { InteractionMode, Settings, SettingsPatch } from './settings'
+import type { WallpaperCreate, WallpaperPatch, WallpaperProfile, WallpaperStatus } from './wallpaper'
 import type {
   AnimationImportRequest,
   AnimationPatch,
@@ -190,6 +191,29 @@ export interface MyPetApi {
   previewBehavior(petId: string, behavior: Behavior): Promise<void>
   /** What each pet on the desktop is doing now. */
   petActivity(): Promise<PetActivity[]>
+  // live wallpapers
+  wallpaperStatus(): Promise<WallpaperStatus>
+  onWallpaperStatus(cb: (status: WallpaperStatus) => void): () => void
+  listWallpapers(): Promise<WallpaperProfile[]>
+  createWallpaper(input: WallpaperCreate): Promise<WallpaperProfile>
+  importWallpaper(path: string): Promise<{ profile: WallpaperProfile; duplicate: boolean }>
+  updateWallpaper(id: string, patch: WallpaperPatch): Promise<WallpaperProfile>
+  deleteWallpaper(id: string): Promise<void>
+  assignWallpaper(displayKey: string, profileId: string | null): Promise<WallpaperStatus>
+  setWallpaperEnabled(on: boolean): Promise<WallpaperStatus>
+  /** Open (or, with null, close) a preview window. */
+  previewWallpaper(id: string | null): Promise<void>
+  setWindowsWallpaper(id: string): Promise<WallpaperStatus>
+  restoreOriginalWallpaper(): Promise<WallpaperStatus>
+  wallpaperActivity(): Promise<WallpaperPetActivity[]>
+}
+
+export interface WallpaperPetActivity {
+  /** A display key, or "preview". */
+  surface: string
+  petId: string
+  behavior: string
+  walking: boolean
 }
 
 export interface PetActivity {

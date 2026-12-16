@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -64,6 +65,13 @@ internal static class Native
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern uint RegisterWindowMessage(string name);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(uint action, uint param, StringBuilder value, uint winIni);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(uint action, uint param, string value, uint winIni);
+
+    [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT pt);
+    [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT pt);
+    [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 
     public static readonly IntPtr HWND_TOP = IntPtr.Zero;
     public static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
@@ -135,6 +143,10 @@ internal sealed class DesktopLayer
 internal sealed class Helper : Form
 {
     private readonly object writeLock = new object();
+    // This is a GUI-subsystem program with no console, so the standard streams are opened directly
+    // (setting Console.OutputEncoding would try to change a console that doesn't exist, and throw).
+    private static readonly StreamWriter output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
+    private static readonly StreamReader input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
     private readonly HashSet<IntPtr> desktopOnly = new HashSet<IntPtr>();
     private readonly HashSet<IntPtr> wallpapers = new HashSet<IntPtr>();
     private readonly uint taskbarCreated = Native.RegisterWindowMessage("TaskbarCreated");
@@ -142,6 +154,10 @@ internal sealed class Helper : Form
     private IntPtr foregroundHook = IntPtr.Zero;
     private readonly uint ownPid = (uint)Process.GetCurrentProcess().Id;
     private readonly uint parentPid;
+    private System.Windows.Forms.Timer pointerTimer;
+    private bool pointerOnDesktop;
+    private int lastX = int.MinValue, lastY = int.MinValue;
+    private bool lastDown;
 
     public Helper(uint parentPid)
     {
@@ -187,7 +203,7 @@ internal sealed class Helper : Form
     private void ReadLoop()
     {
         string line;
-        while ((line = Console.In.ReadLine()) != null)
+        while ((line = input.ReadLine()) != null)
         {
             string captured = line;
             try { BeginInvoke(new Action(delegate { HandleCommand(captured); })); }
@@ -207,9 +223,9 @@ internal sealed class Helper : Form
     {
         lock (writeLock)
         {
-            Console.Out.Write(json);
-            Console.Out.Write("\n");
-            Console.Out.Flush();
+            output.Write(json);
+            output.Write("\n");
+            output.Flush();
         }
     }
 
@@ -321,6 +337,13 @@ internal sealed class Helper : Form
                 IntPtr h = Hwnd(p[2]);
                 return "\"behind\":" + B(IsBehindOthers(h)) + ",\"aboveDesktop\":" + B(IsAboveDesktop(h)) + ",\"topmost\":" + B(IsTopmost(h));
             }
+            case "pointer-watch":
+            {
+                // Interactive wallpaper: report the mouse while it is over the bare desktop only.
+                Need(p, 3);
+                SetPointerWatch(p[2] == "on");
+                return "";
+            }
             case "fullscreen":
                 return "\"fullscreen\":" + B(ForegroundIsFullscreen());
             case "get-wallpaper":
@@ -338,11 +361,18 @@ internal sealed class Helper : Form
                 }
                 return "\"path\":" + Str(sb.ToString()) + ",\"style\":" + Str(style) + ",\"tile\":" + Str(tile);
             }
+            case "refresh-wallpaper":
+            {
+                // After a live wallpaper is closed: redraw the current Windows wallpaper, changing nothing.
+                StringBuilder sb = new StringBuilder(1024);
+                Native.SystemParametersInfo(Native.SPI_GETDESKWALLPAPER, (uint)sb.Capacity, sb, 0);
+                return "\"applied\":" + B(Native.SystemParametersInfo(Native.SPI_SETDESKWALLPAPER, 0, sb.ToString(), 0));
+            }
             case "set-wallpaper":
             {
                 // Only used to restore the settings saved before a live wallpaper was turned on.
                 Need(p, 5);
-                string path = Encoding.UTF8.GetString(Convert.FromBase64String(p[2]));
+                string path = p[2] == "-" ? "" : Encoding.UTF8.GetString(Convert.FromBase64String(p[2]));
                 using (RegistryKey k = Registry.CurrentUser.OpenSubKey("Control Panel\\Desktop", true))
                 {
                     if (k != null)
@@ -481,6 +511,61 @@ internal sealed class Helper : Form
         return false;
     }
 
+    // ---- the mouse over the desktop (interactive wallpaper) ------------------------------------
+
+    private void SetPointerWatch(bool on)
+    {
+        if (on && pointerTimer == null)
+        {
+            pointerTimer = new System.Windows.Forms.Timer();
+            pointerTimer.Interval = 33;
+            pointerTimer.Tick += delegate { PollPointer(); };
+            pointerTimer.Start();
+        }
+        else if (!on && pointerTimer != null)
+        {
+            pointerTimer.Stop();
+            pointerTimer.Dispose();
+            pointerTimer = null;
+            if (pointerOnDesktop) Emit("{\"event\":\"pointer\",\"desktop\":false}");
+            pointerOnDesktop = false;
+        }
+    }
+
+    /// Only the position and the main button are read, and only reported while the mouse is over
+    /// the desktop itself (not over any app). Keys are never read.
+    private void PollPointer()
+    {
+        Native.POINT pt;
+        if (!Native.GetCursorPos(out pt)) return;
+        bool desktop = IsDesktopAt(pt);
+        if (!desktop)
+        {
+            if (pointerOnDesktop) Emit("{\"event\":\"pointer\",\"desktop\":false}");
+            pointerOnDesktop = false;
+            return;
+        }
+        int button = Native.GetSystemMetrics(23 /* SM_SWAPBUTTON */) != 0 ? 0x02 : 0x01;
+        bool down = (Native.GetAsyncKeyState(button) & 0x8000) != 0;
+        if (pointerOnDesktop && pt.X == lastX && pt.Y == lastY && down == lastDown) return;
+        pointerOnDesktop = true;
+        lastX = pt.X;
+        lastY = pt.Y;
+        lastDown = down;
+        Emit("{\"event\":\"pointer\",\"desktop\":true,\"x\":" + pt.X.ToString(CultureInfo.InvariantCulture) + ",\"y\":" + pt.Y.ToString(CultureInfo.InvariantCulture) + ",\"down\":" + B(down) + "}");
+    }
+
+    private bool IsDesktopAt(Native.POINT pt)
+    {
+        IntPtr h = Native.WindowFromPoint(pt);
+        if (h == IntPtr.Zero) return false;
+        if (wallpapers.Contains(h)) return true;
+        string cls = Native.ClassOf(h);
+        if (cls != "SysListView32" && cls != "SHELLDLL_DefView" && cls != "WorkerW" && cls != "Progman") return false;
+        string root = Native.ClassOf(Native.GetAncestor(h, Native.GA_ROOT));
+        return root == "Progman" || root == "WorkerW";
+    }
+
     // ---- full screen ---------------------------------------------------------------------------
 
     private bool ForegroundIsFullscreen()
@@ -500,12 +585,30 @@ internal sealed class Helper : Form
         return r.Left <= mi.rcMonitor.Left && r.Top <= mi.rcMonitor.Top && r.Right >= mi.rcMonitor.Right && r.Bottom >= mi.rcMonitor.Bottom;
     }
 
+    private static void Fail(Exception e)
+    {
+        try
+        {
+            StreamWriter err = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false));
+            err.WriteLine("helper error: " + (e == null ? "unknown" : e.GetType().Name + ": " + e.Message));
+            err.Flush();
+        }
+        catch (Exception) { }
+        Environment.Exit(2);
+    }
+
     [STAThread]
     private static int Main(string[] args)
     {
         uint parent = 0;
         if (args.Length > 0) uint.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out parent);
-        Console.OutputEncoding = new UTF8Encoding(false);
+        // Work in physical pixels on every monitor, like the app's own coordinates converted for it.
+        try { Native.SetProcessDpiAwarenessContext(new IntPtr(-4) /* PER_MONITOR_AWARE_V2 */); }
+        catch (EntryPointNotFoundException) { Native.SetProcessDPIAware(); }
+        // Anything unexpected is written to stderr (the app logs it) instead of a crash dialog.
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e) { Fail(e.Exception); };
+        AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e) { Fail(e.ExceptionObject as Exception); };
         Helper h = new Helper(parent);
         h.Start();
         h.Emit("{\"event\":\"ready\"}");
