@@ -121,6 +121,19 @@ export async function writeArchive(target: string, manifestName: string, manifes
   return (await stat(target)).size
 }
 
+/**
+ * Remove a temporary folder. On Windows a file can stay locked for a moment after it is closed (antivirus,
+ * indexing), so retry briefly, and never let a leftover temporary folder turn a finished job into an error:
+ * leftovers in staging are removed at the next start.
+ */
+export async function removeTemp(path: string, warn?: (msg: string, err: unknown) => void): Promise<void> {
+  try {
+    await rm(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  } catch (err) {
+    warn?.('Temporary folder not removed yet', err)
+  }
+}
+
 const openZip = (file: string): Promise<yauzl.ZipFile> =>
   new Promise((resolve, reject) =>
     yauzl.open(file, { lazyEntries: true, autoClose: true, decodeStrings: true, validateEntrySizes: true, strictFileNames: true }, (err, zip) =>
@@ -191,7 +204,7 @@ export async function extractArchive(file: string, dest: string, limits: ReadLim
       zip.readEntry()
     })
   } catch (err) {
-    await rm(dest, { recursive: true, force: true })
+    await removeTemp(dest)
     throw err
   }
   return new Map([...written.values()].map((f) => [f.path, f]))

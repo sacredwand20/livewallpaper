@@ -70,6 +70,9 @@ test('export a pet, import it (duplicate noticed), back up everything and restor
 
   // Import it back: the same pet is noticed, nothing changes until the user says to add it separately.
   await dialogs(null, pkg)
+  // Through the API first, so that a failure shows the app's own message in the test report.
+  const probe = await page.evaluate(() => window.mypet.importPet().then((r) => JSON.stringify(r), (e: Error) => `error: ${e.message}`))
+  expect(probe).toContain('"status":"duplicate"')
   await nav(page, 'My Pets')
   await page.getByRole('button', { name: 'Import a pet…' }).click()
   await expect(page.getByRole('dialog', { name: 'Already in your pets?' })).toContainText('Biscuit looks like Biscuit')

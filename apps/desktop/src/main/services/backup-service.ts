@@ -28,7 +28,7 @@ import {
 } from '@mypet/shared-types'
 import type { DataPaths } from '../paths'
 import type { Logger } from '../logger'
-import { ArchiveError, describeFiles, extractArchive, isSafeArchivePath, listTree, verifyAgainstManifest, writeArchive, type SourceFile } from './archive'
+import { ArchiveError, describeFiles, removeTemp, extractArchive, isSafeArchivePath, listTree, verifyAgainstManifest, writeArchive, type SourceFile } from './archive'
 import type { PetFiles } from './pet-files'
 import type { PetService } from './pet-service'
 
@@ -143,7 +143,7 @@ export class BackupService {
       this.d.log.info('Pet imported', { files: manifest.files.length })
       return { status: 'imported', petId: newId, name }
     } finally {
-      await rm(dir, { recursive: true, force: true })
+      await removeTemp(dir, (m, e) => this.d.log.warn(m, e))
     }
   }
 
@@ -246,7 +246,7 @@ export class BackupService {
       this.d.log.info('Backup made', { files: files.length, bytes })
       return { bytes, files: files.length }
     } finally {
-      await rm(work, { recursive: true, force: true })
+      await removeTemp(work, (m, e) => this.d.log.warn(m, e))
     }
   }
 
@@ -261,7 +261,7 @@ export class BackupService {
       ...BACKUP_LIMITS,
       allowed: (p) => p === BACKUP_MANIFEST || BACKUP_FOLDERS.some((f) => p.startsWith(`${f}/`)),
     }).catch(async (err) => {
-      await rm(dir, { recursive: true, force: true })
+      await removeTemp(dir, (m, e) => this.d.log.warn(m, e))
       throw err
     })
     try {
@@ -283,7 +283,7 @@ export class BackupService {
       const bytes = m.files.reduce((n, f) => n + f.bytes, 0)
       return { status: 'ready', createdAt: m.createdAt, appVersion: m.appVersion, petCount: m.petCount, bytes }
     } catch (err) {
-      await rm(dir, { recursive: true, force: true })
+      await removeTemp(dir, (m, e) => this.d.log.warn(m, e))
       throw err
     }
   }
@@ -297,13 +297,13 @@ export class BackupService {
 
   async cancelRestore(): Promise<void> {
     await rm(restoreMarker(this.d.paths), { force: true })
-    await rm(restoreStaging(this.d.paths), { recursive: true, force: true })
+    await rm(restoreStaging(this.d.paths), { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
   }
 
   /** Remove leftovers of imports or backups interrupted by a crash. */
   async cleanStaging(): Promise<void> {
     if (existsSync(restoreMarker(this.d.paths))) return
-    await rm(this.stagingRoot, { recursive: true, force: true })
+    await rm(this.stagingRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
   }
 }
 
