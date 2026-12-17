@@ -66,6 +66,9 @@ the app explains how to convert the photo to JPG.
 | better-sqlite3 (includes SQLite, public domain) | 13.2.0 | MIT |
 | zod | 4.6.7 | MIT |
 | @anthropic-ai/sdk (used only when the user picks Anthropic for the AI companion) | 1.16.0 | Apache-2.0 |
+| yazl (writes pet packages and backups) | 3.3.1 | MIT |
+| yauzl (reads them), with its dependency pend 1.2.0 | 3.4.0 | MIT |
+| buffer-crc32 (yazl dependency) | 1.0.0 | MIT |
 | Tailwind CSS (build-time; the generated CSS ships) | 4.3.5 | MIT |
 
 ## Build and test tools (not shipped)

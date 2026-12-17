@@ -4,6 +4,8 @@ import { PlacementRepository } from '@mypet/database'
 import { displayKeyOf, stepScale } from '@mypet/desktop-overlay'
 import {
   APP_CONFIG,
+  effectivePerformance,
+  type PerformanceProfile,
   BEHAVIOR_LABELS,
   IPC,
   IPC_PETS,
@@ -40,6 +42,7 @@ import { SecretStore } from './services/secret-store'
 import { ComfyClient, GenerationService } from './services/generation-service'
 import { registerGenerationIpc } from './generation-ipc'
 import { registerBackupIpc } from './backup-ipc'
+import { BUILD_COMMIT, registerSupportIpc } from './support-ipc'
 import { BackupService } from './services/backup-service'
 import { IPC_GENERATION } from '@mypet/shared-types'
 import type { WallpaperService } from './services/wallpaper-service'
@@ -122,6 +125,7 @@ export class AppController {
   readonly generation: GenerationService
   readonly backup: BackupService
   private careTimer: NodeJS.Timeout | null = null
+  private onBattery = false
   private activityTimer: NodeJS.Timeout | null = null
   /** Bubbles already shown as a Windows notification (when no pet was on screen). */
   private notified = new Set<string>()
@@ -145,6 +149,7 @@ export class AppController {
       onPlacementChanged: (p) => this.mainWindow.send(IPC.placementChanged, p),
       onContextMenu: (petId, win) => popupPetMenu(this.menuActions, petId, win),
       onShown: (_petId, win) => this.placeOnLayer(win),
+      perf: () => this.perfProfile(),
       events: {
         hover: (id, over) => this.behavior.hover(id, over),
         held: (id, on) => this.behavior.held(id, on),
@@ -181,6 +186,7 @@ export class AppController {
         return v ? { visual: v, engine: { profile: d.pets.profileOf(v.pet), settings: d.pets.behaviorSettings(v.pet), model: v.model } } : null
       },
       timeScale: d.timeScale ?? 1,
+      perf: () => this.perfProfile(),
       icon: d.icons.window,
       onStatus: () => this.wallpaperStatusChanged(),
     })
@@ -277,6 +283,16 @@ export class AppController {
       imported: () => this.mainWindow.send(IPC.petsChanged),
       beforeRestart: () => log.info('Restarting to restore a backup'),
     })
+    registerSupportIpc({
+      db: this.d.db,
+      logsDir: this.d.paths.logs,
+      settings: () => this.d.settings.get(),
+      perf: () => this.perfProfile(),
+      onBattery: () => this.onBattery,
+      engineStatus: () => this.d.processing.engineStatus(),
+      desktopHelper: () => this.helper.available,
+      isAppWindow: (wc) => this.mainWindow.isWebContents(wc),
+    })
     void this.backup.cleanStaging().catch((err) => log.warn('Could not tidy the staging folder', err))
     registerCompanionIpc(this.companion, (wc) => this.mainWindow.isWebContents(wc), (petId) => this.behavior.speak(petId))
     settings.onChange((next, prev) => this.onSettingsChanged(next, prev))
@@ -327,10 +343,27 @@ export class AppController {
    * Pets pause while the screen is locked or the computer sleeps, and nap (if they can) while
    * you're away. Only the time since the last keyboard or mouse use is read, never what you do.
    */
+  /** The performance preset in effect (Low on battery when the battery saver is on). */
+  perfProfile(): PerformanceProfile {
+    return effectivePerformance(this.d.settings.get().performance, this.onBattery)
+  }
+
+  private applyPerformance(): void {
+    this.petWindows.applyPerformance()
+    this.wallpapers.applyPerformance()
+  }
+
   private watchPower(): void {
     const apply = (): void => {
       this.applyPause()
     }
+    try {
+      this.onBattery = powerMonitor.isOnBatteryPower()
+    } catch {
+      this.onBattery = false
+    }
+    powerMonitor.on('on-battery', () => ((this.onBattery = true), this.applyPerformance()))
+    powerMonitor.on('on-ac', () => ((this.onBattery = false), this.applyPerformance()))
     powerMonitor.on('lock-screen', () => ((this.locked = true), apply()))
     powerMonitor.on('unlock-screen', () => ((this.locked = false), apply()))
     powerMonitor.on('suspend', () => ((this.suspended = true), apply()))
@@ -563,6 +596,7 @@ export class AppController {
       this.wallpapers.setActivity(next.activity)
     }
     this.wallpapers.settingsChanged(next, prev)
+    if (JSON.stringify(next.performance) !== JSON.stringify(prev.performance)) this.applyPerformance()
     if (JSON.stringify(next.reminders) !== JSON.stringify(prev.reminders) || next.activity.quietHours !== prev.activity.quietHours) this.activitiesChanged()
     if (next.companion.saveHistory !== prev.companion.saveHistory) this.companion.historySettingChanged(next.companion.saveHistory)
     this.mainWindow.send(IPC.settingsChanged, next)
@@ -642,6 +676,7 @@ export class AppController {
     getAppInfo: (): AppInfo => ({
       name: APP_CONFIG.appName,
       version: app.getVersion(),
+      commit: BUILD_COMMIT,
       platform: process.platform,
       milestone: APP_CONFIG.milestone,
       dataDir: this.d.paths.root,

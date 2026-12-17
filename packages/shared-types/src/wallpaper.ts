@@ -1,3 +1,4 @@
+import type { PerformanceProfile } from './performance'
 import { z } from 'zod'
 import type { Behavior, VisualModel } from './pets'
 import type { Rect } from './types'
@@ -129,6 +130,7 @@ export interface WallpaperInit {
   preview: boolean
   paused: boolean
   interactive: boolean
+  perf: PerformanceProfile
 }
 
 export interface WallpaperPetUpdate {
@@ -147,6 +149,7 @@ export interface WallpaperUpdate {
   interactive?: boolean
   /** The mouse over the desktop, forwarded by the main process (the wallpaper itself gets no input). */
   pointer?: { x: number; y: number; down: boolean } | null
+  perf?: PerformanceProfile
 }
 
 /** Bridge for the wallpaper page. It can only report what the mouse did to its pets. */

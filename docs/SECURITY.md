@@ -106,6 +106,26 @@ Photos and videos are processed by a separate Python program bundled with the ap
 | The new animation is marked as AI-made and is **not used until the user approves it** | `services/animation-service.ts` |
 | One run at a time, a 1-hour limit, cancellable (removes it from ComfyUI's queue and interrupts it); arguments are validated with zod; only the app page can use these channels | `main/generation-ipc.ts` |
 
+## Backups and pet packages
+
+| Measure | Where |
+|---|---|
+| Files are only read and written where the user picks them in the main process's own dialogs; a page can't name a path | `main/backup-ipc.ts` |
+| Reading an archive: only plain relative names (no drive, root, `..`, hidden files, backslashes or Windows device names, at most 8 levels), only the folders that kind of file may contain, no links or special files, no encryption, no duplicates (case-insensitive), at most 50,000 files / 16 GB for a pet and 500,000 / 256 GB for a backup, sizes enforced while reading. Everything is extracted into a new folder under `staging/`, which is deleted afterwards | `services/archive.ts` |
+| Every file is checked against the SHA-256 and size listed in the archive's manifest; unlisted or missing files are refused | `services/archive.ts` |
+| Pet packages: the manifest is validated with zod; rows must belong to the one pet, use only columns this database has, and have unique ids; media paths must point at files in the package. The pet gets new ids and a free name; nothing is overwritten | `services/backup-service.ts`, `packages/database/src/pet-assets.ts` |
+| Backups: the database must pass SQLite's integrity check (opened read-only with `trusted_schema` off) and its tables, indexes and triggers must be exactly what MyPet's own migrations create for its version, so a crafted file can't bring its own triggers or views. A newer version is refused | `services/backup-service.ts` |
+| A restore is applied on the next start, before the library opens; the data it replaces is moved to `backups/before-restore-…`, never deleted, and moved back if anything fails | `services/backup-service.ts` (`applyPendingRestore`) |
+| Backups never include saved API keys, logs, browser data, caches or older backups | `services/backup-service.ts` |
+
+## Diagnostics and performance
+
+| Measure | Where |
+|---|---|
+| The diagnostic report is made on the computer, shown in full before saving, and saved only where the user chooses; nothing is uploaded | `main/support-ipc.ts`, `components/DiagnosticsCard.tsx` |
+| It contains counts, not pet names; agreement times become yes/no; log lines have the home folder replaced (logger) and then every file path removed | `services/diagnostics.ts` |
+| CPU and memory figures come from Electron's own process metrics; nothing about other programs is read | `main/support-ipc.ts` |
+
 ## Known gaps
 
 - **The installer is not code-signed.** Windows SmartScreen will warn on first run. Signing

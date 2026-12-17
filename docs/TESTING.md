@@ -31,7 +31,7 @@ log is attached to the Playwright report.
 
 ## Automated test suites
 
-### Unit tests (Vitest), 174 tests
+### Unit tests (Vitest), 187 tests
 
 | File | Tests | Covers |
 |---|---|---|
@@ -51,6 +51,8 @@ log is attached to the Playwright report.
 | `apps/desktop/src/main/services/wallpaper-service.test.ts` | 4 | Wallpaper files recognised by their first bytes (JPEG, PNG, APNG, GIF, WebP, animated WebP, MP4, WebM; programs refused); a picture is copied once, the original is untouched and only MyPet's copy is deleted; files that aren't what their name says are refused; scenes, the default scene, and the Windows wallpaper saved only once |
 | `apps/desktop/src/main/services/companion-service.test.ts` | 14 | With fake servers: Anthropic (official SDK) sends the key, system prompt and turns with no tools and reads only text; declined requests and refused keys give plain messages; connection tests only list models (Anthropic, OpenAI, Ollama); Ollama only on this computer; nothing sent while off; an online provider needs a saved key and the user's agreement; keys stored encrypted and refused without OS protection; history, recent context and memory notes; "keep chats" off writes nothing and deletes saved chats; a failed reply saves nothing; memory limit; the pet's own identity in the prompt |
 | `apps/desktop/src/main/services/generation-service.test.ts` | 7 | Against a real stand-in ComfyUI HTTP server on 127.0.0.1: workflows must load the pet's photo through `{{PET_IMAGE}}` in API format; photo, prompt and seed filled in; the hardware ComfyUI reports; a workflow and a finished photo are needed; a full run uploads the pet's cut-out, collects only `output` images and imports them for approval; ComfyUI's own errors and unimportable files are reported; Stop asks ComfyUI to drop the run and adds nothing |
+| `apps/desktop/src/main/services/backup-service.test.ts` | 8 | Archive names (traversal, absolute, drive, backslash, hidden, device names, depth); archives with `../`, a link, an unexpected folder, too many bytes or files, or not a ZIP are refused before anything is written outside a new folder; a pet exported and imported into another library keeps its profile, photos, cut-out, animation, sound and behaviour assignments under new ids, starts off the desktop and leaves no staging files; the same pet (or one with the same photos and sounds) is reported as a duplicate and added only when confirmed, as "Chelsea (imported)"; tampered files, extra files, a media path pointing outside, an unknown column, a row of another pet, a newer schema and a non-package are each refused with nothing added; pets still processing can't be exported; a backup restored on the next start brings back the library and wallpapers, keeps the replaced data, leaves keys alone and isn't applied twice; a backup whose database has an extra trigger is refused, and cancelling removes the staged copy |
+| `apps/desktop/src/main/services/diagnostics.test.ts` | 5 | File paths (Windows, UNC, home, POSIX, in JSON) removed from log lines while web and asset addresses stay; only the end of a long log; the report has versions, commit, hardware, counts, preset and usage, and agreement times only as "agreed"; process metrics summed per type; Low on battery only with the battery saver on |
 | `apps/desktop/src/main/native/desktop-helper.test.ts` | 4 | The helper client: line splitting, command encoding (only safe words), not available off Windows, window handles from Electron's native handle |
 | `apps/desktop/src/main/worker/worker-client.test.ts` | 13 | Worker client against a fake worker: start on demand, serial jobs, progress, errors, cancel then kill after a grace period, crash recovery and restart, late exit events from a replaced process, idle shutdown, environment allowlist, home-folder redaction in messages; plus the **real Python worker** answering `hello` and refusing a path outside the data folder |
 
@@ -67,7 +69,7 @@ log is attached to the Playwright report.
 The synthetic test photo is the licensed sample cat pasted onto a generated background; no
 personal media is used anywhere in the tests.
 
-### UI tests (Playwright driving Electron), 19 tests (two Windows-only)
+### UI tests (Playwright driving Electron), 21 tests (two Windows-only)
 
 `apps/desktop/e2e/app.spec.ts`:
 
@@ -108,6 +110,18 @@ personal media is used anywhere in the tests.
 |---|---|
 | Make an animation with AI | A LAN address is refused → **Check ComfyUI** reports the stand-in's version and graphics card, and the page shows this computer's hardware → a workflow in editor format is refused with the "Export (API)" hint → an API workflow with `{{PET_IMAGE}}` and `{{PROMPT}}` is accepted → **Make animation** uploads the sample pet's cut-out, sends the filled workflow, downloads the frames and adds an animation made with AI, **not approved**, with the right frame count → a second run is stopped with **Stop**, which deletes it from the queue and interrupts ComfyUI |
 
+`apps/desktop/e2e/backup.spec.ts` (dialogs stubbed to return chosen paths; the pet's file is a generated tone):
+
+| Test | What it checks |
+|---|---|
+| Pet packages, backup and restore | **Export Biscuit…** writes a `.mypet` (no `.part` left) → **Import a pet…** notices it's the same pet and changes nothing → **Add as a separate pet** opens "Biscuit (imported)" with the same profile, its own copy of the sound (new id) still assigned, off the desktop; the user's file is unchanged → a file that isn't a package is refused → **Make a backup…** → a pet added afterwards → **Restore from a backup…** shows the details, **Cancel** changes nothing → **Restore and restart**: the app quits (relaunch is skipped in tests only) and the next start has exactly the backed-up pets, keeps the replaced library in `backups/before-restore-…` and says so in Settings |
+
+`apps/desktop/e2e/performance.spec.ts`:
+
+| Test | What it checks |
+|---|---|
+| Presets, measured use, diagnostic report | The sample pet's window starts on Balanced; **Low** reaches it and caps its draw rate at 12 frames a second or less; the usage line shows measured processor and memory use and the preset; **High** is saved → readings for each preset are printed (see Latest results) → **Make a diagnostic report…** shows the report with the build commit and counts, without the pet's name or the data folder path → **Save report…** writes exactly what was shown |
+
 `apps/desktop/e2e/wallpaper.spec.ts`:
 
 | Test | What it checks |
@@ -129,6 +143,24 @@ personal media is used anywhere in the tests.
 | Animation Studio, end to end | All media is **synthetic** (the licensed sample cat moving over a generated background, made by `e2e/fixtures/make_media.py`). A 3-second MP4 is added (a second copy is refused) → its length, size, frame rate and 12 preview images are read by the worker → the clip dialog (the built-in player can't play this MPEG-4 Part 2 file, so the previews are shown instead) makes 0.0–0.5 s at 8 fps = 4 frames → the **real model** removes the background from each frame; the result has a transparent corner and an opaque cat, and is **not used until approved** → the editor shows all frames; **Looks good, use it** approves it for *Walking* and the pet's label becomes "Real movement from video" → an animated PNG (6 frames, timing read from the file) and 6 frame images are imported with their transparency kept; retrying a finished animation is refused → where `ffmpeg` with VP9 is installed, a transparent WebM is decoded in the app and imported with its alpha (skipped, and noted, elsewhere) → with the APNG used for *Idle*, the pet goes on the desktop, **Preview** shows walking in the pet window and it returns to idle by itself → trims beyond the last frame are refused → removing the video keeps the animation made from it and leaves the user's file unchanged → deleting the idle animation clears that behaviour → no page errors in the app window |
 
 ## Latest results
+
+### P6 performance readings, 17 December 2026, Linux container (not a real PC)
+
+Real readings from `app.getAppMetrics()` in `e2e/performance.spec.ts`: the sample pet (a photo with
+breathing motion, drawn at most 24 frames a second) on the desktop, 8 seconds per preset after
+settling, on a virtual display (Xvfb) with software rendering, 4 CPU threads. CPU is per cent of
+one core summed over all of MyPet's processes; memory is the summed working set.
+
+| Run | Low | Balanced | High |
+|---|---|---|---|
+| 1 | 3.6 % CPU, 605 MB | 6.5 % CPU, 607 MB | 5.7 % CPU, 590 MB |
+| 2 | 3.5 % CPU, 606 MB | 6.6 % CPU, 608 MB | 7.6 % CPU, 592 MB |
+
+Low roughly halves CPU use for this pet. High and Balanced differ little here because a photo pet
+never draws faster than 24 frames a second; the difference shows with video animations of more
+than 30 frames a second. Memory is mostly Chromium's own processes and barely changes. These
+numbers say nothing reliable about a real Windows PC with a graphics card: see W86–W87.
+
 
 ### P3 (behaviour), 16 December 2026, Linux container (automated only)
 
@@ -366,3 +398,10 @@ the PC's processor.
 | W79 | Export a workflow from ComfyUI with **Export (API)**, put `{{PET_IMAGE}}` in its LoadImage node (and `{{PROMPT}}` in the text), choose it, and make an animation | Progress moves through the steps; a new animation marked as made with AI appears, not used until approved; ComfyUI's own output folder has the same pictures |
 | W80 | Start a long generation and press **Stop** | ComfyUI stops working on it (its queue is empty); MyPet says it was stopped |
 | W81 | Approve the generated animation for a behaviour and put the pet on the desktop | It plays like any other animation; deleting it leaves the photo it was made from |
+| W82 | Export one of your real pets, copy the `.mypet` to another PC (or another Windows user) with MyPet and import it | The pet appears with its photos, animations, sounds and settings; it can go on the desktop |
+| W83 | Import the same file again on the first PC | MyPet asks before adding it again; your pet is unchanged |
+| W84 | Settings → **Make a backup…** to a USB stick; add a pet; **Restore from a backup…** → **Restore and restart** | MyPet restarts by itself with the backed-up pets; Settings says where the previous data is kept; that folder exists |
+| W85 | Restore that backup on another PC | Pets and settings come back; the AI companion asks for keys again |
+| W86 | On a laptop, set **High**, then unplug it | The preset in effect shows Low (on battery); plugging in brings back High |
+| W87 | With a walking video animation on the desktop, compare **Low** and **High** in Task Manager | Low uses less CPU; High looks smoother. Note the numbers in Settings for each |
+| W88 | Help → **Make a diagnostic report…** → **Save report…** | The text file matches what was shown and contains no pet names, photo names or paths |

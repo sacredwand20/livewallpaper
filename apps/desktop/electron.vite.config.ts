@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
@@ -7,6 +8,18 @@ import appConfig from '../../packages/shared-types/src/app-config.json'
 
 const root = process.cwd()
 const asset = `${appConfig.assetProtocol}:`
+
+/** The commit this build was made from (shown in Help and in diagnostic reports). */
+function buildCommit(): string {
+  const fromCi = process.env.GITHUB_SHA?.trim()
+  if (fromCi && /^[0-9a-f]{7,40}$/.test(fromCi)) return fromCi.slice(0, 12)
+  try {
+    return execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { encoding: 'utf8' }).trim()
+  } catch {
+    return 'unknown'
+  }
+}
+const commit = JSON.stringify(buildCommit())
 
 /**
  * Content Security Policy injected into every renderer page.
@@ -42,6 +55,7 @@ function contentSecurityPolicy(): Plugin {
 
 export default defineConfig({
   main: {
+    define: { __MYPET_COMMIT__: commit },
     build: {
       externalizeDeps: true,
       rolldownOptions: {

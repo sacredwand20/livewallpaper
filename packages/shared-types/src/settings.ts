@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CompanionSettingsSchema, DEFAULT_COMPANION_SETTINGS } from './companion'
 import { DEFAULT_GENERATION_SETTINGS, GenerationSettingsSchema } from './generation'
+import { DEFAULT_PERFORMANCE_SETTINGS, PerformanceSettingsSchema } from './performance'
 
 export const InteractionModeSchema = z.enum(['interactive', 'click-through'])
 export type InteractionMode = z.infer<typeof InteractionModeSchema>
@@ -111,11 +112,12 @@ export const SettingsSchema = z.object({
   sound: SoundSettingsSchema,
   companion: CompanionSettingsSchema,
   generation: GenerationSettingsSchema,
+  performance: PerformanceSettingsSchema,
 })
 export type Settings = z.infer<typeof SettingsSchema>
 export type SettingsSection = keyof Settings
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper', 'reminders', 'care', 'sound', 'companion', 'generation']
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper', 'reminders', 'care', 'sound', 'companion', 'generation', 'performance']
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   display: { petVisible: true, interaction: 'interactive', alwaysOnTop: true, desktopOnly: false },
@@ -141,6 +143,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   sound: { enabled: true, volume: 0.6, muteInQuietHours: true, muteWhenFocused: true, messageChime: false },
   companion: DEFAULT_COMPANION_SETTINGS,
   generation: DEFAULT_GENERATION_SETTINGS,
+  performance: DEFAULT_PERFORMANCE_SETTINGS,
 })
 
 export const SettingsPatchSchema = z
@@ -156,6 +159,7 @@ export const SettingsPatchSchema = z
     sound: SoundSettingsSchema.partial().strict().optional(),
     companion: CompanionSettingsSchema.partial().strict().optional(),
     generation: GenerationSettingsSchema.partial().strict().optional(),
+    performance: PerformanceSettingsSchema.partial().strict().optional(),
   })
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -172,6 +176,7 @@ const SECTION_SCHEMAS = {
   sound: SoundSettingsSchema,
   companion: CompanionSettingsSchema,
   generation: GenerationSettingsSchema,
+  performance: PerformanceSettingsSchema,
 } as const
 
 /**
@@ -207,6 +212,7 @@ export function applySettingsPatch(current: Settings, patch: SettingsPatch): Set
     sound: { ...current.sound, ...patch.sound },
     companion: { ...current.companion, ...patch.companion },
     generation: { ...current.generation, ...patch.generation },
+    performance: { ...current.performance, ...patch.performance },
   }
   return SettingsSchema.parse(next)
 }

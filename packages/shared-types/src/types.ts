@@ -29,6 +29,7 @@ import type {
   TaskPatch,
 } from './activities'
 import type { CareAction, PetCare } from './care'
+import type { AppUsage, PerformanceProfile } from './performance'
 import type { BackupStatus, ExportResult, PetImportResult, RestoreCheck } from './backup'
 import type { ComfyCheck, GenerationRequest, GenerationStatus, LocalHardware, WorkflowInfo } from './generation'
 import type { ChatMessage, ChatProvider, ChatReply, CloudProvider, CompanionStatus, ConnectionTest, MemoryNote } from './companion'
@@ -94,6 +95,8 @@ export interface DisplayInfo {
 export interface AppInfo {
   name: string
   version: string
+  /** The git commit this build was made from. */
+  commit: string
   platform: string
   milestone: string
   dataDir: string
@@ -126,6 +129,7 @@ export interface OverlayInit {
   opacity: number
   interaction: InteractionMode
   hitTestMode: HitTestMode
+  perf: PerformanceProfile
 }
 
 export interface OverlayUpdate {
@@ -146,6 +150,7 @@ export interface OverlayUpdate {
   bubble?: { text: string; ms: number } | null
   paused?: boolean
   maxFps?: number
+  perf?: PerformanceProfile
 }
 
 /** API exposed to the main app window by its preload script. */
@@ -268,6 +273,13 @@ export interface MyPetApi {
   memoryAdd(text: string): Promise<MemoryNote>
   memoryDelete(id: string): Promise<void>
   memoryClear(): Promise<void>
+
+  // ---- help: what MyPet uses now, and a diagnostic report (made here, saved only where the user chooses) ----
+  appUsage(): Promise<AppUsage>
+  /** Builds the report and returns its full text for the user to read first. */
+  diagnosticReport(): Promise<string>
+  /** Saves the report just shown. Returns where, or null when cancelled. */
+  saveDiagnosticReport(): Promise<string | null>
 
   // ---- backup and pet packages (files are chosen in the app's own dialogs) ----
   backupStatus(): Promise<BackupStatus>

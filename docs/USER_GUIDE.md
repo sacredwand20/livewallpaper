@@ -216,7 +216,36 @@ Help page says so; use the tray icon instead.
   window). Available in the installed app.
 - **Pet activity:** pets do things on their own, nap while you're away, and how long counts as away.
 - **Appearance:** match Windows, light or dark.
+- **Performance:** **Low** (up to 12 frames a second, less memory), **Balanced** (up to 30, the
+  default) or **High** (up to 60, more memory for large animations), for pets and animated
+  wallpapers. **Use Low on battery** switches to Low while a laptop is unplugged. The line below
+  shows what MyPet is using right now (processor and memory), measured on your computer.
+- **Backup and restore:** see below.
 - **Privacy and data:** shows where your data is stored and opens the folder.
+
+## Backups, and moving or sharing a pet
+
+- **Make a backup…** (Settings → Backup and restore) saves everything in one `.mypetbackup` file
+  where you choose: your pets with their photos, videos, cut-outs, animations and sounds,
+  wallpapers, reminders, tasks, chats and settings. Saved API keys aren't included (they only work
+  for your Windows account anyway); add them again after restoring on another computer.
+- **Restore from a backup…** checks the file first and shows when it was made and how many pets
+  it has. **Restore and restart** restarts MyPet with the backup. Nothing is deleted: what you had
+  is moved to a `before-restore-…` folder inside `backups` in the data folder, which you can
+  delete once you're happy.
+- **Export** on a pet's page saves just that pet in a `.mypet` file. **Import a pet…** on My Pets
+  adds it as a new pet. If the same pet (or one with exactly the same photos and videos) is already
+  there, MyPet asks before adding it again; it never replaces a pet. An imported pet starts off the
+  desktop.
+- Backups and pet files contain your own photos and videos: keep them somewhere private. MyPet only
+  opens files it made, checks every file in them, and refuses damaged or altered ones.
+
+## When something goes wrong
+
+**Help → Make a diagnostic report…** shows a report with MyPet's version and build, your
+computer's hardware, counts of pets and files (no names), your settings and the end of MyPet's log
+with file paths removed. You read all of it first; **Save report…** saves it where you choose. It
+is never sent anywhere. See also [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ## Reminders, tasks and the focus timer
 
@@ -325,4 +354,4 @@ ComfyUI on this computer.
 
 ## Coming next
 
-- Backup, and exporting a pet to another computer.
+- Everything planned for this version is in. Checks on real Windows PCs are listed in TESTING.md.

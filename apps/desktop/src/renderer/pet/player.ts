@@ -93,12 +93,27 @@ export class PetPlayer {
   private drawnRect: Rect = { x: 0, y: 0, width: 0, height: 0 }
   private drawnFrame: ImageBitmap | null = null
   private wantKey = ''
+  private fpsCap = 30
+  private cacheBytes = FRAME_CACHE_BYTES
 
   constructor(
     private readonly renderer: PetRenderer,
     private state: PlayerState,
   ) {
     renderer.onTick((dt) => this.tick(dt))
+  }
+
+  /** The performance preset: the highest frame rate to draw at and how much decoded artwork to keep. */
+  setPerformance(p: { petFps: number; cacheMB: number }): void {
+    this.fpsCap = Math.min(60, Math.max(1, p.petFps))
+    this.cacheBytes = Math.max(16, p.cacheMB) * 1024 * 1024
+    this.renderer.setMaxFps(this.maxFps())
+    this.trimCache()
+  }
+
+  /** Frame rate the window draws at now (for tests and diagnostics). */
+  get drawFps(): number {
+    return this.maxFps()
   }
 
   get rect(): Rect {
@@ -178,8 +193,8 @@ export class PetPlayer {
   private maxFps(): number {
     const a = this.current?.asset
     if (!a) return 4
-    if (a.kind === 'animation' && a.urls.length > 1) return Math.min(30, Math.max(8, Math.ceil(a.fps * a.speed)))
-    return this.state.model.photoMotion === 'static' ? 2 : 24
+    if (a.kind === 'animation' && a.urls.length > 1) return Math.min(this.fpsCap, Math.max(8, Math.ceil(a.fps * a.speed)))
+    return this.state.model.photoMotion === 'static' ? 2 : Math.min(this.fpsCap, 24)
   }
 
   private tick(dt: number): void {
@@ -265,7 +280,7 @@ export class PetPlayer {
   private trimCache(): void {
     const keep = new Set([this.current?.asset.key ?? '', this.wantKey])
     const entries = [...this.cache.entries()].map(([key, e]) => ({ key, bytes: e.bytes, lastUsed: e.lastUsed }))
-    for (const key of pickEvictions(entries, keep, FRAME_CACHE_BYTES)) {
+    for (const key of pickEvictions(entries, keep, this.cacheBytes)) {
       const e = this.cache.get(key)
       if (e) this.drop(key, e)
     }

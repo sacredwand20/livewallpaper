@@ -5,9 +5,8 @@ priorities P1–P6. **P1 (your own pet from photos)** passes the automated tests
 the Windows CI runner. **P2 (real movement from videos, Animation Studio)** passes the automated
 tests in the Linux container and on the Windows CI runner. **P3 (a pet that lives on the
 desktop)**, **P4 (Desktop Only mode, live wallpaper)** and the **P5 productivity, care and sound
-features** pass the automated tests on both too. The **P5 AI companion chat** passes them on
-Linux (Windows CI pending at the time of writing). The **P5 AI animation generation** (with a
-ComfyUI the user runs) passes them on Linux against a stand-in ComfyUI. Nothing has been checked by hand on a real
+features** pass the automated tests on both too. The **P5 AI companion chat** and **AI animation generation** (against stand-in
+servers) pass them on both too. **P6 pet packages and backups** pass them on Linux. Nothing has been checked by hand on a real
 Windows PC yet._
 
 ## Verified Complete
@@ -51,28 +50,33 @@ Windows PC yet._
   SHA-256 `f23de0ccd5d8f72008351eb9c4954053d33d02cd14f01da5c543592c52d496d1`). Linux CI run
   49805687405 passed.
 
+- **P5 AI companion chat** (commit `05dad9f`, Windows CI run 49808845838): 166 unit tests passed
+  (1 skipped: Linux-only), **18/18 UI tests on Windows**, including the companion test against
+  stand-in Ollama and Anthropic servers (no real provider contacted). Real providers: W73–W77.
+- **P5 AI animation generation** (commit `a3938f7`, Windows CI run 49811223801): 173 unit tests
+  passed (1 skipped), **19/19 UI tests on Windows**, including generation against a **stand-in**
+  ComfyUI returning synthetic frames of the sample cat; installer
+  `MyPetDesktop-Setup-0.3.0-x64.exe` built (372,309,950 bytes, SHA-256
+  `2623e3a5f9bde036a82b6e73509d8a0ed007019f8691c962d786da62c9d46fd6`). No real AI model has been
+  run: real generation is **Manual Verification Required** (W78–W81). Backups and pet files on real PCs (W82–W85), presets and real performance (W86–W87).
+
 ## In Progress
 
-- **P5 AI companion chat** (Ollama on this computer, or Anthropic / OpenAI with your own key
-  saved by Windows' protection, after you agree): Linux container 167/167 unit tests and the
-  companion UI test against stand-in servers (no real provider contacted). Waiting for the
-  Windows CI run of this commit. Real providers need your own key or Ollama: manual checks
-  W73–W77.
+- **P6 pet packages, backup/restore, performance presets, diagnostic report**: Linux container
+  187/187 unit tests and 19/19 UI tests (2 Windows-only skipped), including the backup test
+  (export, import with duplicate check, backup, restore after a restart) and the performance test
+  (presets reach the pet window, measured use, diagnostic report). Waiting for Windows CI.
+  Manual checks W82–W88. Performance readings so far come from the Linux container only (TESTING).
 
-- **P5 AI animation generation** (ComfyUI the user runs on this computer; their own workflow and
-  models): 174/174 unit tests and the generation UI test against a **stand-in** ComfyUI that
-  returns synthetic frames of the sample cat. No real AI model has been run: actual generation
-  quality and speed are **Manual Verification Required** (W78–W81). Waiting for Windows CI.
-
-- **Manual Windows checklist** W1–W81 in [TESTING.md](TESTING.md): needs you, on your PC, with
+- **Manual Windows checklist** W1–W88 in [TESTING.md](TESTING.md): needs you, on your PC, with
   the installer artifact.
 
 ## Pending
 
 In the authorised order:
 
-- **P6 Production quality:** import/export and backup, diagnostics, performance presets,
-  TROUBLESHOOTING.md, portable build if practical, final PR.
+- **P6 remainder:** TROUBLESHOOTING.md, INSTALLATION_GUIDE and README review, requirements
+  checklist, portable build if practical, version 0.4.0, final PR.
 
 ## Blocked
 
@@ -85,10 +89,10 @@ In the authorised order:
 
 ## Manual Verification Required
 
-All of W1–W81 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
+All of W1–W88 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
 photos (W23) and videos (W33–W38), speed on your PC (W26, W36), HEIC (W22), and that deleting
 pets and videos keeps your originals (W29, W41). AI animation generation with a real ComfyUI and
-model (W78–W81).
+model (W78–W81). Backups and pet files on real PCs (W82–W85), presets and real performance (W86–W87).
 
 ## Known Limitations
 

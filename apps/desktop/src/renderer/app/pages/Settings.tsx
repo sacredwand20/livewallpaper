@@ -1,4 +1,5 @@
 import { BackupCard } from '../components/BackupCard'
+import { PerformanceCard } from '../components/PerformanceCard'
 import { FolderOpen } from 'lucide-react'
 import { PET_OPACITY_MAX, PET_OPACITY_MIN, PET_SCALE_MAX, PET_SCALE_MIN, type Theme } from '@mypet/shared-types'
 import { useApp } from '../state'
@@ -273,6 +274,8 @@ export function SettingsPage() {
           ))}
         </div>
       </Card>
+
+      <PerformanceCard />
 
       <BackupCard />
 

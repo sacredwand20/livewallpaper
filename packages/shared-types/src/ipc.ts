@@ -17,7 +17,7 @@ export const PlacementUpdateSchema = z
 export const BooleanSchema = z.boolean()
 export const WheelDirectionSchema = z.union([z.literal(1), z.literal(-1)])
 
-export { IPC_ACTIVITIES, IPC_BACKUP, IPC_COMPANION, IPC_GENERATION, IPC_PETS, IPC_WALLPAPER } from './ipc-channels'
+export { IPC_ACTIVITIES, IPC_BACKUP, IPC_COMPANION, IPC_GENERATION, IPC_PETS, IPC_SUPPORT, IPC_WALLPAPER } from './ipc-channels'
 
 export const UuidSchema = z.uuid()
 export const PathListSchema = z.array(z.string().min(1).max(4096)).min(1).max(200)

@@ -137,6 +137,12 @@ export const IPC_COMPANION = {
 } as const
 
 /** Optional AI animation generation with ComfyUI on this computer (app page only). */
+export const IPC_SUPPORT = {
+  usage: 'support:usage',
+  diagnostics: 'support:diagnostics',
+  saveDiagnostics: 'support:save-diagnostics',
+} as const
+
 export const IPC_BACKUP = {
   status: 'backup:status',
   exportPet: 'backup:export-pet',

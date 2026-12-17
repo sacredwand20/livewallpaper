@@ -1,5 +1,5 @@
 import { StrokeDetector, maskHit } from '@mypet/desktop-overlay'
-import type { WallpaperInit, WallpaperPetState, WallpaperScene } from '@mypet/shared-types'
+import type { PerformanceProfile, WallpaperInit, WallpaperPetState, WallpaperScene } from '@mypet/shared-types'
 import { PetPlayer } from '../pet/player'
 import { createDomRenderer, type PetRenderer } from '../pet/renderers'
 import { createScene, type Scene } from './scenes'
@@ -7,7 +7,15 @@ import { createScene, type Scene } from './scenes'
 const host = window.wallpaperHost
 const bg = document.getElementById('background') as HTMLElement
 const petsLayer = document.getElementById('pets') as HTMLElement
-const FRAME_MS = 1000 / 30
+let FRAME_MS = 1000 / 30
+let perf: PerformanceProfile | null = null
+
+function setPerformance(p: PerformanceProfile): void {
+  perf = p
+  FRAME_MS = 1000 / Math.min(60, Math.max(1, p.wallpaperFps))
+  document.body.dataset.preset = p.preset
+  for (const pet of pets.values()) pet.player.setPerformance(p)
+}
 
 interface LivePet {
   state: WallpaperPetState
@@ -164,6 +172,7 @@ async function setPets(list: WallpaperPetState[]): Promise<void> {
     const renderer = createDomRenderer(box)
     renderer.setPaused(paused)
     const player = new PetPlayer(renderer, { model: state.model, scale: state.scale, opacity: 1 })
+    if (perf) player.setPerformance(perf)
     const p: LivePet = { state, box, renderer, player }
     pets.set(state.id, p)
     placeBox(p)
@@ -264,6 +273,7 @@ async function start(): Promise<void> {
   document.body.dataset.preview = String(init.preview)
   document.getElementById('preview-note')?.toggleAttribute('hidden', !init.preview)
   interactive = init.interactive
+  setPerformance(init.perf)
   setPaused(init.paused)
   showScene(init.scene)
   await setPets(init.pets)
@@ -271,6 +281,7 @@ async function start(): Promise<void> {
 
   host.onUpdate((u) => {
     if (u.paused !== undefined) setPaused(u.paused)
+    if (u.perf) setPerformance(u.perf)
     if (u.interactive !== undefined) {
       interactive = u.interactive
       if (!interactive) pointerGone()

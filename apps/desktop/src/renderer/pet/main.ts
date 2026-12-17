@@ -21,6 +21,9 @@ async function start(): Promise<void> {
   document.body.dataset.renderer = renderer.kind
 
   const player = new PetPlayer(renderer, { model: init.model, scale: init.scale, opacity: init.opacity })
+  player.setPerformance(init.perf)
+  document.body.dataset.preset = init.perf.preset
+  document.body.dataset.fps = String(player.drawFps)
   await player.setModel(init.model)
   document.body.dataset.asset = player.currentKey
   window.addEventListener('resize', () => player.redraw())
@@ -114,6 +117,11 @@ async function start(): Promise<void> {
     if (update.sound) playSound(update.sound.url, update.sound.volume)
     if (update.paused !== undefined) renderer.setPaused(update.paused)
     if (update.maxFps !== undefined) renderer.setMaxFps(update.maxFps)
+    if (update.perf) {
+      player.setPerformance(update.perf)
+      document.body.dataset.preset = update.perf.preset
+    }
+    document.body.dataset.fps = String(player.drawFps)
     if (update.interaction !== undefined) {
       interaction = update.interaction
       if (interaction === 'click-through') {

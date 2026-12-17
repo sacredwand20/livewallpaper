@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased: Phase 1, P5 (companion features)
+## Unreleased: Phase 1, P6 (production quality)
+
+### Added
+
+- **Pet packages:** Export a pet to a `.mypet` file and **Import a pet…** as a new pet (new ids,
+  never overwrites; the same pet is noticed and only added again after confirmation).
+- **Backup and restore** in Settings: one `.mypetbackup` file with everything except saved keys;
+  restores are checked, applied on restart, and keep the replaced data in `backups/`.
+- Safe archive reading: names, links, sizes, counts, hashes and the backup's database schema are
+  checked before anything is used.
+- **Performance presets** (Low / Balanced / High) for pets and animated wallpapers, **Use Low on
+  battery**, and a live line with MyPet's own processor and memory use.
+- **Diagnostic report** in Help: shown first, saved only where chosen, no names or file paths.
+- The build's commit is shown in Help, the sidebar and reports.
+
+### Changed
+
+- Help: the "What's coming" list is gone (everything planned is in); notes on backups added.
+- A duplicated pet now starts at the default position (it already started off the desktop).
+
+## Phase 1, P5 (companion features)
 
 ### Added
 

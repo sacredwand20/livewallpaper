@@ -269,6 +269,34 @@ channels (app page only, zod-validated) handled by `GenerationService`.
 - **Hardware line** (`main/generation-ipc.ts`): memory and CPU from `os`, GPU from
   `app.getGPUInfo('complete')`; ComfyUI's own report (`/system_stats`) is what matters for speed.
 
+## Backups and pet packages (P6)
+
+`BackupService` (`services/backup-service.ts`) with `archive.ts` for ZIP files (yazl/yauzl), reached
+through `IPC_BACKUP` (`main/backup-ipc.ts`; files are chosen in main-process dialogs).
+
+- **Pet package** (`.mypet`): `mypet-package.json` (format, versions, the pet's rows from `pets`,
+  `pet_media`, `pet_poses`, `pet_animations`, `pet_behaviors`, and every file's size and SHA-256)
+  plus the pet's folder under `pet/` (without `tmp/`). Import extracts to `staging/import-<id>/`,
+  checks, then `insertPetRows` puts the rows in under new ids (old ids replaced in every string,
+  so JSON settings and references follow) and `PetFiles.copyIntoNewPet` copies the files with
+  renamed names. Duplicates: same pet id, or the same set of media SHA-256s.
+- **Backup** (`.mypetbackup`): `mypet-backup.json` plus `db/mypet.db` (a `VACUUM INTO` snapshot),
+  `pets/`, `wallpapers/` and `generation/`. `stageRestore` extracts to `staging/restore/` and
+  checks it; `confirmRestore` writes `restore-pending.json` and the app relaunches;
+  `applyPendingRestore` (in `index.ts`, before the database opens) moves the current folders to
+  `backups/before-restore-<time>/` and the staged ones into place, then migrations run as usual.
+
+## Performance presets and diagnostics (P6)
+
+- `settings.performance` (`preset`, `batterySaver`); `effectivePerformance` picks Low while on
+  battery (Electron `powerMonitor`). The profile (`petFps`, `cacheMB`, `wallpaperFps`) is sent to
+  pet windows (`OverlayInit/Update.perf`: `PetPlayer.setPerformance` caps the draw rate and the
+  decoded-frame budget) and wallpaper windows (scene frame rate and its pets' players).
+- `main/support-ipc.ts` (`IPC_SUPPORT`): `appUsage` sums `app.getAppMetrics()` per process type;
+  `diagnostics` builds the report (`services/diagnostics.ts`); `saveDiagnostics` writes the last
+  report shown. The build's commit (`__MYPET_COMMIT__`, from `GITHUB_SHA` or `git rev-parse`) is
+  set by `electron.vite.config.ts` and shown in Help, the sidebar and reports.
+
 ## Data
 
 Everything lives in one folder:
@@ -291,6 +319,10 @@ MyPetDesktop/
   cache/               worker cache (model verification result)
   logs/main.log        local log, rotated at 1 MB, 3 kept; never sent anywhere
   secrets/<provider>.key  AI companion API keys, encrypted with safeStorage (only if the user saved one)
+  generation/workflow.json  the user's ComfyUI workflow (only if they chose one)
+  staging/             imports and restores being checked (removed afterwards)
+  restore-pending.json a checked backup to swap in on the next start
+  backups/before-restore-<time>/  data replaced by a restore (never deleted by the app)
   electron/            Chromium profile data (moved here with app.setPath('userData'))
 ```
 

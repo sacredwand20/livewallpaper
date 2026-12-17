@@ -19,7 +19,7 @@ import { loadPage } from '../pages'
 import type { Logger } from '../logger'
 import type { WallpaperService } from '../services/wallpaper-service'
 import type { PetVisual } from '../services/pet-service'
-import type { ActivitySettings, Settings } from '@mypet/shared-types'
+import type { ActivitySettings, PerformanceProfile, Settings } from '@mypet/shared-types'
 
 const PET_MARGIN = 12
 const PREVIEW_KEY = 'preview'
@@ -39,6 +39,8 @@ export interface WallpaperDeps {
   icon: string
   /** The live wallpaper's state changed (for the app page). */
   onStatus(): void
+  /** The performance preset in effect. */
+  perf(): PerformanceProfile
 }
 
 export interface WallpaperSurface {
@@ -502,7 +504,14 @@ export class WallpaperManager {
       preview: s.preview,
       paused: this.paused,
       interactive: s.preview || this.d.settings().wallpaper.interactive,
+      perf: this.d.perf(),
     }
+  }
+
+  /** The performance preset changed (or the computer went on or off battery). */
+  applyPerformance(): void {
+    const perf = this.d.perf()
+    for (const s of this.surfaces.values()) this.send(s, { perf })
   }
 
   handleReady(s: WallpaperSurface): void {

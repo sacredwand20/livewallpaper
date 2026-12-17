@@ -1,10 +1,7 @@
 import { useApp } from '../state'
-import { Card, ComingBadge, Kbd, SectionTitle } from '../ui'
+import { DiagnosticsCard } from '../components/DiagnosticsCard'
+import { Card, Kbd, SectionTitle } from '../ui'
 import { PageHeader } from './Home'
-
-const ROADMAP: { id: string; title: string; text: string }[] = [
-  { id: 'Next', title: 'Backup and pet packages', text: 'Save all your pets and settings in one file, and share a pet with another computer.' },
-]
 
 export function HelpPage() {
   const { info } = useApp()
@@ -45,6 +42,11 @@ export function HelpPage() {
             Optional. In AI Companion, choose Ollama to keep chats on this computer, or your own Anthropic or OpenAI key. Nothing
             is sent online until you agree, and your photos are never sent.
           </dd>
+          <dt className="font-medium">Backups and sharing a pet</dt>
+          <dd className="text-muted">
+            Settings → Backup and restore saves everything in one file. To move or share one pet, use Export on its page and
+            Import a pet on My Pets.
+          </dd>
           <dt className="font-medium">Close this window</dt>
           <dd className="text-muted">Your pet stays on the desktop. To stop the app, choose Quit from the tray icon.</dd>
           <dt className="font-medium">Pet missing or stuck?</dt>
@@ -68,23 +70,12 @@ export function HelpPage() {
         </dl>
       </Card>
 
-      <Card className="mb-5">
-        <SectionTitle hint="These parts are not in this version yet.">What's coming</SectionTitle>
-        <ul className="space-y-3 text-sm">
-          {ROADMAP.map((r) => (
-            <li key={r.title} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <ComingBadge>{r.id}</ComingBadge>
-              <span className="font-medium">{r.title}</span>
-              <span className="text-muted">{r.text}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      <DiagnosticsCard />
 
       <Card>
         <SectionTitle>About</SectionTitle>
         <p className="text-sm text-muted">
-          {info.name} {info.version}. Works without an internet connection, with no account and no tracking.
+          {info.name} {info.version} (build {info.commit}). Works without an internet connection, with no account and no tracking.
         </p>
         <p className="mt-2 text-sm text-muted">
           The sample cat photo is “Chelsea the cat” by Stefan van der Walt, released under CC0 and distributed with

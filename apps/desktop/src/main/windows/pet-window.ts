@@ -20,6 +20,7 @@ import {
   type DisplayInfo,
   type HitTestMode,
   type OverlayInit,
+  type PerformanceProfile,
   type OverlayUpdate,
   type PetPlacement,
   type Point,
@@ -71,6 +72,8 @@ export interface PetWindowDeps {
   /** A pet window was shown (Desktop Only mode places it behind other windows). */
   onShown: (petId: string, win: BrowserWindow) => void
   events: PetWindowEvents
+  /** The performance preset in effect. */
+  perf: () => PerformanceProfile
 }
 
 interface ScreenDisplay extends DisplayLike {
@@ -379,7 +382,14 @@ export class PetWindowManager {
       opacity: placement.opacity,
       interaction: this.deps.settings().display.interaction,
       hitTestMode: this.deps.hitTestMode,
+      perf: this.deps.perf(),
     }
+  }
+
+  /** The performance preset changed (or the computer went on or off battery). */
+  applyPerformance(): void {
+    const perf = this.deps.perf()
+    for (const state of this.pets.values()) this.sendUpdate(state, { perf })
   }
 
   handleReady(state: PetWindow): void {
