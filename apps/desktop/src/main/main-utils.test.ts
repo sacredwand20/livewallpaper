@@ -20,6 +20,13 @@ describe('data folder', () => {
     expect(resolveDataRoot({ ...base, platform: 'win32', env: { MYPET_DATA_DIR: ' /tmp/x ', LOCALAPPDATA: '/c' } })).toBe(resolve('/tmp/x'))
   })
 
+  it('keeps the portable build’s data next to its .exe (Windows only)', () => {
+    const env = { PORTABLE_EXECUTABLE_DIR: '/d/USB/MyPet', LOCALAPPDATA: '/c/Users/u/AppData/Local' }
+    expect(resolveDataRoot({ ...base, platform: 'win32', env })).toBe(join('/d/USB/MyPet', 'MyPetDesktop-data'))
+    expect(resolveDataRoot({ ...base, platform: 'linux', env })).toBe(join('/home/u/.config', 'MyPetDesktop'))
+    expect(resolveDataRoot({ ...base, platform: 'win32', env: { ...env, MYPET_DATA_DIR: '/tmp/t' } })).toBe(resolve('/tmp/t'))
+  })
+
   it('keeps every subfolder inside the root', () => {
     const p = dataPathsFor('/data/MyPetDesktop')
     for (const v of Object.values(p)) expect(isInside('/data/MyPetDesktop', v)).toBe(true)

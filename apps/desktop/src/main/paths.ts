@@ -24,13 +24,16 @@ export interface DataRootInput {
 
 /**
  * Where user data lives:
- *  - MYPET_DATA_DIR if set (tests, portable use);
+ *  - MYPET_DATA_DIR if set (tests);
+ *  - next to the .exe for the portable Windows build (electron-builder sets PORTABLE_EXECUTABLE_DIR);
  *  - %LOCALAPPDATA%\<folder> on Windows, so pet media never syncs through a roaming profile;
  *  - <appData>/<folder> elsewhere.
  */
 export function resolveDataRoot({ env, platform, appData, folderName }: DataRootInput): string {
   const override = env.MYPET_DATA_DIR?.trim()
   if (override) return resolve(override)
+  const portable = env.PORTABLE_EXECUTABLE_DIR?.trim()
+  if (platform === 'win32' && portable && isAbsolute(portable)) return join(portable, `${folderName}-data`)
   const local = env.LOCALAPPDATA?.trim()
   if (platform === 'win32' && local && isAbsolute(local)) return join(local, folderName)
   return join(appData, folderName)

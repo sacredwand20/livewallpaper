@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: Phase 1, P6 (production quality)
+## 0.4.0 (unreleased): Phase 1, P6 (production quality)
 
 ### Added
 
@@ -14,11 +14,15 @@
   battery**, and a live line with MyPet's own processor and memory use.
 - **Diagnostic report** in Help: shown first, saved only where chosen, no names or file paths.
 - The build's commit is shown in Help, the sidebar and reports.
+- **Portable build** (`MyPetDesktop-Portable-<version>-x64.exe`, unsigned): no installation,
+  keeps its data in `MyPetDesktop-data` next to the exe; Start with Windows is off there.
+- `docs/TROUBLESHOOTING.md`: common problems and what to do, in the app's own words.
 
 ### Changed
 
 - Help: the "What's coming" list is gone (everything planned is in); notes on backups added.
 - A duplicated pet now starts at the default position (it already started off the desktop).
+- Version 0.4.0. The Windows build workflow also uploads `BUILD-INFO.txt` (version, commit, unsigned).
 
 ## Phase 1, P5 (companion features)
 

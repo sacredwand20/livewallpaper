@@ -3,10 +3,11 @@
 MyPet Desktop runs on **Windows 10 and 11 (64-bit)**. You don't need administrator rights, a
 Microsoft account, Python, FFmpeg or any other software.
 
-> **Current state (P1):** the installer creates pets from your own photos. It includes the
-> background-removal engine (a private Python runtime, the processing worker and the BiRefNet
-> model), so nothing is downloaded after installing. Videos and real animation come in a later
-> update. The installer is large (several hundred MB) mostly because of the model.
+> **Version 0.4.0.** The installer includes everything the app needs on your computer: a private
+> Python runtime, the processing worker, the BiRefNet background-removal model and the Windows
+> desktop helper, so nothing is downloaded after installing. It is large (about 370 MB), mostly
+> because of the model. It has passed automated tests on a Windows CI runner but has **not yet
+> been checked by hand on a real PC** (see TESTING.md, manual checklist).
 
 ## Download
 
@@ -14,7 +15,11 @@ Microsoft account, Python, FFmpeg or any other software.
 2. Open the most recent run with a green tick.
 3. Under **Artifacts**, download `MyPetDesktop-Windows-x64-…`. GitHub delivers it as a
    `.zip` file, and you need to be signed in to GitHub to download it.
-4. Unzip it. Inside are `MyPetDesktop-Setup-<version>-x64.exe` and `SHA256SUMS.txt`.
+4. Unzip it. Inside are:
+   - `MyPetDesktop-Setup-<version>-x64.exe`: the installer (recommended);
+   - `MyPetDesktop-Portable-<version>-x64.exe`: the same app as one file, no installation;
+   - `SHA256SUMS.txt`: the checksums of both;
+   - `BUILD-INFO.txt`: the version and the exact commit they were built from.
 5. Optional, to check the download: in PowerShell run
    `Get-FileHash .\MyPetDesktop-Setup-<version>-x64.exe` and compare the hash with
    `SHA256SUMS.txt` (lower and upper case don't matter).
@@ -29,10 +34,24 @@ Microsoft account, Python, FFmpeg or any other software.
 
 The app installs for your Windows user only (by default under `%LOCALAPPDATA%\Programs`).
 
+## Portable version
+
+`MyPetDesktop-Portable-<version>-x64.exe` runs without installing. Put it in a folder of its own
+(for example on a USB stick) and double-click it; SmartScreen warns as above.
+
+- Its pets and settings are kept in a `MyPetDesktop-data` folder **next to the .exe**, not in
+  `%LOCALAPPDATA%`. Moving the folder with the .exe moves your pets with it.
+- Each start unpacks the app to a temporary folder first, so it starts more slowly than the
+  installed app (it is a large file).
+- **Start with Windows** isn't available in the portable version.
+- To move pets between the portable and installed versions, use a backup or pet packages
+  (Settings → Backup and restore; Export / Import a pet).
+
 ## Your data
 
 Pets, photos and settings are stored in `%LOCALAPPDATA%\MyPetDesktop`. **Settings → Privacy and
-data → Open data folder** opens it. Back up that folder to keep your pets.
+data → Open data folder** opens it. To keep a copy, use **Settings → Backup and restore → Make a
+backup…**; one file holds everything (except saved API keys).
 
 ## Update
 
@@ -47,13 +66,4 @@ to reinstall.
 
 ## Troubleshooting
 
-- **The pet disappeared or is stuck:** press **Ctrl + Alt + Shift + P**.
-- **No tray icon:** click the **^** arrow next to the clock. Windows hides new tray icons there.
-- **The app says the pet library was saved by a newer version:** install the latest version.
-  Nothing was changed.
-- **"The background removal model is missing":** a file of the installation is damaged or
-  was removed (for example by security software). Reinstall; your pets are kept.
-- **Background removal is slow:** it runs on your processor, so older or low-power PCs take
-  longer (up to a minute or so per photo). Other apps keep working meanwhile.
-- **Logs:** `%LOCALAPPDATA%\MyPetDesktop\logs\main.log`. Nothing is sent anywhere; share it only
-  if you choose to.
+See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

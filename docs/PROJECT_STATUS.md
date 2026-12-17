@@ -97,7 +97,7 @@ model (W78–W81). Backups and pet files on real PCs (W82–W85), presets and re
 ## Known Limitations
 
 - **Fullscreen apps and games** are detected on Windows only (through the desktop helper); pets and
-  the live wallpaper pause while one is in front when **Pause in fullscreen apps** is on.
+  the live wallpaper pause while one is in front when **Hold still during full-screen apps and games** is on.
 - **Live wallpaper** works on Windows only. It places a window inside the desktop's wallpaper
   layer (WorkerW/Progman), an undocumented but long-standing technique: the app checks the result,
   shows "Couldn't place" if it fails, and never falls back to a window over your apps. It is not

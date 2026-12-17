@@ -31,7 +31,7 @@ log is attached to the Playwright report.
 
 ## Automated test suites
 
-### Unit tests (Vitest), 187 tests
+### Unit tests (Vitest), 188 tests
 
 | File | Tests | Covers |
 |---|---|---|
@@ -155,6 +155,7 @@ one core summed over all of MyPet's processes; memory is the summed working set.
 |---|---|---|---|
 | 1 | 3.6 % CPU, 605 MB | 6.5 % CPU, 607 MB | 5.7 % CPU, 590 MB |
 | 2 | 3.5 % CPU, 606 MB | 6.6 % CPU, 608 MB | 7.6 % CPU, 592 MB |
+| 3 (full UI suite) | 4.0 % CPU, 611 MB | 7.2 % CPU, 612 MB | 6.1 % CPU, 597 MB |
 
 Low roughly halves CPU use for this pet. High and Balanced differ little here because a photo pet
 never draws faster than 24 frames a second; the difference shows with video animations of more
@@ -405,3 +406,4 @@ the PC's processor.
 | W86 | On a laptop, set **High**, then unplug it | The preset in effect shows Low (on battery); plugging in brings back High |
 | W87 | With a walking video animation on the desktop, compare **Low** and **High** in Task Manager | Low uses less CPU; High looks smoother. Note the numbers in Settings for each |
 | W88 | Help → **Make a diagnostic report…** → **Save report…** | The text file matches what was shown and contains no pet names, photo names or paths |
+| W89 | Copy `MyPetDesktop-Portable-<version>-x64.exe` to a USB stick or a folder you own, run it, create a pet | A `MyPetDesktop-data` folder appears next to the exe with the pet in it; Settings has no **Start with Windows**; the installed copy (if any) does not see this pet |

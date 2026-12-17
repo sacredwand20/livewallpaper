@@ -79,7 +79,11 @@ module.exports = {
     onlyLoadAppFromAsar: true,
   },
   win: {
-    target: [{ target: 'nsis', arch: ['x64'] }],
+    // The installer, and a portable single .exe that keeps its data in a folder next to itself.
+    target: [
+      { target: 'nsis', arch: ['x64'] },
+      { target: 'portable', arch: ['x64'] },
+    ],
     icon: 'build/icon.ico',
     files: [
       '!**/node_modules/better-sqlite3/prebuilds/{darwin,linux,linuxmusl}-*',
@@ -98,6 +102,11 @@ module.exports = {
     deleteAppDataOnUninstall: false,
     include: 'build/generated/installer.nsh',
     artifactName: `${appConfig.executableName}-Setup-\${version}-x64.\${ext}`,
+  },
+  portable: {
+    artifactName: `${appConfig.executableName}-Portable-\${version}-x64.\${ext}`,
+    // Reuse the same unpack folder name each start instead of a random one.
+    unpackDirName: `${appConfig.executableName}-portable`,
   },
   linux: {
     // Linux packaging is only used for automated smoke tests in CI; Windows is the product target.

@@ -255,6 +255,8 @@ export class AppController {
   }
 
   get launchAtLoginSupported(): boolean {
+    // The portable build runs from a temporary folder, so it can't register itself to start with Windows.
+    if (process.env.PORTABLE_EXECUTABLE_DIR) return false
     return app.isPackaged && (process.platform === 'win32' || process.platform === 'darwin')
   }
 

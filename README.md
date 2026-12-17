@@ -9,31 +9,38 @@ The app, the installer and the data folder all read it.
 
 ## Status
 
-**Phase 1, P1 (your own pet from photos): built and tested automatically. Not yet checked on a
-real Windows PC.** Videos and real animation (P2) come next.
+**Version 0.4.0: every planned feature (P1–P6) is built and passes the automated tests on Linux
+and on a Windows CI runner. It has not yet been checked by hand on a real Windows PC**: the manual
+checklist is in [`docs/TESTING.md`](docs/TESTING.md), and
+[`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) lists every requirement with its evidence.
 
-What works now:
+What it does:
 
-- **Create My Pet:** give your pet a name and personality, add photos, and the background is
-  removed **on your computer** (BiRefNet, no upload, no account). Check the result on light,
-  dark and transparent backgrounds and fix it: edge softness and position, choosing one of
-  several animals, an erase/restore brush with undo, and cropping.
-- Your pet appears on the desktop as a still photo or with gentle **simulated** breathing.
-  The app always says which: a photo pet doesn't really walk.
-- Several pets on the desktop at once, each in its own borderless, transparent window that
-  can be dragged, resized and faded; clicks around a pet reach the desktop (Windows).
-- Click-through mode, "keep on top", show/hide, reset position, a tray icon and a recovery
-  shortcut (Ctrl + Alt + Shift + P). Everything is saved locally and restored on restart.
-- The Windows installer includes everything (Python runtime, processing worker and model);
-  nothing is downloaded after installation.
+- **Your own pet, not a cartoon.** Create My Pet removes the background from your photos **on
+  your computer** (BiRefNet, no upload). Fix the cut-out by hand. Photo pets show gentle
+  simulated breathing, and the app says so.
+- **Real movement from your videos.** The Animation Studio turns parts of your videos (or GIF,
+  APNG, WebP, transparent WebM, frame images) into animations you approve and assign to walking,
+  sitting, sleeping and more. A pet only ever uses its own artwork.
+- **A pet that lives on the desktop:** it wanders, naps when you're away, reacts to petting,
+  follows a daily routine and has a personality. Up to 5 pets, a right-click menu, a tray icon.
+- **Desktop Only mode and live wallpaper (Windows):** pets behind your windows, or in an
+  interactive wallpaper scene placed in the desktop's wallpaper layer, with **Restore original**.
+- **Reminders, focus timer and tasks** said by your pet in a speech bubble; optional, gentle pet
+  care; your own pet sounds.
+- **Optional AI:** chat with your pet through Ollama on your computer, or Anthropic/OpenAI with
+  your own key (saved with Windows' protection, nothing sent until you agree); make animations
+  with a ComfyUI you run yourself.
+- **Backups, pet packages, performance presets and a diagnostic report.** No account, no
+  tracking, works offline.
 
-See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) for what has been verified and how, and
-[`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md) for what comes next.
-
+## Getting the Windows installer
 ## Getting the Windows installer
 
 Every change to the app runs the **Windows build** workflow in GitHub Actions. It produces
-`MyPetDesktop-Setup-<version>-x64.exe` as a downloadable artifact. See
+`MyPetDesktop-Setup-<version>-x64.exe` (installer), `MyPetDesktop-Portable-<version>-x64.exe`
+(single file, no installation), `SHA256SUMS.txt` and `BUILD-INFO.txt` (version and commit) as a
+downloadable artifact. They are **not code-signed**, so Windows SmartScreen warns. See
 [`docs/INSTALLATION_GUIDE.md`](docs/INSTALLATION_GUIDE.md).
 
 ## Documentation
@@ -42,6 +49,7 @@ Every change to the app runs the **Windows build** workflow in GitHub Actions. I
 |---|---|
 | [USER_GUIDE](docs/USER_GUIDE.md) | Using the app |
 | [INSTALLATION_GUIDE](docs/INSTALLATION_GUIDE.md) | Installing, updating and uninstalling |
+| [TROUBLESHOOTING](docs/TROUBLESHOOTING.md) | Fixing common problems |
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | How the app is built |
 | [SECURITY](docs/SECURITY.md) | Privacy and security measures |
 | [TESTING](docs/TESTING.md) | Automated tests, results and the manual Windows checklist |
@@ -64,7 +72,7 @@ npm test             # unit tests (Vitest)
 npm run typecheck
 npm run build
 npm run test:e2e     # UI tests that drive the real app (Playwright); build first
-npm run dist:win     # Windows installer (run on Windows): prepares the bundled runtime first
+npm run dist:win     # Windows installer and portable build (run on Windows): prepares the bundled runtime first
 
 # Processing worker
 python -m pip install --require-hashes --only-binary=:all: --no-deps -r services/worker/requirements.lock
@@ -82,6 +90,7 @@ packages/shared-types/   App config, settings schema, IPC contract (zod)
 packages/database/       SQLite migrations and repositories
 packages/desktop-overlay/  Pet window geometry, alpha hit-testing, PNG header reader, visual model
 services/worker/         Python processing worker (background removal, video, imports) + pytest
+apps/desktop/native/     Windows desktop helper (Desktop Only mode, live wallpaper), C#
 assets/builtin-pets/     The CC0 sample pet
 scripts/                 Developer tools (sample-pet cutout, icons)
 docs/                    Documentation
