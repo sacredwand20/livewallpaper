@@ -17,6 +17,12 @@
 - **Portable build** (`MyPetDesktop-Portable-<version>-x64.exe`, unsigned): no installation,
   keeps its data in `MyPetDesktop-data` next to the exe; Start with Windows is off there.
 - `docs/TROUBLESHOOTING.md`: common problems and what to do, in the app's own words.
+- **Toys and a laser pointer** (pet menu → **Play with a toy**): a laser dot, ball, feather toy, toy
+  mouse or butterfly, drawn by MyPet. Pets with their own walking animation run or walk to it and play
+  with their own artwork; photo-only pets (or pets told to stay in one place) turn to watch. One toy
+  at a time, on the pet's display; it ignores the mouse and never takes focus. Put away from the menu
+  or the tray, after a while by itself, and whenever pets are paused, a full-screen app is open, focus
+  time or quiet hours start, or you're away.
 
 ### Changed
 

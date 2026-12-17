@@ -29,6 +29,7 @@ import { registerWallpaperIpc, type WallpaperHandlers } from './wallpaper-ipc'
 import { registerActivitiesIpc } from './activities-ipc'
 import { ActivityService } from './services/activity-service'
 import { BubbleWindow } from './windows/bubble-window'
+import { Playroom } from './windows/toy-window'
 import { CareService } from './services/care-service'
 import { talkLine } from '@mypet/desktop-overlay'
 import { SOUND_EVENTS, type CareAction, type PetCare, type SoundEvent } from '@mypet/shared-types'
@@ -119,6 +120,7 @@ export class AppController {
   readonly wallpapers: WallpaperManager
   readonly activities: ActivityService
   readonly bubble: BubbleWindow
+  readonly playroom: Playroom
   readonly care: CareService
   readonly companion: CompanionService
   readonly comfy: ComfyClient
@@ -172,6 +174,8 @@ export class AppController {
         moveX: (id, x) => w.moveX(id, x),
         saveSpot: (id) => w.saveSpot(id),
         cursor: () => screen.getCursorScreenPoint(),
+        plaything: () => this.playroom?.plaything() ?? null,
+        touched: (id) => this.playroom?.touched(id),
       },
       { timeScale: d.timeScale ?? 1 },
     )
@@ -252,6 +256,41 @@ export class AppController {
       },
       onTop: () => true,
     })
+    this.playroom = new Playroom({
+      log: d.log,
+      frame: (petId) => this.petWindows.frame(petId),
+      petsOn: (displayKey) =>
+        this.petWindows.activePetIds.flatMap((petId) => {
+          const f = this.petWindows.frame(petId)
+          return f && f.displayKey === displayKey ? [{ petId, bounds: f.bounds }] : []
+        }),
+      onTop: () => {
+        const s = d.settings.get().display
+        return s.alwaysOnTop && !s.desktopOnly
+      },
+      onShown: (win) => this.placeOnLayer(win),
+      changed: () => {
+        this.behavior.playChanged()
+        this.refreshTray()
+      },
+      fps: () => this.perfProfile().petFps,
+    })
+  }
+
+  /** Why toys can't come out right now, or null. */
+  private toyBlocked(): string | null {
+    if (this.userPaused) return 'Pets are paused'
+    if (this.fullscreen) return 'A full-screen app is open'
+    if (this.locked || this.suspended) return 'The computer is locked'
+    if (this.activities.focus) return 'Focus time is on'
+    if (this.activities.quietNow()) return 'Quiet hours'
+    return null
+  }
+
+  /** Toys are put away whenever pets must hold still or be quiet. */
+  private checkToy(): void {
+    const why = this.toyBlocked()
+    if (why && this.playroom?.kind) this.playroom.stop(why)
   }
 
   get launchAtLoginSupported(): boolean {
@@ -328,6 +367,7 @@ export class AppController {
     if (this.careTimer) clearInterval(this.careTimer)
     this.careTimer = null
     this.bubble.dispose()
+    this.playroom.dispose()
     this.wallpapers.dispose()
     this.helper.stop()
     this.behavior.dispose()
@@ -375,6 +415,7 @@ export class AppController {
       try {
         const away = powerMonitor.getSystemIdleTime() >= awayMinutes * 60
         this.behavior.setAway(away)
+        if (away && this.playroom.kind) this.playroom.stop('you are away')
         this.wallpapers.setAway(away)
         this.activities.setAway(away)
       } catch (err) {
@@ -424,6 +465,7 @@ export class AppController {
   private applyPause(): void {
     const paused = this.locked || this.suspended || this.userPaused || this.fullscreen
     this.behavior.setPaused(paused)
+    this.checkToy()
     this.petWindows.setPaused(paused)
     this.wallpapers.setPaused(paused)
   }
@@ -524,6 +566,7 @@ export class AppController {
 
   private activitiesChanged(): void {
     this.behavior.setFocus(this.activities.focus)
+    this.checkToy()
     this.mainWindow.send(IPC_ACTIVITIES.changed, this.activities.status())
     this.presentBubble()
     this.refreshTray()
@@ -591,6 +634,8 @@ export class AppController {
       this.petWindows.applySettings(next)
       this.syncPetWindows()
       if (next.display.desktopOnly !== prev.display.desktopOnly) for (const { win } of this.petWindows.shownWindows()) this.placeOnLayer(win)
+      if (!next.display.petVisible && this.playroom.kind) this.playroom.stop('pets hidden')
+      this.playroom.settingsChanged()
     }
     if (JSON.stringify(next.startup) !== JSON.stringify(prev.startup)) this.applyLoginItem()
     if (JSON.stringify(next.activity) !== JSON.stringify(prev.activity)) {
@@ -873,6 +918,15 @@ export class AppController {
       }
     },
     displays: () => this.petWindows.displayInfo().map((d) => ({ key: d.key, label: d.label })),
+    toy: () => this.playroom.kind,
+    toyBlocked: () => this.toyBlocked(),
+    startToy: (petId, kind) =>
+      this.guardMenu(() => {
+        const why = this.toyBlocked()
+        if (why) throw new Error(`${why}: toys are put away for now.`)
+        if (!this.playroom.start(kind, petId)) throw new Error('That pet is not on the screen.')
+      }),
+    stopToy: () => this.playroom.stop('put away'),
     openApp: (to) => this.openApp(to),
     setPetsVisible: (visible) => this.d.settings.update({ display: { petVisible: visible } }),
     setClickThrough: (on) => this.d.settings.update({ display: { interaction: on ? 'click-through' : 'interactive' } }),

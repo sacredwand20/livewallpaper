@@ -88,6 +88,14 @@ class FakeHost implements EngineHost {
   cursor(): { x: number; y: number } {
     return this.cursorAt
   }
+  toy: { displayKey: string; x: number; fast: boolean } | null = null
+  touches: string[] = []
+  plaything(): { displayKey: string; x: number; fast: boolean } | null {
+    return this.toy
+  }
+  touched(petId: string): void {
+    this.touches.push(petId)
+  }
   last(petId: string): Behavior | undefined {
     return this.plays.filter((p) => p.petId === petId).at(-1)?.behavior
   }
@@ -362,5 +370,57 @@ describe('behaviour engine', () => {
     vi.setSystemTime(new Date(2026, 11, 16, 12, 0))
     const fav = minutesOf(spec, { routines: false, favorites: ['groom'] }, 240)
     expect(fav('groom')).toBeGreaterThan(plain('groom'))
+  })
+
+  it('toys: a pet with its own walking animation runs to the toy and plays with it, following it as it moves', () => {
+    engine = make(7)
+    host.put('dog', 200)
+    engine.sync([pet('dog', { idle: 'a', walk: 'a', run: 'a', play: 'a' })])
+    vi.advanceTimersByTime(3000)
+    host.toy = { displayKey: 'd1', x: 1500, fast: true }
+    engine.playChanged()
+    expect(host.last('dog')).toBe('run')
+    vi.advanceTimersByTime(1500)
+    host.toy.x = 1700 // the dot moved on
+    vi.advanceTimersByTime(10_000)
+    const x = host.frames.get('dog')!.bounds.x
+    expect(Math.abs(x + 100 - host.toy.x)).toBeLessThan(260)
+    expect(host.touches).toContain('dog')
+    expect(host.played('dog').has('play')).toBe(true)
+    // Put away: it stops chasing and carries on as usual.
+    host.toy = null
+    engine.playChanged()
+    const touches = host.touches.length
+    vi.advanceTimersByTime(60_000)
+    expect(host.touches.length).toBe(touches)
+  })
+
+  it('toys: a photo-only pet never moves to the toy, it turns to watch it; a pet on another display ignores it', () => {
+    engine = make(2)
+    host.put('cat', 900)
+    host.put('far', 300, 'd2', { x: 1920, y: 0, width: 1920, height: 1040 })
+    engine.sync([pet('cat', { idle: 'p', look: 'p' }), pet('far', { idle: 'a', walk: 'a', play: 'a' })])
+    host.toy = { displayKey: 'd1', x: 200, fast: false }
+    engine.playChanged()
+    vi.advanceTimersByTime(20_000)
+    expect(host.xs.get('cat')).toBeUndefined()
+    expect(host.plays.filter((p) => p.petId === 'cat' && p.behavior === 'look').every((p) => p.facing === 'left')).toBe(true)
+    expect(host.played('cat').has('look')).toBe(true)
+    expect(host.touches).not.toContain('far')
+  })
+
+  it('toys: a pet told to stay in one place only watches; paused pets ignore toys', () => {
+    engine = make(4)
+    host.put('dog', 200)
+    engine.sync([pet('dog', { idle: 'a', walk: 'a', play: 'a' }, { roam: false })])
+    host.toy = { displayKey: 'd1', x: 1600, fast: false }
+    engine.playChanged()
+    vi.advanceTimersByTime(20_000)
+    expect(host.xs.get('dog')).toBeUndefined()
+    engine.setPaused(true)
+    const before = host.plays.length
+    engine.playChanged()
+    vi.advanceTimersByTime(20_000)
+    expect(host.plays.length).toBe(before)
   })
 })

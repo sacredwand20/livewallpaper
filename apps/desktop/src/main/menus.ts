@@ -1,4 +1,5 @@
 import { Menu, Tray, nativeImage, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
+import { PLAY_KINDS, PLAY_LABELS, type PlayKind } from '@mypet/desktop-overlay'
 import {
   APP_CONFIG,
   BEHAVIOR_LABELS,
@@ -42,6 +43,12 @@ export interface MenuActions {
   desktopPets(): DesktopPetEntry[]
   petInfo(petId: string): PetMenuInfo | null
   displays(): { key: string; label: string }[]
+  /** The toy that's out, if any. */
+  toy(): PlayKind | null
+  /** Why toys can't come out now (pets paused, focus time...), or null. */
+  toyBlocked(): string | null
+  startToy(petId: string, kind: PlayKind): void
+  stopToy(): void
   openApp(to?: AppPage | NavTarget): void
   setPetsVisible(visible: boolean): void
   setClickThrough(on: boolean): void
@@ -125,6 +132,7 @@ export function buildTrayMenu(a: MenuActions, shortcutLabel: string | null): Men
       ...(shortcutLabel ? { sublabel: shortcutLabel } : {}),
       click: () => a.bringPetsBack(),
     },
+    ...(a.toy() ? [{ label: `Put the ${PLAY_LABELS[a.toy()!].toLowerCase()} away`, click: () => a.stopToy() }] : []),
     { type: 'separator' },
     ...wallpaperItems(a),
     a.focusTimerRunning()
@@ -174,6 +182,7 @@ export function petMenuTemplate(a: MenuActions, petId: string, info: PetMenuInfo
     { label: 'Play', click: () => a.careFor(petId, 'play') },
     { label: 'Talk', click: () => a.talk(petId) },
     { label: 'Do a trick', submenu: doSomething },
+    { label: 'Play with a toy', submenu: toyItems(a, petId, info) },
     {
       label: 'Stay in one place',
       type: 'checkbox',
@@ -227,6 +236,27 @@ export function petMenuTemplate(a: MenuActions, petId: string, info: PetMenuInfo
     { label: 'Settings', click: () => a.openApp('settings') },
     { label: `Quit ${APP_CONFIG.appName}`, click: () => a.quit() },
   ]
+  return items
+}
+
+/** Toys: one at a time, put away from here or the tray. Pets that can't move only watch. */
+function toyItems(a: MenuActions, petId: string, info: PetMenuInfo): MenuItemConstructorOptions[] {
+  const out = a.toy()
+  const blocked = a.toyBlocked()
+  const items: MenuItemConstructorOptions[] = []
+  if (blocked) items.push({ label: `${blocked}: toys are put away`, enabled: false }, { type: 'separator' })
+  else if (!info.canWalk || !info.settings.roam)
+    items.push({ label: info.settings.roam ? `${info.name} has no walking animation, so it watches` : `${info.name} stays in one place and watches`, enabled: false }, { type: 'separator' })
+  for (const kind of PLAY_KINDS) {
+    items.push({
+      label: PLAY_LABELS[kind],
+      type: 'checkbox',
+      checked: out === kind,
+      enabled: !blocked,
+      click: (item) => (item.checked ? a.startToy(petId, kind) : a.stopToy()),
+    })
+  }
+  items.push({ type: 'separator' }, { label: 'Put the toy away', enabled: !!out, click: () => a.stopToy() })
   return items
 }
 

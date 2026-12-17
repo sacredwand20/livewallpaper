@@ -2,7 +2,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launch, mainPage, petPage, petWindow, toneWav, waitForPetVisible } from './helpers'
+import { createWalkingPet, launch, mainPage, petPage, petWindow, toneWav, waitForPetVisible } from './helpers'
 
 /**
  * Desktop behaviour: petting reactions, walking that really moves the pet's window, settings that
@@ -120,40 +120,7 @@ test('a pet with its own walking animation walks across the screen and remembers
   app = await launch(dataDir, process.env.MYPET_PYTHON ? { MYPET_PYTHON: process.env.MYPET_PYTHON } : {})
   const page = await mainPage(app)
   await page.evaluate(() => window.mypet.updateSettings({ activity: { autonomous: false, sleepWhenAway: false } }))
-  const petId = await page.evaluate(async () => {
-    const p = await window.mypet.createPet({
-      name: 'Dot',
-      species: 'other',
-      breed: null,
-      sex: null,
-      birthday: null,
-      ageNote: null,
-      personality: 'playful',
-      activityLevel: 5,
-      restingSpot: 'taskbar',
-      notes: null,
-    })
-    return p.id
-  })
-  // Eight synthetic frames: a brown blob whose "legs" move (clearly not a real animal).
-  const animId = await page.evaluate(async (id) => {
-    const frames: Uint8Array<ArrayBuffer>[] = []
-    for (let i = 0; i < 8; i++) {
-      const c = new OffscreenCanvas(160, 120)
-      const g = c.getContext('2d') as OffscreenCanvasRenderingContext2D
-      g.fillStyle = '#8a5a3c'
-      g.beginPath()
-      g.ellipse(80, 60, 60, 35, 0, 0, Math.PI * 2)
-      g.fill()
-      const k = Math.sin((i / 8) * Math.PI * 2) * 12
-      g.fillRect(45 + k, 80, 12, 40)
-      g.fillRect(105 - k, 80, 12, 40)
-      frames.push(new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()))
-    }
-    return window.mypet.importAnimationFrames(id, { name: 'Walk test', fps: 8, frames, originName: 'synthetic' })
-  }, petId)
-  await expect.poll(async () => (await page.evaluate((id) => window.mypet.getPet(id), petId)).animations[0]?.status, { timeout: 120_000 }).toBe('ready')
-  await page.evaluate(([pid, a]) => window.mypet.updateAnimation(a, { approved: true }).then(() => window.mypet.assignBehavior(pid, 'walk', { kind: 'animation', id: a })), [petId, animId] as const)
+  const { petId, animId } = await createWalkingPet(page, 'Dot')
   const detail = await page.evaluate((id) => window.mypet.getPet(id), petId)
   expect(detail.abilities).toContain('walk')
   expect(detail.movement).toBe('walks')

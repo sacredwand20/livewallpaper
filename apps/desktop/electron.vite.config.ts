@@ -88,6 +88,7 @@ export default defineConfig({
           pet: resolve(root, 'src/renderer/pet/index.html'),
           wallpaper: resolve(root, 'src/renderer/wallpaper/index.html'),
           bubble: resolve(root, 'src/renderer/bubble/index.html'),
+          toy: resolve(root, 'src/renderer/toy/index.html'),
         },
       },
     },

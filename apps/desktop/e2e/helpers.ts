@@ -79,3 +79,45 @@ export function toneWav(file: string): void {
   h.writeUInt32LE(data.length, 40)
   writeFileSync(file, Buffer.concat([h, data]))
 }
+
+/**
+ * A pet with its own walking animation made of SYNTHETIC frames drawn here (a brown blob whose
+ * "legs" move; clearly not a real animal). Needs the processing worker.
+ */
+export async function createWalkingPet(page: Page, name: string): Promise<{ petId: string; animId: string }> {
+  const petId = await page.evaluate(async (name) => {
+    const p = await window.mypet.createPet({
+      name,
+      species: 'other',
+      breed: null,
+      sex: null,
+      birthday: null,
+      ageNote: null,
+      personality: 'playful',
+      activityLevel: 5,
+      restingSpot: 'taskbar',
+      notes: null,
+    })
+    return p.id
+  }, name)
+  // Eight synthetic frames: a brown blob whose "legs" move (clearly not a real animal).
+  const animId = await page.evaluate(async (id) => {
+    const frames: Uint8Array<ArrayBuffer>[] = []
+    for (let i = 0; i < 8; i++) {
+      const c = new OffscreenCanvas(160, 120)
+      const g = c.getContext('2d') as OffscreenCanvasRenderingContext2D
+      g.fillStyle = '#8a5a3c'
+      g.beginPath()
+      g.ellipse(80, 60, 60, 35, 0, 0, Math.PI * 2)
+      g.fill()
+      const k = Math.sin((i / 8) * Math.PI * 2) * 12
+      g.fillRect(45 + k, 80, 12, 40)
+      g.fillRect(105 - k, 80, 12, 40)
+      frames.push(new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()))
+    }
+    return window.mypet.importAnimationFrames(id, { name: 'Walk test', fps: 8, frames, originName: 'synthetic' })
+  }, petId)
+  await expect.poll(async () => (await page.evaluate((id) => window.mypet.getPet(id), petId)).animations[0]?.status, { timeout: 120_000 }).toBe('ready')
+  await page.evaluate(([pid, a]) => window.mypet.updateAnimation(a, { approved: true }).then(() => window.mypet.assignBehavior(pid, 'walk', { kind: 'animation', id: a })), [petId, animId] as const)
+  return { petId, animId }
+}

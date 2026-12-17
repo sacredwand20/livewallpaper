@@ -54,6 +54,10 @@ export interface EngineHost {
   /** Remember where the pet is now (after a walk). */
   saveSpot(petId: string): void
   cursor(): Point
+  /** A toy or laser dot the pets can chase (its centre x on a display), if one is out. */
+  plaything?(): { displayKey: string; x: number; fast: boolean } | null
+  /** A pet reached the toy. */
+  touched?(petId: string): void
 }
 
 export interface EnginePet {
@@ -99,6 +103,8 @@ interface Brain {
   held: boolean
   /** When it last went to say hello to another pet (Date.now()). */
   lastGreet: number
+  /** Walking towards the toy (the target follows it). */
+  chasing: boolean
 }
 
 const MAX_WALK_MS = 30_000
@@ -166,7 +172,7 @@ export class BehaviorEngine {
       walk: null,
       hover: false,
       held: false,
-      lastGreet: Date.now(),
+      lastGreet: Date.now(), chasing: false,
     }
     this.refresh(b)
     const idle = pet.model.assets.find((a) => a.key === pet.model.defaultAsset)
@@ -378,7 +384,10 @@ export class BehaviorEngine {
 
   private decide(b: Brain): void {
     b.timer = null
-    if (!this.decisionsAllowed() || b.hover || b.held || b.mode !== 'free' || b.walk) return
+    if (this.paused || b.hover || b.held || b.mode !== 'free' || b.walk) return
+    // A toy the user put out is played with even when pets don't do things on their own.
+    if (this.playWith(b)) return
+    if (!this.decisionsAllowed()) return
     const { profile } = b.pet
     const cursor = this.followTarget(b)
     if (cursor !== null && this.startWalk(b, 'walk', cursor, () => this.afterWalk(b))) return
@@ -407,6 +416,75 @@ export class BehaviorEngine {
       if (wake) return this.doFor(b, wake, this.lengthOf(b, wake, true), () => this.doFor(b, choice, this.lengthOf(b, choice, false)))
     }
     this.doFor(b, choice, this.lengthOf(b, choice, false))
+  }
+
+  // ---- toys ----------------------------------------------------------------------------------
+
+  /** A toy was put out or taken away: free pets on its display react straight away. */
+  playChanged(): void {
+    for (const b of this.brains.values()) {
+      if (b.chasing && b.walk) this.arrive(b, true)
+      if (b.mode === 'free' && !b.walk && !b.hover && !b.held && !this.paused) {
+        this.clearTimer(b)
+        this.decide(b)
+      }
+    }
+  }
+
+  private toyFor(b: Brain): { x: number; fast: boolean } | null {
+    const toy = this.host.plaything?.()
+    const f = this.host.frame(b.pet.id)
+    return toy && f && toy.displayKey === f.displayKey ? toy : null
+  }
+
+  /**
+   * Chase the toy with the pet's own artwork: walk or run to it if the pet can move (its own walking
+   * animation, or gliding allowed, and not told to stay in one place); otherwise just turn to watch it.
+   * At the toy it plays (if it has a play animation), or looks, or stands facing it.
+   */
+  /** Where the pet's window should go to reach the toy: its front at the toy, inside its display. */
+  private chaseTarget(f: PetFrame, toyX: number): number {
+    const centre = f.bounds.x + f.bounds.width / 2
+    const dir = toyX >= centre ? 1 : -1
+    const left = toyX - f.bounds.width / 2 - dir * f.bounds.width * 0.3
+    return Math.min(f.area.x + f.area.width - f.bounds.width, Math.max(f.area.x, left))
+  }
+
+  private playWith(b: Brain): boolean {
+    const toy = this.toyFor(b)
+    const f = this.host.frame(b.pet.id)
+    if (!toy || !f) return false
+    const target = this.chaseTarget(f, toy.x)
+    const close = Math.abs(target - f.bounds.x) < 12
+    const mobile = b.pet.settings.roam && this.canWalk(b, true)
+    if (!close && mobile) {
+      b.chasing = true
+      const ok = this.startWalk(
+        b,
+        toy.fast ? 'run' : 'walk',
+        null,
+        () => {
+          b.chasing = false
+          this.atToy(b)
+        },
+        target,
+      )
+      if (ok) return true
+      b.chasing = false
+    }
+    this.atToy(b)
+    return true
+  }
+
+  private atToy(b: Brain): void {
+    b.mode = 'free'
+    const toy = this.toyFor(b)
+    const f = this.host.frame(b.pet.id)
+    if (!toy || !f) return this.schedule(b, 500)
+    b.facing = toy.x >= f.bounds.x + f.bounds.width / 2 ? 'right' : 'left'
+    if (Math.abs(this.chaseTarget(f, toy.x) - f.bounds.x) < f.bounds.width * 0.25) this.host.touched?.(b.pet.id)
+    const what = (['play', 'look', 'sit'] as const).find((x) => b.abilities.has(x)) ?? 'idle'
+    this.doFor(b, what, what === 'play' ? 1800 + this.rng() * 1500 : 1200 + this.rng() * 800)
   }
 
   // ---- pets together ------------------------------------------------------------------------
@@ -537,7 +615,8 @@ export class BehaviorEngine {
     return commanded && (b.hasWalk || b.pet.settings.glideWhenNoWalk)
   }
 
-  private startWalk(b: Brain, how: 'walk' | 'run', toward: number | null, done: () => void): boolean {
+  /** Walk (or run) to a spot: `exact` if given, otherwise a spot chosen near `toward` or at random. */
+  private startWalk(b: Brain, how: 'walk' | 'run', toward: number | null, done: () => void, exact: number | null = null): boolean {
     const f = this.host.frame(b.pet.id)
     if (!f) return false
     const run = how === 'run' && b.abilities.has('run')
@@ -548,7 +627,7 @@ export class BehaviorEngine {
       const of = this.host.frame(o.pet.id)
       if (of && of.displayKey === f.displayKey) avoid.push(o.walk ? o.walk.target : of.bounds.x)
     }
-    const target = walkTarget(f.bounds.x, f.bounds.width, range, this.rng, { toward, avoid })
+    const target = exact ?? walkTarget(f.bounds.x, f.bounds.width, range, this.rng, { toward, avoid })
     if (target === null) return false
     const walks = b.hasWalk
     const height = Math.max(20, f.bounds.height - PET_WINDOW_MARGIN)
@@ -579,6 +658,19 @@ export class BehaviorEngine {
       }
       // Something else moved the window (a display change): carry on from where it is.
       if (Math.abs(f.bounds.x - Math.round(w.x)) > 3) w.x = f.bounds.x
+      if (b.chasing) {
+        const toy = this.toyFor(b)
+        if (!toy) {
+          this.arrive(b)
+          continue
+        }
+        w.target = this.chaseTarget({ ...f, bounds: { ...f.bounds, x: Math.round(w.x) } }, toy.x)
+        const facing: Facing = w.target > w.x ? 'right' : 'left'
+        if (facing !== b.facing && Math.abs(w.target - w.x) > 4) {
+          b.facing = facing
+          this.host.play(b.pet.id, { behavior: b.current, facing })
+        }
+      }
       const step = stepToward(w.x, w.target, w.speed, dt)
       w.x = step.x
       this.host.moveX(b.pet.id, Math.round(w.x))
@@ -596,6 +688,7 @@ export class BehaviorEngine {
   private stopWalk(b: Brain, save: boolean): void {
     if (!b.walk) return
     b.walk = null
+    b.chasing = false
     this.walkDone.delete(b)
     this.host.setMoving(b.pet.id, false)
     if (save) this.host.saveSpot(b.pet.id)
