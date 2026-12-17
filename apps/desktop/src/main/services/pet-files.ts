@@ -167,6 +167,11 @@ export class PetFiles {
    * animation id gets the new id instead. Temporary files are skipped. Never writes into an existing folder.
    */
   async copyPet(fromId: string, toId: string, ids: ReadonlyMap<string, string>): Promise<void> {
+    await this.copyIntoNewPet(this.petDir(fromId), toId, ids)
+  }
+
+  /** Copy a folder laid out like a pet's folder (its own, or an imported package's) into a new pet's folder. */
+  async copyIntoNewPet(source: string, toId: string, ids: ReadonlyMap<string, string>): Promise<void> {
     const rename = (name: string): string => {
       for (const [a, b] of ids) if (name.includes(a)) return name.split(a).join(b)
       return name
@@ -183,7 +188,7 @@ export class PetFiles {
         throw err
       }
       for (const e of entries) {
-        if (from === this.petDir(fromId) && e.name === 'tmp') continue
+        if (from === source && e.name === 'tmp') continue
         const src = join(from, e.name)
         const dst = join(to, rename(e.name))
         if (e.isDirectory()) {
@@ -195,7 +200,7 @@ export class PetFiles {
       }
     }
     try {
-      await walk(this.petDir(fromId), target)
+      await walk(source, target)
     } catch (err) {
       await this.removePet(toId)
       throw err

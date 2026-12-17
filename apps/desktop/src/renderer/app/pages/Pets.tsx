@@ -1,11 +1,26 @@
-import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { PackageOpen, Plus } from 'lucide-react'
 import { VISUAL_KIND_LABELS } from '@mypet/shared-types'
 import { useApp } from '../state'
-import { Badge, Button, Card, PetPreview, StatusBadge } from '../ui'
+import { Badge, Button, Card, ConfirmDialog, PetPreview, StatusBadge } from '../ui'
 import { PageHeader } from './Home'
 
 export function PetsPage() {
-  const { pets, settings, guard, navigate, refreshPets } = useApp()
+  const { pets, settings, guard, navigate, refreshPets, toast } = useApp()
+  const [importing, setImporting] = useState(false)
+  const [duplicate, setDuplicate] = useState<{ existingName: string; packageName: string } | null>(null)
+  const finishImport = async (run: () => ReturnType<typeof window.mypet.importPet>): Promise<void> => {
+    setImporting(true)
+    const r = await guard(run)
+    setImporting(false)
+    if (!r) return
+    if (r.status === 'duplicate') setDuplicate(r)
+    if (r.status === 'imported') {
+      toast('info', `${r.name} was added to your pets.`)
+      await refreshPets()
+      navigate({ page: 'pet', petId: r.petId })
+    }
+  }
   const visible = settings?.display.petVisible ?? true
   const setActive = async (id: string, on: boolean): Promise<void> => {
     await guard(() => window.mypet.setPetActive(id, on))
@@ -15,6 +30,24 @@ export function PetsPage() {
   return (
     <>
       <PageHeader title="My Pets" subtitle="Choose which pets appear on your desktop. You can have more than one." />
+      <div className="-mt-3 mb-5 flex justify-end">
+        <Button variant="ghost" onClick={() => void finishImport(() => window.mypet.importPet())} disabled={importing}>
+          <PackageOpen size={18} aria-hidden="true" />
+          {importing ? 'Importing…' : 'Import a pet…'}
+        </Button>
+      </div>
+      {duplicate && (
+        <ConfirmDialog
+          title="Already in your pets?"
+          body={`${duplicate.packageName} looks like ${duplicate.existingName}, who is already in your pets (same pet or the same photos and videos). Nothing was changed. Add it again as a separate pet?`}
+          confirmLabel="Add as a separate pet"
+          onCancel={() => setDuplicate(null)}
+          onConfirm={() => {
+            setDuplicate(null)
+            void finishImport(() => window.mypet.importPendingPet())
+          }}
+        />
+      )}
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {pets.map((p) => (
           <li key={p.id}>

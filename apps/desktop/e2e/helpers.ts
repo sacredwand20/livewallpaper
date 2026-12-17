@@ -1,4 +1,5 @@
 import { _electron as electron, expect, type ElectronApplication, type Page } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 export const appDir = resolve(__dirname, '..')
@@ -56,3 +57,25 @@ export async function waitForPetVisible(app: ElectronApplication): Promise<PetWi
   return (await petWindow(app)) as PetWindowInfo
 }
 
+
+/** A short generated tone as a WAV file (no recording). */
+export function toneWav(file: string): void {
+  const rate = 8000
+  const samples = rate / 4
+  const data = Buffer.alloc(samples * 2)
+  for (let i = 0; i < samples; i++) data.writeInt16LE(Math.round(Math.sin((i / rate) * 2 * Math.PI * 440) * 8000), i * 2)
+  const h = Buffer.alloc(44)
+  h.write('RIFF', 0, 'latin1')
+  h.writeUInt32LE(36 + data.length, 4)
+  h.write('WAVEfmt ', 8, 'latin1')
+  h.writeUInt32LE(16, 16)
+  h.writeUInt16LE(1, 20)
+  h.writeUInt16LE(1, 22)
+  h.writeUInt32LE(rate, 24)
+  h.writeUInt32LE(rate * 2, 28)
+  h.writeUInt16LE(2, 32)
+  h.writeUInt16LE(16, 34)
+  h.write('data', 36, 'latin1')
+  h.writeUInt32LE(data.length, 40)
+  writeFileSync(file, Buffer.concat([h, data]))
+}

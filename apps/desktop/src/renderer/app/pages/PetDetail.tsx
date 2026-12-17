@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Clapperboard, Copy, Eye, EyeOff, Monitor, MonitorOff, Trash2 } from 'lucide-react'
+import { ArrowLeft, Clapperboard, Copy, Eye, EyeOff, Monitor, MonitorOff, PackageOpen, Trash2 } from 'lucide-react'
 import { PHOTO_MOTIONS, VISUAL_KIND_LABELS, type PetDetail, type PhotoMotion } from '@mypet/shared-types'
 import { usePet } from '../hooks'
 import { useApp } from '../state'
@@ -21,6 +21,7 @@ export function PetDetailPage() {
   const [editing, setEditing] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [savingProfile, setSavingProfile] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   if (error) {
     return (
@@ -59,6 +60,12 @@ export function PetDetailPage() {
     toast('info', `Made ${copy.name}. Changes to one pet don't affect the other.`)
     await refreshPets()
     navigate({ page: 'pet', petId: copy.id })
+  }
+  const exportPet = async (): Promise<void> => {
+    setExporting(true)
+    const r = await guard(() => api.exportPet(pet.id))
+    setExporting(false)
+    if (r?.file) toast('info', `${pet.name} was exported (${r.files} files). Open the file with Import a pet in MyPet on any computer.`)
   }
   const remove = async (): Promise<void> => {
     setConfirmDelete(false)
@@ -217,6 +224,18 @@ export function PetDetailPage() {
           <Button onClick={() => void duplicate()}>
             <Copy size={16} aria-hidden="true" />
             Duplicate {pet.name}
+          </Button>
+        </Card>
+      )}
+
+      {!builtin && (
+        <Card>
+          <SectionTitle hint="Saves this pet, with its photos, videos, animations, sounds and settings, in one .mypet file you can import on another computer or keep as a copy.">
+            Export {pet.name}
+          </SectionTitle>
+          <Button onClick={() => void exportPet()} disabled={exporting}>
+            <PackageOpen size={16} aria-hidden="true" />
+            {exporting ? 'Exporting…' : `Export ${pet.name}…`}
           </Button>
         </Card>
       )}

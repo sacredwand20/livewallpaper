@@ -39,6 +39,8 @@ import { CompanionService } from './services/companion-service'
 import { SecretStore } from './services/secret-store'
 import { ComfyClient, GenerationService } from './services/generation-service'
 import { registerGenerationIpc } from './generation-ipc'
+import { registerBackupIpc } from './backup-ipc'
+import { BackupService } from './services/backup-service'
 import { IPC_GENERATION } from '@mypet/shared-types'
 import type { WallpaperService } from './services/wallpaper-service'
 import { WallpaperManager } from './windows/wallpaper-window'
@@ -68,6 +70,8 @@ export interface ControllerDeps {
   timeScale?: number
   /** The Windows desktop helper executable (may not exist). */
   helperExe: string
+  /** Set when a backup was restored at this start: where the replaced data was kept. */
+  restoredKeptAt?: string | null
 }
 
 const AWAY_POLL_MS = 15_000
@@ -116,6 +120,7 @@ export class AppController {
   readonly companion: CompanionService
   readonly comfy: ComfyClient
   readonly generation: GenerationService
+  readonly backup: BackupService
   private careTimer: NodeJS.Timeout | null = null
   private activityTimer: NodeJS.Timeout | null = null
   /** Bubbles already shown as a Windows notification (when no pet was on screen). */
@@ -223,6 +228,15 @@ export class AppController {
       importResult: (petId, result, opts) => d.animations.importGenerated(petId, result, opts),
       changed: (s) => this.mainWindow.send(IPC_GENERATION.changed, s),
     })
+    this.backup = new BackupService({
+      db: d.db,
+      paths: d.paths,
+      appVersion: app.getVersion(),
+      pets: d.pets,
+      files: d.pets.files,
+      log: d.log,
+      restoredKeptAt: d.restoredKeptAt ?? null,
+    })
     this.bubble = new BubbleWindow({
       preload: d.preload.bubble,
       log: d.log,
@@ -259,6 +273,11 @@ export class AppController {
       (wc) => this.mainWindow.isWebContents(wc),
     )
     registerGenerationIpc(this.generation, this.comfy, (wc) => this.mainWindow.isWebContents(wc))
+    registerBackupIpc(this.backup, this.d.pets, (wc) => this.mainWindow.isWebContents(wc), {
+      imported: () => this.mainWindow.send(IPC.petsChanged),
+      beforeRestart: () => log.info('Restarting to restore a backup'),
+    })
+    void this.backup.cleanStaging().catch((err) => log.warn('Could not tidy the staging folder', err))
     registerCompanionIpc(this.companion, (wc) => this.mainWindow.isWebContents(wc), (petId) => this.behavior.speak(petId))
     settings.onChange((next, prev) => this.onSettingsChanged(next, prev))
     this.behavior.setActivity(settings.get().activity)

@@ -29,6 +29,7 @@ import type {
   TaskPatch,
 } from './activities'
 import type { CareAction, PetCare } from './care'
+import type { BackupStatus, ExportResult, PetImportResult, RestoreCheck } from './backup'
 import type { ComfyCheck, GenerationRequest, GenerationStatus, LocalHardware, WorkflowInfo } from './generation'
 import type { ChatMessage, ChatProvider, ChatReply, CloudProvider, CompanionStatus, ConnectionTest, MemoryNote } from './companion'
 
@@ -267,6 +268,17 @@ export interface MyPetApi {
   memoryAdd(text: string): Promise<MemoryNote>
   memoryDelete(id: string): Promise<void>
   memoryClear(): Promise<void>
+
+  // ---- backup and pet packages (files are chosen in the app's own dialogs) ----
+  backupStatus(): Promise<BackupStatus>
+  exportPet(petId: string): Promise<ExportResult>
+  importPet(): Promise<PetImportResult>
+  importPendingPet(): Promise<PetImportResult>
+  createBackup(): Promise<ExportResult>
+  chooseRestore(): Promise<RestoreCheck>
+  /** Restarts the app to apply the checked backup. */
+  confirmRestore(): Promise<void>
+  cancelRestore(): Promise<void>
 
   // ---- AI animation generation (optional, ComfyUI on this computer) ----
   checkComfy(): Promise<ComfyCheck>

@@ -442,31 +442,58 @@ export class BehaviorRepository {
  * the copy points at its own files (which the caller copies under the new ids first). One transaction.
  * `assetIds` maps every media, pose and animation id of the pet to its new id.
  */
-export function duplicatePetRows(db: DB, fromId: string, toId: string, name: string, assetIds: ReadonlyMap<string, string>): void {
+/** Tables holding one pet's own library rows, in the order they must be inserted (media before what refers to it). */
+export const PET_ROW_TABLES = ['pets', 'pet_media', 'pet_poses', 'pet_animations', 'pet_behaviors'] as const
+export type PetRowTable = (typeof PET_ROW_TABLES)[number]
+export type PetRowValue = string | number | null
+export type PetRows = Record<PetRowTable, Record<string, PetRowValue>[]>
+
+/** Every library row of one pet (not its placement, care or chats). */
+export function readPetRows(db: DB, petId: string): PetRows {
+  const rows = {} as PetRows
+  for (const table of PET_ROW_TABLES) {
+    const where = table === 'pets' ? 'id = ?' : 'pet_id = ?'
+    rows[table] = db.prepare(`SELECT * FROM ${table} WHERE ${where}`).all(petId) as Record<string, PetRowValue>[]
+  }
+  return rows
+}
+
+/** Column names of one of the pet tables in this database. */
+export function petTableColumns(db: DB, table: PetRowTable): Set<string> {
+  return new Set((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name))
+}
+
+/**
+ * Insert a pet's rows under new ids. Every string value has each old id replaced by its new one, so
+ * references between rows (main pose, behaviour assignments, JSON settings) point at the copies. The pet
+ * becomes the user's own, with the given name, and starts off the desktop. Runs in one transaction.
+ */
+export function insertPetRows(db: DB, rows: PetRows, fromId: string, toId: string, name: string, assetIds: ReadonlyMap<string, string>): void {
   const ids = new Map<string, string>([[fromId, toId], ...assetIds])
-  const remap = (v: unknown): unknown => {
+  const remap = (v: PetRowValue): PetRowValue => {
     if (typeof v !== 'string') return v
     let out = v
     for (const [a, b] of ids) if (out.includes(a)) out = out.split(a).join(b)
     return out
   }
-  const copy = (table: string, where: string, args: unknown[], patch: (row: Record<string, unknown>) => void): void => {
-    const rows = db.prepare(`SELECT * FROM ${table} WHERE ${where}`).all(...args) as Record<string, unknown>[]
-    for (const row of rows) {
-      patch(row)
-      const cols = Object.keys(row)
-      db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).run(...cols.map((c) => remap(row[c])))
-    }
-  }
   db.transaction(() => {
     const t = new Date().toISOString()
-    copy('pets', 'id = ?', [fromId], (r) => {
-      Object.assign(r, { name, origin: 'user', builtin_key: null, created_at: t, updated_at: t })
-    })
-    copy('pet_placement', 'pet_id = ?', [fromId], (r) => {
-      Object.assign(r, { is_active: 0, is_hidden: 0, activated_at: null, updated_at: t })
-    })
-    // Media first (poses and animations refer to it).
-    for (const table of ['pet_media', 'pet_poses', 'pet_animations', 'pet_behaviors']) copy(table, 'pet_id = ?', [fromId], () => {})
+    for (const table of PET_ROW_TABLES) {
+      const columns = petTableColumns(db, table)
+      for (const original of rows[table]) {
+        const row = { ...original }
+        if (table === 'pets') Object.assign(row, { name, origin: 'user', builtin_key: null, created_at: t, updated_at: t })
+        const cols = Object.keys(row)
+        for (const c of cols) if (!columns.has(c)) throw new Error(`Unknown column ${table}.${c}`)
+        db.prepare(`INSERT INTO ${table} (${cols.map((c) => `"${c}"`).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).run(
+          ...cols.map((c) => remap(row[c] ?? null)),
+        )
+      }
+    }
+    db.prepare('INSERT INTO pet_placement (pet_id, is_active, is_hidden, updated_at) VALUES (?, 0, 0, ?)').run(toId, t)
   })()
+}
+
+export function duplicatePetRows(db: DB, fromId: string, toId: string, name: string, assetIds: ReadonlyMap<string, string>): void {
+  insertPetRows(db, readPetRows(db, fromId), fromId, toId, name, assetIds)
 }

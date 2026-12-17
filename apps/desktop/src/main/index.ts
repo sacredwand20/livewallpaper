@@ -12,6 +12,7 @@ import { openDatabase } from './db'
 import { Logger } from './logger'
 import { builtinPetsDir, dataPathsFor, ensureDataDirs, resolveDataRoot } from './paths'
 import { WallpaperService } from './services/wallpaper-service'
+import { applyPendingRestore } from './services/backup-service'
 import { handleAssetProtocol, registerAssetScheme } from './protocol'
 import { hardenSession, hardenWebContents } from './security'
 import { PetFiles } from './services/pet-files'
@@ -67,6 +68,14 @@ function start(): void {
   hardenSession(session.defaultSession)
   if (app.isPackaged) Menu.setApplicationMenu(null)
 
+  // A backup the user chose to restore is swapped in before the library is opened (the replaced data is kept).
+  let restoredKeptAt: string | null = null
+  try {
+    restoredKeptAt = applyPendingRestore(paths, log)
+  } catch (err) {
+    log.error('Could not restore the backup', err)
+  }
+
   let db
   try {
     db = openDatabase(paths, log)
@@ -121,6 +130,7 @@ function start(): void {
     wallpapers: new WallpaperService(db, paths.wallpapers),
     preload: { app: join(__dirname, '../preload/app.js'), pet: join(__dirname, '../preload/pet.js'), wallpaper: join(__dirname, '../preload/wallpaper.js'), bubble: join(__dirname, '../preload/bubble.js') },
     icons: { window: unpacked(windowIcon), tray: unpacked(process.platform === 'win32' ? trayIconIco : trayIconPng) },
+    restoredKeptAt,
     helperExe: helperPath(app.isPackaged, process.resourcesPath, app.getAppPath()),
     // Faster pet decisions for development and automated tests; ignored in the installed app.
     timeScale: app.isPackaged ? 1 : Math.min(200, Math.max(1, Number(process.env.MYPET_TIME_SCALE) || 1)),
