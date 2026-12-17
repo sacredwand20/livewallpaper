@@ -407,3 +407,4 @@ the PC's processor.
 | W87 | With a walking video animation on the desktop, compare **Low** and **High** in Task Manager | Low uses less CPU; High looks smoother. Note the numbers in Settings for each |
 | W88 | Help → **Make a diagnostic report…** → **Save report…** | The text file matches what was shown and contains no pet names, photo names or paths |
 | W89 | Copy `MyPetDesktop-Portable-<version>-x64.exe` to a USB stick or a folder you own, run it, create a pet | A `MyPetDesktop-data` folder appears next to the exe with the pet in it; Settings has no **Start with Windows**; the installed copy (if any) does not see this pet |
+| W90 | With pets, wallpapers and reminders set up in 0.3.0 (or any earlier build), run the 0.4.0 installer over it | The installer updates the app in place; every pet, animation, wallpaper, reminder and setting is still there |

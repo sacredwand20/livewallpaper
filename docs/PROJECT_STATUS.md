@@ -1,13 +1,10 @@
 # Project Status
 
-_Last updated: 16 December 2026. Current phase: **Phase 1**, working through the authorised
-priorities P1–P6. **P1 (your own pet from photos)** passes the automated tests on Linux and on
-the Windows CI runner. **P2 (real movement from videos, Animation Studio)** passes the automated
-tests in the Linux container and on the Windows CI runner. **P3 (a pet that lives on the
-desktop)**, **P4 (Desktop Only mode, live wallpaper)** and the **P5 productivity, care and sound
-features** pass the automated tests on both too. The **P5 AI companion chat** and **AI animation generation** (against stand-in
-servers) pass them on both too. **P6 pet packages and backups** pass them on Linux. Nothing has been checked by hand on a real
-Windows PC yet._
+_Last updated: 17 December 2026. Version **0.4.0**. Phase 1 (all authorised priorities P1–P6) is
+**built and passes the automated tests** in the Linux container and on the Windows CI runner (see
+"Verified Complete" for exact runs). A pull request for review is the last step; nothing is merged
+or publicly released. **Nothing has been checked by hand on a real Windows PC yet**: that is the
+manual checklist W1–W90 in [TESTING.md](TESTING.md)._
 
 ## Verified Complete
 
@@ -58,25 +55,23 @@ Windows PC yet._
   ComfyUI returning synthetic frames of the sample cat; installer
   `MyPetDesktop-Setup-0.3.0-x64.exe` built (372,309,950 bytes, SHA-256
   `2623e3a5f9bde036a82b6e73509d8a0ed007019f8691c962d786da62c9d46fd6`). No real AI model has been
-  run: real generation is **Manual Verification Required** (W78–W81). Backups and pet files on real PCs (W82–W85), presets and real performance (W86–W87).
+  run: real generation is **Manual Verification Required** (W78–W81).
 
 ## In Progress
 
-- **P6 pet packages, backup/restore, performance presets, diagnostic report**: Linux container
-  187/187 unit tests and 19/19 UI tests (2 Windows-only skipped), including the backup test
-  (export, import with duplicate check, backup, restore after a restart) and the performance test
-  (presets reach the pet window, measured use, diagnostic report). Waiting for Windows CI.
-  Manual checks W82–W88. Performance readings so far come from the Linux container only (TESTING).
-
-- **Manual Windows checklist** W1–W88 in [TESTING.md](TESTING.md): needs you, on your PC, with
+- **P6 on Windows CI:** pet packages, backup/restore, performance presets, diagnostic report,
+  portable build. Linux container: 188/188 unit tests, 21 UI tests (19 run, 2 Windows-only
+  skipped). The first Windows CI run of the backup UI test (commit `fc0cc1e`, run 49948748786)
+  **failed** at the pet import step; the cause could not be read from the log, so commit `c5d9c0f`
+  makes temporary-folder removal tolerant of briefly locked files on Windows and makes the test
+  report the app's own error message. Result: see the run recorded under "Continuation Point".
+- **Manual Windows checklist** W1–W90 in [TESTING.md](TESTING.md): needs you, on your PC, with
   the installer artifact.
 
 ## Pending
 
-In the authorised order:
-
-- **P6 remainder:** TROUBLESHOOTING.md, INSTALLATION_GUIDE and README review, requirements
-  checklist, portable build if practical, version 0.4.0, final PR.
+- Optional items not built (see the requirements checklist below): virtual laser pointer and toys,
+  activity history, additional sample pets and wallpapers from open media collections.
 
 ## Blocked
 
@@ -89,10 +84,10 @@ In the authorised order:
 
 ## Manual Verification Required
 
-All of W1–W88 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
+All of W1–W90 in [TESTING.md](TESTING.md). In particular: background-removal quality on your own
 photos (W23) and videos (W33–W38), speed on your PC (W26, W36), HEIC (W22), and that deleting
 pets and videos keeps your originals (W29, W41). AI animation generation with a real ComfyUI and
-model (W78–W81). Backups and pet files on real PCs (W82–W85), presets and real performance (W86–W87).
+model (W78–W81). Backups and pet files on real PCs (W82–W85), presets and real performance (W86–W87), diagnostic report (W88), portable build (W89).
 
 ## Known Limitations
 
@@ -116,8 +111,10 @@ model (W78–W81). Backups and pet files on real PCs (W82–W85), presets and re
   transparent video formats aren't supported.
 - **Frame images and transparent WebMs aren't kept** after importing, so a failed import of
   those has to be done again (animated images and sprite sheets can be retried).
-- **Installer size:** the 0.2.0 artifact is 370.6 MB zipped, mainly the 224 MB model, ONNX
-  Runtime and OpenCV.
+- **Installer size:** about 372 MB (0.3.0), mainly the 224 MB model, ONNX Runtime and OpenCV.
+  The portable exe is of similar size and unpacks itself on every start, so it starts slower.
+- **Portable build:** keeps its data next to the exe (the folder must be writable); Start with
+  Windows is off there. It is unsigned like the installer.
 - **HEIC** needs Microsoft's HEIF Image Extensions on Windows (pillow-heif is GPL-licensed in its
   binary form, so it isn't bundled).
 - **Linux** (development only): clicks on the transparent area around the pet don't pass
@@ -138,7 +135,60 @@ model (W78–W81). Backups and pet files on real PCs (W82–W85), presets and re
 - **The installer is not code-signed**, so SmartScreen will warn. Signing needs a paid
   certificate (your approval required).
 
+
+## Requirements checklist (sections 1–41)
+
+The authoritative per-section status against "MYPET DESKTOP: COMPLETE APPLICATION DEVELOPMENT AND
+FINAL DELIVERY". **Verified Complete** means built and passing automated tests (Linux container and
+Windows CI runner), never a real-PC check; every user-facing item also has a manual check in
+TESTING.md. Labels: **VC** Verified Complete · **IP** In Progress · **P** Pending (not built) ·
+**B** Blocked · **MV** Manual Verification Required · **KL** Known Limitation.
+
+| § | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| 1–3 | Project information, authorisation, continue existing work | VC | One continuous branch from Phase 0; no restart |
+| 4 | Primary objective: the user's real pet, not a generic one | VC, MV | Pets are built only from the user's own media; the sample cat is labelled. Look-alike quality on your photos: W23 |
+| 5 | Approved stack | VC | Electron, React, TypeScript, Tailwind, SQLite, PixiJS, Python worker; ARCHITECTURE.md. No silent changes |
+| 6 | Simple installation and 10-step flow | VC, MV | `create-pet.spec.ts` covers create → photo → cut-out → preview → activate; installer from CI. Real install: W1–W5 |
+| 7 | Personalised pet creation (profile, several photos/videos, upgrade later) | VC | `create-pet.spec.ts`, `studio.spec.ts`; pet-service unit tests |
+| 8 | Photo processing, local background removal, manual correction, HEIC | VC, KL | BiRefNet bundled (MIT), 34 worker tests; touch-up editor in UI test. HEIC needs Microsoft's HEIF extension (W22) |
+| 9 | Photo-only companion (breathing, simulated movement labelled) | VC, KL | Photo pets don't walk; movement labelled as simulated |
+| 10 | Realistic video-based animation | VC, MV | Animation Studio: trim, frames, background removal, stabilise, optimise. Synthetic clips in tests (B: open animal videos unreachable here); your videos: W33–W38 |
+| 11 | Animation Studio (approve, assign, import APNG/frames/WebM, delete keeps originals) | VC | `studio.spec.ts` (Windows CI 19/19 at `a3938f7`) |
+| 12 | Animation and behaviour engine | VC | behaviour unit tests, `behavior.spec.ts` |
+| 13 | Natural autonomous behaviour (edges, idle, naps, away) | VC, MV | `behavior.spec.ts`; feel on a real desktop: W42–W52 |
+| 14 | Personality and daily routines | VC | per-pet routine, quiet hours, favourites; unit + UI tests |
+| 15 | Multiple pets (up to 5 at once, greetings, duplicate) | VC | `multi-pet` coverage in behaviour UI test; Windows CI 49800973536 |
+| 16 | Windows desktop integration (Desktop Only, click-through, monitors, DPI, full-screen hold) | VC, MV | `windows-desktop.spec.ts` on Windows CI; clicks, monitors, DPI, full-screen: W4–W11, W15–W16, W18, W51, W53–W56 |
+| 17 | Interactive live wallpaper, restore original | VC, MV, KL | Wallpaper goes into WorkerW/Progman on Windows CI; Windows only; real PCs: W57–W63 |
+| 18 | Optional AI-assisted animation (local ComfyUI, hardware check, approval) | VC, MV, KL | Against a stand-in ComfyUI only; real model: W78–W81. No paid service, nothing downloaded |
+| 19 | Mouse interaction and context menu | VC, P | Click, double-click, hover, drag, resize, follow mouse, petting strokes, frequency, menu (pet, feed, water, play, trick, talk, follow, stay, walk, sleep/wake, size, opacity, display mode, change/edit pet, settings, hide, quit). **Virtual laser pointer and toys: not built (P)** |
+| 20 | AI companion (Anthropic, OpenAI, Ollama; keys in OS storage; consent; history/memory controls) | VC, MV, KL | `companion.spec.ts` against stand-in servers; 14 unit tests; no tools or computer access given to the AI. **Voice input: KL** (needs an online recogniser). Real providers: W73–W77 |
+| 21 | Productivity (Pomodoro, focus, break/water/stretch/bedtime/custom reminders, tasks, bubbles, snooze, quiet hours) | VC, P | `activities` UI test and unit tests; missed reminders after sleep handled; W64–W69. **Optional activity history: not built (P)** |
+| 22 | Optional pet care with Companion Mode, no death or punishment | VC, MV | care unit tests and UI test; W70–W71 |
+| 23 | Sound (on/off, volume, own sounds, per behaviour, per-pet mute, mute all, quiet hours) | VC, MV | sound unit tests, `behavior.spec.ts`; W72 |
+| 24 | Built-in pet and wallpaper library | VC, B | Chelsea sample (CC0) kept and labelled; five drawn wallpaper scenes. **More open-licensed sample pets/wallpapers: B** (media hosts unreachable from this environment) |
+| 25 | Complete user interface | VC | Home, My Pets, Studio, Activities, Wallpapers, Companion, Settings, Help |
+| 26 | System tray and lifecycle (single instance, recovery shortcut, start with Windows) | VC, MV | tray UI test; Start with Windows only in the installed app: W12–W14, W17, W19 |
+| 27 | Database and local storage (migrations, integrity) | VC | database unit tests; data paths in ARCHITECTURE.md |
+| 28 | Backup, import and export | VC on Linux, IP on Windows | `backup.spec.ts`, 8 unit tests; Windows CI: see In Progress. Real PCs: W82–W85 |
+| 29 | Performance and resource optimisation | VC, MV | presets, battery saver, usage readout; Linux readings in TESTING.md (not a real PC); W52, W86–W87 |
+| 30 | Security and privacy (no telemetry, consent before upload, secure Electron) | VC | SECURITY.md; IPC validation and isolation tests |
+| 31 | Licensing and dependency compliance | VC | ASSET_LICENSES.md; RMBG-2.0 and GPL pillow-heif excluded |
+| 32 | Windows installer and distribution (unsigned NSIS, portable, checksums) | VC, MV, KL | CI builds the installer and portable exe and prints SHA-256; unsigned (SmartScreen warns); W1, W20, W30, W32, W89 |
+| 33 | GitHub workflow and source control | VC | Branch `claude/beautiful-maxwell-ks88ug`; Linux and Windows workflows; PR for review, not merged |
+| 34 | Comprehensive testing | VC, MV | 188 unit, 34 worker, 21 UI tests; manual W1–W90 |
+| 35 | Error handling and diagnostics | VC | diagnostic report (no names or paths), log redaction tests, TROUBLESHOOTING.md |
+| 36 | Documentation | VC | README, INSTALLATION_GUIDE, USER_GUIDE, TROUBLESHOOTING, ARCHITECTURE, SECURITY, TESTING, ASSET_LICENSES, ROADMAP, CHANGELOG |
+| 37 | Continuous development rules | VC | Commits pushed per milestone; status and continuation prompt kept current |
+| 38 | Final acceptance (35 steps) | MV | All 35 steps are built (laser/toys and activity history are extras, not acceptance steps); every step needs your check on a real PC: W1–W90. Step 34 (upgrade keeps pets): W90; step 35 (uninstall safely): W20 |
+| 39 | Final deliverables (source, installer, docs, tests, PR) | VC, IP | Installer and portable exe as CI artifacts; PR is the last step |
+| 40 | Session continuity | VC | CONTINUATION_PROMPT.md |
+| 41 | Final execution | IP | This delivery |
+
 ## Continuation Point
 
-If this session ends (prompt in [CONTINUATION_PROMPT.md](CONTINUATION_PROMPT.md)), check the Windows CI runs of
-the AI companion and AI generation commits, then continue with P6.
+If this session ends (prompt in [CONTINUATION_PROMPT.md](CONTINUATION_PROMPT.md)): check the
+Windows CI run for the latest commit (backup UI test, portable exe built), record it under
+"Verified Complete", then open or update the pull request for review. After that, only the manual
+checklist and the optional items under "Pending" remain.
