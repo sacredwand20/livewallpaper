@@ -31,7 +31,7 @@ log is attached to the Playwright report.
 
 ## Automated test suites
 
-### Unit tests (Vitest), 188 tests
+### Unit tests (Vitest), 189 tests
 
 | File | Tests | Covers |
 |---|---|---|

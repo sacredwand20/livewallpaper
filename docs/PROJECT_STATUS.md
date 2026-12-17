@@ -60,11 +60,12 @@ manual checklist W1–W90 in [TESTING.md](TESTING.md)._
 ## In Progress
 
 - **P6 on Windows CI:** pet packages, backup/restore, performance presets, diagnostic report,
-  portable build. Linux container: 188/188 unit tests, 21 UI tests (19 run, 2 Windows-only
-  skipped). The first Windows CI run of the backup UI test (commit `fc0cc1e`, run 49948748786)
-  **failed** at the pet import step; the cause could not be read from the log, so commit `c5d9c0f`
-  makes temporary-folder removal tolerant of briefly locked files on Windows and makes the test
-  report the app's own error message. Result: see the run recorded under "Continuation Point".
+  portable build. Linux container: 189/189 unit tests, 21 UI tests (19 run, 2 Windows-only
+  skipped). The Windows CI backup UI test **failed** twice (runs 49948748786 and 49951295159): the
+  second run showed the app's message, "This pet package is damaged or wasn't made by MyPet". Cause:
+  on Windows, media files were recorded as `originals\<id>.wav`, which the package check refuses.
+  Fixed (new files use `/`; export and import accept both), with a unit test. All other 20 UI tests
+  passed on Windows in run 49951295159. Result of the fix: see "Continuation Point".
 - **Manual Windows checklist** W1–W90 in [TESTING.md](TESTING.md): needs you, on your PC, with
   the installer artifact.
 
@@ -171,7 +172,7 @@ TESTING.md. Labels: **VC** Verified Complete · **IP** In Progress · **P** Pend
 | 25 | Complete user interface | VC | Home, My Pets, Studio, Activities, Wallpapers, Companion, Settings, Help |
 | 26 | System tray and lifecycle (single instance, recovery shortcut, start with Windows) | VC, MV | tray UI test; Start with Windows only in the installed app: W12–W14, W17, W19 |
 | 27 | Database and local storage (migrations, integrity) | VC | database unit tests; data paths in ARCHITECTURE.md |
-| 28 | Backup, import and export | VC on Linux, IP on Windows | `backup.spec.ts`, 8 unit tests; Windows CI: see In Progress. Real PCs: W82–W85 |
+| 28 | Backup, import and export | VC on Linux, IP on Windows | `backup.spec.ts`, 9 unit tests; Windows CI: see In Progress. Real PCs: W82–W85 |
 | 29 | Performance and resource optimisation | VC, MV | presets, battery saver, usage readout; Linux readings in TESTING.md (not a real PC); W52, W86–W87 |
 | 30 | Security and privacy (no telemetry, consent before upload, secure Electron) | VC | SECURITY.md; IPC validation and isolation tests |
 | 31 | Licensing and dependency compliance | VC | ASSET_LICENSES.md; RMBG-2.0 and GPL pillow-heif excluded |

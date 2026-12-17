@@ -141,7 +141,8 @@ export class PetFiles {
     const mediaId = randomUUID()
     const dir = this.originalsDir(petId)
     await mkdir(dir, { recursive: true })
-    const storedFile = join('originals', `${mediaId}${sniffed.ext}`)
+    // Always '/' (it is also a path inside pet packages); join() below accepts it on Windows too.
+    const storedFile = `originals/${mediaId}${sniffed.ext}`
     const target = join(this.petDir(petId), storedFile)
     await copyFile(source, target)
     try {

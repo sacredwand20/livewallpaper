@@ -82,6 +82,8 @@ export class BackupService {
     const pet = this.d.pets.require(petId)
     if (pet.origin === 'builtin') throw new BackupError("Sample pets can't be exported. Export one of your own pets instead.")
     const rows = readPetRows(this.d.db, petId)
+    // Media added on Windows before 0.4.0 was stored as `originals\x.jpg`; packages always use '/'.
+    for (const r of rows.pet_media) if (typeof r.stored_file === 'string') r.stored_file = r.stored_file.replace(/\\/g, '/')
     if ([...rows.pet_poses, ...rows.pet_animations].some((r) => r.status === 'pending')) {
       throw new BackupError(`${pet.name} is still being prepared. Try again when processing has finished.`)
     }
@@ -192,6 +194,7 @@ export class BackupService {
           seen.add(id as string)
         }
         if (table === 'pet_media') {
+          if (typeof r.stored_file === 'string') r.stored_file = r.stored_file.replace(/\\/g, '/')
           const stored = r.stored_file
           if (typeof stored !== 'string' || !isSafeArchivePath(stored) || !files.has(`pet/${stored}`)) bad('media file')
         }

@@ -24,6 +24,12 @@
 - A duplicated pet now starts at the default position (it already started off the desktop).
 - Version 0.4.0. The Windows build workflow also uploads `BUILD-INFO.txt` (version, commit, unsigned).
 
+### Fixed
+
+- On Windows, photos and sounds were stored as `originals\file`, which made exported pet packages
+  fail to import ("damaged or wasn't made by MyPet"). New files use `/`; exporting and importing
+  accept pets stored either way. Found by the Windows CI run of the backup UI test.
+
 ## Phase 1, P5 (companion features)
 
 ### Added

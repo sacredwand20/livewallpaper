@@ -155,6 +155,20 @@ describe('pet packages', () => {
     expect(readdirSync(join(b.paths.root, 'staging'))).toEqual([])
   })
 
+  it('a pet whose media was stored with Windows separators (before 0.4.0) exports with / and imports', async () => {
+    const a = library('a')
+    const { pet, mediaId } = makePet(a)
+    a.db.prepare('UPDATE pet_media SET stored_file = ? WHERE id = ?').run(`originals\\${mediaId}.jpg`, mediaId)
+    const file = join(dir, 'chelsea.mypet')
+    await a.backup.exportPet(pet.id, file)
+    const b = library('b')
+    const r = await b.backup.importPet(file)
+    if (r.status !== 'imported') throw new Error(JSON.stringify(r))
+    const photo = b.pets.media.listForPet(r.petId).find((m) => m.kind === 'photo')!
+    expect(photo.storedFile).toBe(`originals/${photo.id}.jpg`)
+    expect(readFileSync(b.pets.files.storedPath(r.petId, photo.storedFile), 'utf8')).toBe('original photo')
+  })
+
   it('never overwrites: the same pet is reported as a duplicate, and imported as a separate copy only when confirmed', async () => {
     const a = library('a')
     const { pet } = makePet(a)
