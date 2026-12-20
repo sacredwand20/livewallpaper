@@ -37,10 +37,21 @@ export function HelpPage() {
           </dd>
           <dt className="font-medium">More options</dt>
           <dd className="text-muted">Right-click your pet, or click the paw icon in the system tray near the clock.</dd>
+          <dt className="font-medium">Toys</dt>
+          <dd className="text-muted">
+            Right-click your pet → Play with a toy: a laser dot, ball, feather, toy mouse or butterfly. Pets with a walking
+            animation chase it; others watch it. Put it away from the same menu or the tray.
+          </dd>
+          <dt className="font-medium">Activity history</dt>
+          <dd className="text-muted">
+            At the bottom of Activities: what you and your pets did together, kept only on this computer. Turn it off or clear
+            it there.
+          </dd>
           <dt className="font-medium">Chat with your pet</dt>
           <dd className="text-muted">
             Optional. In AI Companion, choose Ollama to keep chats on this computer, or your own Anthropic or OpenAI key. Nothing
-            is sent online until you agree, and your photos are never sent.
+            is sent online until you agree, and your photos are never sent. With voice input on, press Speak to say a message:
+            it’s turned into text on this computer and waits for you to press Send.
           </dd>
           <dt className="font-medium">Backups and sharing a pet</dt>
           <dd className="text-muted">

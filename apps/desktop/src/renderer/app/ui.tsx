@@ -91,14 +91,15 @@ export function Switch({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cx(
-          'relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed',
-          checked ? 'bg-accent' : 'bg-line',
+          // Off is drawn with the muted colour (border and knob) so it stays visible in both themes.
+          'relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition-colors disabled:cursor-not-allowed',
+          checked ? 'border-accent bg-accent' : 'border-muted bg-soft',
         )}
       >
         <span
           className={cx(
-            'absolute top-0.5 left-0.5 size-5 rounded-full bg-card shadow transition-transform',
-            checked && 'translate-x-5',
+            'absolute top-[1px] left-[1px] size-5 rounded-full shadow transition-transform',
+            checked ? 'translate-x-5 bg-card' : 'bg-muted',
           )}
         />
       </button>

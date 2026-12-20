@@ -63,7 +63,7 @@ export function App() {
             </li>
           ))}
         </ul>
-        <div className="mt-auto px-3 text-xs text-muted">{info ? `Version ${info.version} · milestone ${info.milestone} · build ${info.commit}` : ''}</div>
+        <div className="mt-auto px-3 text-xs text-muted">{info ? `Version ${info.version} · build ${info.commit}` : ''}</div>
       </nav>
 
       <main className="min-w-0 flex-1 overflow-y-auto">
