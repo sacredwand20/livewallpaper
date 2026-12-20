@@ -1,0 +1,28 @@
+{
+  "name": "mypet-desktop-monorepo",
+  "private": true,
+  "type": "module",
+  "version": "0.4.0",
+  "description": "MyPet Desktop: bring your own pet to your Windows desktop",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @mypet/desktop",
+    "build": "npm run build -w @mypet/desktop",
+    "typecheck": "tsc -p packages/shared-types && tsc -p packages/desktop-overlay && tsc -p packages/database && npm run typecheck -w @mypet/desktop",
+    "test": "vitest run",
+    "test:e2e": "npm run test:e2e -w @mypet/desktop",
+    "dist:win": "npm run dist:win -w @mypet/desktop"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

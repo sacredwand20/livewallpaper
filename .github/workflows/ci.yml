@@ -1,0 +1,60 @@
+# Fast checks on every push: typecheck, unit tests, the Python worker tests, build, and the Electron
+# UI tests on Linux (including the full "Create My Pet" flow with the real background removal
+# model). Free for public repositories. Windows builds run in windows.yml.
+name: CI
+
+on:
+  push:
+    paths-ignore: ['docs/**', '**/*.md']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Worker dependencies (hash-locked)
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: --no-deps -r services/worker/requirements.lock
+          python -m pip install pytest==9.1.1
+      - name: Background removal model (cached, SHA-256 verified)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mypet-build
+          key: mypet-model-${{ hashFiles('apps/desktop/runtime.lock.json') }}
+      - run: node apps/desktop/scripts/prepare-runtime.mjs --model-only
+      - name: Worker tests
+        working-directory: services/worker
+        run: python -m pytest -q
+      - run: npm run build
+      - name: UI tests (Electron under Xvfb)
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run test:e2e
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-test-results
+          path: |
+            apps/desktop/test-results
+            apps/desktop/playwright-report
+          retention-days: 7

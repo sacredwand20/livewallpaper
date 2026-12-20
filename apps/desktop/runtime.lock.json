@@ -1,0 +1,27 @@
+{
+  "$comment": "Pinned downloads for the self-contained processing runtime bundled in the installer. scripts/prepare-runtime.mjs verifies every SHA-256. Python packages are pinned with hashes in services/worker/requirements.lock.",
+  "python": {
+    "version": "3.13.18",
+    "release": "20261124",
+    "project": "https://github.com/astral-sh/python-build-standalone",
+    "license": "Python Software Foundation License 2.0, plus the licences of the libraries CPython bundles (listed in the distribution)",
+    "targets": {
+      "win32-x64": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.13.18%2B20261124-x86_64-pc-windows-msvc-install_only.tar.gz",
+        "sha256": "9c22438c8f107dc88505394a87a61aab3504d33d1ce4e22eb177381e5e9b244f"
+      },
+      "linux-x64": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.13.18%2B20261124-x86_64-unknown-linux-gnu-install_only.tar.gz",
+        "sha256": "86ed5fcc8f99d3d85dad7336af68e914d9ce3559dc760dd6cf1f2d06df6601d5"
+      }
+    }
+  },
+  "model": {
+    "file": "birefnet-general-lite.onnx",
+    "name": "BiRefNet general-lite (Swin-V1-Tiny backbone), ONNX export distributed by the rembg project",
+    "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx",
+    "sha256": "5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333",
+    "size": 224005088,
+    "license": "MIT (BiRefNet, https://github.com/ZhengPeng7/BiRefNet)"
+  }
+}

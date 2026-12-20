@@ -1,0 +1,25 @@
+node_modules/
+out/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+coverage/
+test-results/
+playwright-report/
+.vite/
+.cache/
+# Local data created by dev runs and tests
+.mypet-data/
+# Never commit personal pet media or secrets
+private-media/
+*.env
+.env*
+__pycache__/
+*.pyc
+.venv/
+apps/desktop/build/generated/
+.pytest_cache/
+# Model files are downloaded and verified, never committed
+.models/
+*.onnx

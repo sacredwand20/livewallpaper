@@ -1,0 +1,127 @@
+# Windows: tests on a real Windows desktop session and the x64 installer as a downloadable artifact.
+# Runs only when app code changes (or on demand / version tags) to keep runner minutes low.
+# Public repository: GitHub-hosted runner minutes are free. No code signing (would be a paid service).
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    # Both filters are needed: with only `tags`, GitHub ignores branch pushes entirely.
+    branches: ['**']
+    tags: ['v*']
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'assets/**'
+      - 'services/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/windows.yml'
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Download cache (Python runtime, wheels are fetched by pip, model)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mypet-build
+          key: mypet-runtime-win-${{ hashFiles('apps/desktop/runtime.lock.json') }}
+      - name: Prepare the bundled processing runtime (verified, then smoke-tested)
+        run: npm run prepare:runtime -w @mypet/desktop
+      - name: Offline speech to text with a real model (whisper tiny, SHA-1 checked) and the Windows voice
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\speech"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $model = "$dir\ggml-tiny.bin"
+          Invoke-WebRequest -Uri https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin -OutFile $model
+          $sha1 = (Get-FileHash $model -Algorithm SHA1).Hash.ToLower()
+          if ($sha1 -ne 'bd577a113a864445d4c299885e0cb97d4ba92b5f') { throw "speech model checksum mismatch: $sha1" }
+          Write-Host "model: $((Get-Item $model).Length) bytes, SHA-1 $sha1"
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          Write-Host "system voices: $(($s.GetInstalledVoices() | ForEach-Object { $_.VoiceInfo.Name }) -join ', ')"
+          $fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
+          $s.SetOutputToWaveFile("$dir\speech.wav", $fmt)
+          $s.Speak("Please remind me to feed the cat at six o'clock.")
+          $s.Dispose()
+          & "apps\desktop\build\generated\runtime\python\python.exe" -s -E services\worker\speech_check.py $model "$dir\speech.wav"
+          if ($LASTEXITCODE -ne 0) { throw "speech check failed" }
+          "MYPET_SPEECH_MODEL=$model" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "MYPET_SPEECH_SAMPLE=$dir\speech.wav" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Build the desktop helper (Desktop Only mode, live wallpaper)
+        run: npm run build:helper -w @mypet/desktop
+      - name: Desktop helper smoke test
+        run: node apps/desktop/scripts/helper-smoke.mjs
+      - run: npm run build
+      - name: UI tests (Electron on Windows, using the bundled runtime)
+        run: npm run test:e2e
+        env:
+          MYPET_PYTHON: ${{ github.workspace }}\apps\desktop\build\generated\runtime\python\python.exe
+          MYPET_MODEL_PATH: ${{ github.workspace }}\apps\desktop\build\generated\runtime\models\birefnet-general-lite.onnx
+      - name: Build installer
+        run: npm run package:win -w @mypet/desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Test the runtime inside the packaged app
+        run: node apps/desktop/scripts/prepare-runtime.mjs --smoke "apps/desktop/dist/win-unpacked/resources"
+      - name: Checksums and sizes
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem apps/desktop/dist/*.exe
+          $lines = $files | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
+          $lines | Set-Content -Encoding ascii apps/desktop/dist/SHA256SUMS.txt
+          $version = (Get-Content apps/desktop/package.json | ConvertFrom-Json).version
+          $electron = (Get-Content node_modules/electron/package.json | ConvertFrom-Json).version
+          @("MyPet Desktop $version", "Commit ${{ github.sha }}", "Built $(Get-Date -AsUTC -Format 'yyyy-MM-dd HH:mm') UTC by GitHub Actions run ${{ github.run_id }}", "Electron $electron, Windows x64", "Unsigned build (no code-signing certificate).", "Third-party licences: THIRD-PARTY-NOTICES.md (also in resources\licenses of the installed app); bundled runtime versions and hashes: runtime-manifest.json") | Set-Content -Encoding ascii apps/desktop/dist/BUILD-INFO.txt
+          Copy-Item docs/ASSET_LICENSES.md apps/desktop/dist/THIRD-PARTY-NOTICES.md
+          Copy-Item apps/desktop/build/generated/runtime/runtime-manifest.json apps/desktop/dist/runtime-manifest.json
+          if (-not (Test-Path apps/desktop/dist/win-unpacked/resources/licenses/THIRD-PARTY-NOTICES.md)) { throw "licence notices missing from the packaged app" }
+          # Also in the log, so the values can be read without downloading the artifact.
+          $lines | Write-Output
+          $files | ForEach-Object { Write-Output "$($_.Name): $($_.Length) bytes" }
+          "### Windows installer and portable build" >> $env:GITHUB_STEP_SUMMARY
+          $files | ForEach-Object { "- $($_.Name): $([math]::Round($_.Length / 1MB, 1)) MB" } >> $env:GITHUB_STEP_SUMMARY
+          "``````" >> $env:GITHUB_STEP_SUMMARY
+          Get-Content apps/desktop/dist/SHA256SUMS.txt >> $env:GITHUB_STEP_SUMMARY
+          Get-Content apps/desktop/build/generated/runtime/runtime-manifest.json >> $env:GITHUB_STEP_SUMMARY
+          "``````" >> $env:GITHUB_STEP_SUMMARY
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyPetDesktop-Windows-x64-${{ github.sha }}
+          path: |
+            apps/desktop/dist/*.exe
+            apps/desktop/dist/SHA256SUMS.txt
+            apps/desktop/dist/BUILD-INFO.txt
+            apps/desktop/dist/THIRD-PARTY-NOTICES.md
+            apps/desktop/dist/runtime-manifest.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-results
+          path: |
+            apps/desktop/test-results
+            apps/desktop/playwright-report
+          retention-days: 7

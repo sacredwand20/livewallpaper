@@ -1,0 +1,13 @@
+# Runtime dependencies of the local processing worker, pinned (the full set, including
+# onnxruntime's own dependencies). The Windows installer bundles exactly these versions from
+# requirements.lock, which also pins every wheel's SHA-256.
+numpy==2.5.5
+onnxruntime==1.29.0
+opencv-python-headless==4.14.0.94
+pillow==13.0.0
+flatbuffers==25.12.19
+packaging==26.3
+protobuf==7.36.1
+# Offline speech to text (whisper.cpp, MIT). Only its compiled module is used; its optional
+# downloader dependencies (requests, tqdm, platformdirs) are deliberately not installed.
+pywhispercpp==1.5.1

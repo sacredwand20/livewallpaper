@@ -1,0 +1,138 @@
+@import 'tailwindcss';
+
+/* Design tokens from the approved Phase 0 proposal (light values darkened where needed for
+   WCAG AA text contrast). The main process sets nativeTheme.themeSource from the user's theme
+   setting, so prefers-color-scheme already reflects System / Light / Dark. */
+:root {
+  color-scheme: light;
+  --bg: #fbf6ef;
+  --card: #fffdfa;
+  --side: #f3eadf;
+  --ink: #4d3a2d;
+  --muted: #7a6555;
+  --line: #eaddcd;
+  --soft: #f4e5d3;
+  --accent: #985a2a;
+  --accent-ink: #ffffff;
+  --ok: #3f7049;
+  --ok-soft: #e4f0e2;
+  --warn: #8a5517;
+  --warn-soft: #f8ead3;
+  --chk1: #efe6db;
+  --chk2: #faf5ef;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #1e1915;
+    --card: #2c251f;
+    --side: #26201b;
+    --ink: #f2e7db;
+    --muted: #b9a693;
+    --line: #3e342b;
+    --soft: #3a2e24;
+    --accent: #e2a266;
+    --accent-ink: #2a1a0e;
+    --ok: #8cc99a;
+    --ok-soft: #24352a;
+    --warn: #e8b46a;
+    --warn-soft: #3a2d1a;
+    --chk1: #2a2420;
+    --chk2: #332b25;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-side: var(--side);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Transparent-image preview background. */
+.checker {
+  background-color: var(--chk2);
+  background-image: conic-gradient(var(--chk1) 25%, transparent 0 50%, var(--chk1) 0 75%, transparent 0);
+  background-size: 20px 20px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input[type='range'] {
+  accent-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* In-app preview of the simulated photo motion (same amplitudes and periods as the desktop pet,
+   see renderer/pet/player.ts). */
+.motion-preview img {
+  transform-origin: 50% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motion-breathing img {
+    animation: mypet-breathe-soft 1.7s ease-in-out infinite alternate;
+  }
+  .motion-lively img {
+    animation:
+      mypet-breathe-lively 1.7s ease-in-out infinite alternate,
+      mypet-tilt 3.65s ease-in-out infinite alternate;
+  }
+}
+@keyframes mypet-breathe-soft {
+  from {
+    scale: 1 0.989;
+  }
+  to {
+    scale: 1 1.011;
+  }
+}
+@keyframes mypet-breathe-lively {
+  from {
+    scale: 1 0.984;
+  }
+  to {
+    scale: 1 1.016;
+  }
+}
+@keyframes mypet-tilt {
+  from {
+    rotate: -0.69deg;
+  }
+  to {
+    rotate: 0.69deg;
+  }
+}
