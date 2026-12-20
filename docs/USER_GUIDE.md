@@ -283,6 +283,19 @@ Look after a pet from its right-click menu (**Pet**, **Feed**, **Give water**, *
 has one, and with hearts otherwise. **Talk** makes it say a short phrase that suits its mood and
 personality (fixed phrases, not AI). **Do a trick** lists everything else it can do.
 
+## Activity history
+
+The **Activity history** card at the bottom of **Activities** shows what you and your pets did
+together: pats and clicks, meals and water, play (and which toy), naps while you were away, focus
+sessions, reminders you marked done and tasks you finished. Pick **Today**, **Last 7 days**,
+**Last 30 days** or **Choose dates**, and narrow it with **Show** and **Pet**. Repeated pats a few
+minutes apart count as one line ("2 times").
+
+It's kept only on this computer, for 90 days unless you change **Keep entries for** (7, 30, 90
+days or 1 year). Turn off **Keep an activity history** to stop recording; **Clear history** removes
+every entry. It never records what you type, which apps or websites you use, or your screen, and
+task and reminder texts aren't copied into it. Full backups include it; pet packages don't.
+
 ## Sounds
 
 Pets only play sounds **you** add: on a pet's page, **Sounds → Add a sound…** (MP3, WAV, OGG, M4A

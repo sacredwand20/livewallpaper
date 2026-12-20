@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import { IPC, IPC_ACTIVITIES as A, IPC_BACKUP as B, IPC_COMPANION as C, IPC_GENERATION as G, IPC_PETS as P, IPC_SUPPORT as S, IPC_WALLPAPER as W } from '@mypet/shared-types/ipc-channels'
+import { IPC, IPC_ACTIVITIES as A, IPC_BACKUP as B, IPC_COMPANION as C, IPC_GENERATION as G, IPC_HISTORY as H, IPC_PETS as P, IPC_SUPPORT as S, IPC_WALLPAPER as W } from '@mypet/shared-types/ipc-channels'
 import type { GenerationStatus } from '@mypet/shared-types'
 import type { ActivitiesStatus, JobInfo, MyPetApi, NavTarget, PetPlacement, Settings, WallpaperStatus } from '@mypet/shared-types'
 
@@ -116,6 +116,8 @@ const api: MyPetApi = {
   appUsage: () => invoke(S.usage),
   diagnosticReport: () => invoke(S.diagnostics),
   saveDiagnosticReport: () => invoke(S.saveDiagnostics),
+  historyQuery: (query) => invoke(H.query, query),
+  historyClear: () => invoke(H.clear),
   backupStatus: () => invoke(B.status),
   exportPet: (petId) => invoke(B.exportPet, petId),
   importPet: () => invoke(B.importPet),

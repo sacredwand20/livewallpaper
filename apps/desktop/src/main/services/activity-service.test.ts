@@ -14,6 +14,7 @@ let reminderSettings: ReminderSettings
 let activity: ActivitySettings
 let changes: number
 let svc: ActivityService
+let recorded: string[]
 
 const at = (h: number, m = 0, day = 16): Date => new Date(2026, 11, day, h, m, 0, 0) // 16 Dec 2026 is a Wednesday
 const advance = (minutes: number): void => {
@@ -28,6 +29,7 @@ const make = (): ActivityService =>
     activitySettings: () => activity,
     speaker: (preferred) => ({ petId: preferred ?? 'pet-1', petName: 'Chelsea' }),
     changed: () => changes++,
+    record: (kind, o) => recorded.push(`${kind}${o.detail ? `:${o.detail}` : ''}${o.minutes !== undefined ? `:${Math.round(o.minutes)}` : ''}`),
   })
 
 beforeEach(() => {
@@ -39,6 +41,7 @@ beforeEach(() => {
   reminderSettings = { ...DEFAULT_SETTINGS.reminders }
   activity = { ...DEFAULT_SETTINGS.activity }
   changes = 0
+  recorded = []
   svc = make()
   svc.start()
 })
@@ -216,3 +219,28 @@ describe('ActivityService', () => {
     expect(later.head()).toBeNull()
   })
 })
+
+describe('activity history hooks', () => {
+  it('records focus minutes (whole or finished early), reminders marked done, and each task once', () => {
+    svc.pomodoro('start-focus')
+    advance(reminderSettings.focusMinutes)
+    svc.pomodoro('stop')
+    svc.pomodoro('start-focus')
+    advance(10)
+    svc.pomodoro('skip') // finished early
+    expect(recorded).toEqual([`focus:${reminderSettings.focusMinutes}`, 'focus:10'])
+
+    const r = svc.createReminder({ kind: 'water', schedule: { type: 'interval', minutes: 30 } })
+    void r
+    advance(30)
+    svc.act(svc.head()!.id, 'done')
+    expect(recorded.at(-1)).toBe('reminder:water')
+
+    const t = svc.createTask({ title: 'Brush Chelsea', dueAt: null })
+    svc.updateTask(t.id, { done: true })
+    svc.updateTask(t.id, { done: true })
+    expect(recorded.filter((x) => x === 'task')).toHaveLength(1)
+    expect(recorded.join(' ')).not.toContain('Brush')
+  })
+})
+

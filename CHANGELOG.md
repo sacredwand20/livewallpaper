@@ -23,6 +23,12 @@
   at a time, on the pet's display; it ignores the mouse and never takes focus. Put away from the menu
   or the tray, after a while by itself, and whenever pets are paused, a full-screen app is open, focus
   time or quiet hours start, or you're away.
+- **Activity history** (Activities page, on by default, can be turned off): pats and clicks, meals,
+  water, play and toys, naps while you were away, focus sessions, reminders done and tasks done,
+  kept only in the local database (migration 8, `activity_log`). Totals and a bar per day for
+  today, 7 or 30 days or chosen dates, filtered by kind and pet; entries kept 7, 30, 90 (default) or
+  365 days; **Clear history**. Task and reminder texts aren't copied, and nothing outside MyPet is
+  recorded. Included in full backups, not in pet packages.
 
 ### Changed
 

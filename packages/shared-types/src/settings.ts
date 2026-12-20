@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { CompanionSettingsSchema, DEFAULT_COMPANION_SETTINGS } from './companion'
 import { DEFAULT_GENERATION_SETTINGS, GenerationSettingsSchema } from './generation'
 import { DEFAULT_PERFORMANCE_SETTINGS, PerformanceSettingsSchema } from './performance'
+import { DEFAULT_HISTORY_SETTINGS, HistorySettingsSchema } from './history'
 
 export const InteractionModeSchema = z.enum(['interactive', 'click-through'])
 export type InteractionMode = z.infer<typeof InteractionModeSchema>
@@ -113,11 +114,12 @@ export const SettingsSchema = z.object({
   companion: CompanionSettingsSchema,
   generation: GenerationSettingsSchema,
   performance: PerformanceSettingsSchema,
+  history: HistorySettingsSchema,
 })
 export type Settings = z.infer<typeof SettingsSchema>
 export type SettingsSection = keyof Settings
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper', 'reminders', 'care', 'sound', 'companion', 'generation', 'performance']
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper', 'reminders', 'care', 'sound', 'companion', 'generation', 'performance', 'history']
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   display: { petVisible: true, interaction: 'interactive', alwaysOnTop: true, desktopOnly: false },
@@ -144,6 +146,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   companion: DEFAULT_COMPANION_SETTINGS,
   generation: DEFAULT_GENERATION_SETTINGS,
   performance: DEFAULT_PERFORMANCE_SETTINGS,
+  history: DEFAULT_HISTORY_SETTINGS,
 })
 
 export const SettingsPatchSchema = z
@@ -160,6 +163,7 @@ export const SettingsPatchSchema = z
     companion: CompanionSettingsSchema.partial().strict().optional(),
     generation: GenerationSettingsSchema.partial().strict().optional(),
     performance: PerformanceSettingsSchema.partial().strict().optional(),
+    history: HistorySettingsSchema.partial().strict().optional(),
   })
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -177,6 +181,7 @@ const SECTION_SCHEMAS = {
   companion: CompanionSettingsSchema,
   generation: GenerationSettingsSchema,
   performance: PerformanceSettingsSchema,
+  history: HistorySettingsSchema,
 } as const
 
 /**
@@ -213,6 +218,7 @@ export function applySettingsPatch(current: Settings, patch: SettingsPatch): Set
     companion: { ...current.companion, ...patch.companion },
     generation: { ...current.generation, ...patch.generation },
     performance: { ...current.performance, ...patch.performance },
+    history: { ...current.history, ...patch.history },
   }
   return SettingsSchema.parse(next)
 }

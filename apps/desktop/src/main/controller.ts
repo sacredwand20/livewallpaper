@@ -30,6 +30,7 @@ import { registerActivitiesIpc } from './activities-ipc'
 import { ActivityService } from './services/activity-service'
 import { BubbleWindow } from './windows/bubble-window'
 import { Playroom } from './windows/toy-window'
+import { HistoryService } from './services/history-service'
 import { CareService } from './services/care-service'
 import { talkLine } from '@mypet/desktop-overlay'
 import { SOUND_EVENTS, type CareAction, type PetCare, type SoundEvent } from '@mypet/shared-types'
@@ -44,6 +45,7 @@ import { ComfyClient, GenerationService } from './services/generation-service'
 import { registerGenerationIpc } from './generation-ipc'
 import { registerBackupIpc } from './backup-ipc'
 import { BUILD_COMMIT, registerSupportIpc } from './support-ipc'
+import { registerHistoryIpc } from './history-ipc'
 import { BackupService } from './services/backup-service'
 import { IPC_GENERATION } from '@mypet/shared-types'
 import type { WallpaperService } from './services/wallpaper-service'
@@ -121,6 +123,10 @@ export class AppController {
   readonly activities: ActivityService
   readonly bubble: BubbleWindow
   readonly playroom: Playroom
+  readonly history: HistoryService
+  /** When the computer was last noticed idle (for naps in the history). */
+  private awaySince: number | null = null
+  private historyTimer: NodeJS.Timeout | null = null
   readonly care: CareService
   readonly companion: CompanionService
   readonly comfy: ComfyClient
@@ -155,8 +161,14 @@ export class AppController {
       events: {
         hover: (id, over) => this.behavior.hover(id, over),
         held: (id, on) => this.behavior.held(id, on),
-        petted: (id) => this.behavior.petted(id),
-        poke: (id) => this.behavior.poke(id),
+        petted: (id) => {
+          this.behavior.petted(id)
+          this.history?.record('interaction', { petId: id, detail: 'petted' })
+        },
+        poke: (id) => {
+          this.behavior.poke(id)
+          this.history?.record('interaction', { petId: id, detail: 'clicked' })
+        },
       },
     })
     this.helper = new DesktopHelper(d.helperExe, d.log)
@@ -194,7 +206,9 @@ export class AppController {
       icon: d.icons.window,
       onStatus: () => this.wallpaperStatusChanged(),
     })
+    this.history = new HistoryService({ db: d.db, settings: () => d.settings.get().history })
     this.activities = new ActivityService({
+      record: (kind, opts) => this.history.record(kind, opts),
       db: d.db,
       reminderSettings: () => d.settings.get().reminders,
       activitySettings: () => d.settings.get().activity,
@@ -324,6 +338,9 @@ export class AppController {
       imported: () => this.mainWindow.send(IPC.petsChanged),
       beforeRestart: () => log.info('Restarting to restore a backup'),
     })
+    registerHistoryIpc(this.history, (wc) => this.mainWindow.isWebContents(wc))
+    this.history.prune()
+    this.historyTimer = setInterval(() => this.history.prune(), 6 * 60 * 60_000)
     registerSupportIpc({
       db: this.d.db,
       logsDir: this.d.paths.logs,
@@ -368,6 +385,8 @@ export class AppController {
     this.careTimer = null
     this.bubble.dispose()
     this.playroom.dispose()
+    if (this.historyTimer) clearInterval(this.historyTimer)
+    this.historyTimer = null
     this.wallpapers.dispose()
     this.helper.stop()
     this.behavior.dispose()
@@ -416,6 +435,7 @@ export class AppController {
         const away = powerMonitor.getSystemIdleTime() >= awayMinutes * 60
         this.behavior.setAway(away)
         if (away && this.playroom.kind) this.playroom.stop('you are away')
+        this.noteAway(away, awayMinutes)
         this.wallpapers.setAway(away)
         this.activities.setAway(away)
       } catch (err) {
@@ -460,6 +480,16 @@ export class AppController {
         }
       })
     }, 3000)
+  }
+
+  /** Naps while you were away go into the history when you're back (for each pet that slept on the desktop). */
+  private noteAway(away: boolean, awayMinutes: number): void {
+    if (away && this.awaySince === null) this.awaySince = Date.now() - awayMinutes * 60_000
+    if (away || this.awaySince === null) return
+    const minutes = (Date.now() - this.awaySince) / 60_000
+    this.awaySince = null
+    if (minutes < 1 || !this.d.settings.get().activity.sleepWhenAway) return
+    for (const petId of this.petWindows.activePetIds) this.history.record('rest', { petId, minutes })
   }
 
   private applyPause(): void {
@@ -539,6 +569,10 @@ export class AppController {
   private careFor(petId: string, action: CareAction): PetCare | null {
     this.d.pets.require(petId)
     const result = this.care.act(petId, action)
+    this.history.record(action === 'feed' ? 'fed' : action === 'water' ? 'water' : action === 'play' ? 'play' : 'interaction', {
+      petId,
+      detail: action === 'pet' ? 'petted' : action === 'play' ? 'played' : null,
+    })
     if (this.petWindows.windowOf(petId)) {
       if (action === 'pet') this.behavior.petted(petId)
       else {
@@ -645,6 +679,7 @@ export class AppController {
     this.wallpapers.settingsChanged(next, prev)
     if (JSON.stringify(next.performance) !== JSON.stringify(prev.performance)) this.applyPerformance()
     if (JSON.stringify(next.reminders) !== JSON.stringify(prev.reminders) || next.activity.quietHours !== prev.activity.quietHours) this.activitiesChanged()
+    if (next.history.retentionDays !== prev.history.retentionDays) this.history.prune()
     if (next.companion.saveHistory !== prev.companion.saveHistory) this.companion.historySettingChanged(next.companion.saveHistory)
     this.mainWindow.send(IPC.settingsChanged, next)
     this.refreshTray()
@@ -925,6 +960,7 @@ export class AppController {
         const why = this.toyBlocked()
         if (why) throw new Error(`${why}: toys are put away for now.`)
         if (!this.playroom.start(kind, petId)) throw new Error('That pet is not on the screen.')
+        this.history.record('play', { petId, detail: kind })
       }),
     stopToy: () => this.playroom.stop('put away'),
     openApp: (to) => this.openApp(to),

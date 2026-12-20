@@ -161,3 +161,56 @@ test('optional pet care: off by default; Companion mode shows needs, and feeding
   await page.getByRole('radio', { name: 'Off' }).click()
   expect(await page.evaluate((id) => window.mypet.getCare(id), sample.id)).toBeNull()
 })
+
+test('activity history: care and a finished task are counted, filtered, turned off and cleared', async () => {
+  app = await launch(dataDir)
+  const page = await mainPage(app)
+  await page.getByRole('button', { name: 'Try the sample pet' }).click()
+  await waitForPetVisible(app)
+  const petId = await page.evaluate(async () => (await window.mypet.listPets())[0]!.id)
+  await page.evaluate(async (id) => {
+    await window.mypet.careFor(id, 'feed')
+    await window.mypet.careFor(id, 'water')
+    await window.mypet.careFor(id, 'pet')
+    await window.mypet.careFor(id, 'pet')
+    const t = await window.mypet.createTask({ title: 'Private task text' })
+    await window.mypet.updateTask(t.id, { done: true })
+  }, petId)
+
+  await page.getByRole('button', { name: 'Activities' }).click()
+  const totals = page.getByTestId('history-totals')
+  await expect(totals).toContainText('Meals')
+  await expect(totals).toContainText('Tasks')
+  await page.getByText(/Latest entries/).click()
+  const entries = page.getByRole('list', { name: 'History entries' })
+  await expect(entries).toContainText('had a meal')
+  await expect(entries).toContainText('(2 times)') // two pats a moment apart make one entry
+  // Task texts aren't copied into the history.
+  await expect(entries).not.toContainText('Private task text')
+
+  await page.getByLabel('Show', { exact: true }).selectOption('fed')
+  await expect(entries.getByRole('listitem')).toHaveCount(1)
+  await page.getByLabel('Show', { exact: true }).selectOption('')
+  if (shotDir) {
+    await page.getByRole('switch', { name: 'Keep an activity history' }).scrollIntoViewIfNeeded()
+    await page.screenshot({ path: join(shotDir, 'activity-history.png') })
+  }
+
+  // Off: nothing more is recorded.
+  await page.getByRole('switch', { name: 'Keep an activity history' }).click()
+  await expect.poll(() => page.evaluate(async () => (await window.mypet.getSettings()).history.enabled)).toBe(false)
+  const before = await page.evaluate(async () => (await window.mypet.historyQuery({ from: '2000-01-01', to: '2100-01-01' })).entries.length).catch(() => -1)
+  await page.evaluate((id) => window.mypet.careFor(id, 'feed'), petId)
+  const after = await page.evaluate(async () => {
+    const d = new Date()
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    return (await window.mypet.historyQuery({ from: day, to: day })).summary.totals.fed ?? 0
+  })
+  expect(after).toBe(1)
+  expect(before).not.toBe(0)
+
+  await page.getByRole('button', { name: 'Clear history' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Clear history' }).click()
+  await expect(page.getByText(/entries removed/)).toBeVisible()
+  await expect(totals).toContainText('Nothing recorded for these dates')
+})

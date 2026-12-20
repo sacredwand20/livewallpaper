@@ -227,6 +227,17 @@ files or the shell.
   are paused, locked, asleep, off the desktop or the app is closed doesn't count, and at most an
   hour is counted at once. In Care mode the pet asks through the same speech-bubble queue.
 
+## Activity history (0.4.0)
+
+- `activity_log` (migration 8): kind, pet (set to null if the pet is removed), a short fixed
+  detail, minutes, a count and the time. `database/src/history.ts` merges the same event for the
+  same pet within 10 minutes into one row with a count.
+- `services/history-service.ts` records from the controller (pats, clicks, care, toys, naps on
+  return when **Sleep when I'm away** is on) and from `ActivityService` (focus sessions with the
+  minutes actually spent, reminders and tasks done). It does nothing while turned off, and is pruned
+  to the retention at start, every 6 hours and when the setting changes. Summaries are per local
+  day. `IPC_HISTORY` (query, clear) serves `components/HistoryCard.tsx`.
+
 ## AI companion chat (P5)
 
 Optional; off by default. The app page (`pages/Companion.tsx`) talks to `CompanionService` in the

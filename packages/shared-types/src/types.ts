@@ -31,6 +31,7 @@ import type {
 import type { CareAction, PetCare } from './care'
 import type { AppUsage, PerformanceProfile } from './performance'
 import type { BackupStatus, ExportResult, PetImportResult, RestoreCheck } from './backup'
+import type { HistoryQuery, HistoryResult } from './history'
 import type { ComfyCheck, GenerationRequest, GenerationStatus, LocalHardware, WorkflowInfo } from './generation'
 import type { ChatMessage, ChatProvider, ChatReply, CloudProvider, CompanionStatus, ConnectionTest, MemoryNote } from './companion'
 
@@ -280,6 +281,11 @@ export interface MyPetApi {
   diagnosticReport(): Promise<string>
   /** Saves the report just shown. Returns where, or null when cancelled. */
   saveDiagnosticReport(): Promise<string | null>
+
+  // ---- activity history (local; nothing outside MyPet is recorded) ----
+  historyQuery(query: HistoryQuery): Promise<HistoryResult>
+  /** Removes every entry; returns how many. */
+  historyClear(): Promise<number>
 
   // ---- backup and pet packages (files are chosen in the app's own dialogs) ----
   backupStatus(): Promise<BackupStatus>

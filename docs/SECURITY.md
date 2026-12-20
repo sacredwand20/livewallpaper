@@ -80,6 +80,15 @@ Photos and videos are processed by a separate Python program bundled with the ap
 | Bubble text is set with `textContent`, never as HTML | `renderer/bubble/main.ts` |
 | Sounds are recognised by their first bytes (never by name), at most 10 MB, copied into the pet's folder and served only from there; only sounds of the same pet can be assigned to it | `services/pet-files.ts`, `services/pet-service.ts` |
 
+## Activity history
+
+| Measure | Where |
+|---|---|
+| Only MyPet's own events are recorded (pats, care, toys, naps while away from the idle time, focus sessions, reminders and tasks marked done); never keys, screens, windows, browsing or other apps | `services/history-service.ts`, `main/controller.ts` |
+| No free text: the detail is a fixed word (for example the toy or reminder kind), reduced to `[a-z0-9 -]` and 40 characters; task and reminder titles aren't stored | `services/history-service.ts` |
+| Stored only in the local database, pruned to the chosen retention (7–365 days) at start and every 6 hours; can be turned off and cleared | `database/src/history.ts` |
+| Queries are zod-validated (dates, at most 400 days, at most 500 entries returned) and answered to the app page only | `shared-types/src/history.ts`, `main/history-ipc.ts` |
+
 ## AI companion chat
 
 | Measure | Where |

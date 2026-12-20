@@ -17,6 +17,7 @@ import {
 import { useApp } from '../state'
 import { Badge, Button, Card, ConfirmDialog, Field, Modal, SectionTitle, Segmented, Switch, cx, inputClass } from '../ui'
 import { PageHeader } from './Home'
+import { HistoryCard } from '../components/HistoryCard'
 
 const api = window.mypet
 
@@ -103,6 +104,7 @@ export function ActivitiesPage() {
         <MessagesCard status={status} />
         <RemindersCard reminders={status.reminders} />
         <TasksCard tasks={status.tasks} />
+        <HistoryCard />
         <Card>
           <SectionTitle hint="How and when your pet tells you things.">Message settings</SectionTitle>
           <Switch label="Reminders and timer messages" checked={rs.enabled} onChange={(v) => setRs({ enabled: v })} />

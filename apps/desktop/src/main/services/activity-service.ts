@@ -49,6 +49,8 @@ export interface ActivityDeps {
   speaker: (preferredPetId: string | null) => Speaker | null
   /** Something on the Activities page changed (or a bubble was added or answered). */
   changed: () => void
+  /** For the activity history: a focus session ended, a reminder or task was marked done. */
+  record?: (kind: 'focus' | 'reminder' | 'task', opts: { minutes?: number; detail?: string }) => void
 }
 
 const hhmm = (d: Date): string => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -201,7 +203,9 @@ export class ActivityService {
   }
 
   updateTask(id: string, patch: TaskPatch): TaskItem {
+    const wasDone = this.tasks.get(id)?.done ?? false
     const t = this.tasks.update(id, patch)
+    if (patch.done && !wasDone) this.deps.record?.('task', {})
     if (patch.done || patch.dueAt !== undefined) this.dropBubbles((s) => s.type === 'task' && s.id === id)
     this.deps.changed()
     return t
@@ -262,7 +266,11 @@ export class ActivityService {
         this.setPomodoro({ ...s, phase: 'idle', endsAt: null, pausedMs: null })
         break
       case 'skip':
-        if (s.phase !== 'idle') this.finishPhase({ ...s, endsAt: new Date(t).toISOString(), pausedMs: null }, false)
+        if (s.phase !== 'idle') {
+          // Finished early: count the minutes actually spent.
+          const left = s.endsAt ? Math.max(0, (ms(s.endsAt) ?? t) - t) : (s.pausedMs ?? 0)
+          this.finishPhase({ ...s, endsAt: new Date(t).toISOString(), pausedMs: null }, false, Math.max(0, set.focusMinutes - left / 60_000))
+        }
         break
     }
     this.dropBubbles((src) => src.type === 'pomodoro')
@@ -275,9 +283,10 @@ export class ActivityService {
   }
 
   /** The current phase has ended: count it, and offer (or start) the next one. */
-  private finishPhase(s: PomodoroState, announce: boolean): void {
+  private finishPhase(s: PomodoroState, announce: boolean, spentMinutes?: number): void {
     const set = this.deps.reminderSettings()
     if (s.phase === 'focus') {
+      this.deps.record?.('focus', { minutes: spentMinutes ?? set.focusMinutes })
       const done: PomodoroState = { ...s, round: s.round + 1, doneToday: s.doneToday + 1, phase: 'idle', endsAt: null, pausedMs: null }
       this.setPomodoro(done)
       const long = done.round % set.longBreakEvery === 0
@@ -450,7 +459,9 @@ export class ActivityService {
     const snoozeUntil = new Date(this.now().getTime() + this.deps.reminderSettings().snoozeMinutes * 60_000).toISOString()
     const src = b.source
     if (src.type === 'reminder' && action === 'snooze' && this.reminders.get(src.id)) this.reminders.update(src.id, { snoozedUntil: snoozeUntil })
+    if (src.type === 'reminder' && action === 'done') this.deps.record?.('reminder', { detail: this.reminders.get(src.id)?.kind ?? 'custom' })
     if (src.type === 'task' && this.tasks.get(src.id)) {
+      if (action === 'done' && !this.tasks.get(src.id)!.done) this.deps.record?.('task', {})
       if (action === 'done') this.tasks.update(src.id, { done: true })
       if (action === 'snooze') this.tasks.update(src.id, { snoozedUntil: snoozeUntil })
     }

@@ -249,6 +249,22 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 8,
+    name: 'activity history',
+    sql: `
+      CREATE TABLE activity_log (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind     TEXT NOT NULL CHECK (kind IN ('interaction', 'fed', 'water', 'play', 'rest', 'focus', 'reminder', 'task')),
+        pet_id   TEXT REFERENCES pets(id) ON DELETE SET NULL,
+        detail   TEXT CHECK (detail IS NULL OR length(detail) <= 40),
+        minutes  INTEGER CHECK (minutes IS NULL OR minutes BETWEEN 0 AND 1440),
+        count    INTEGER NOT NULL DEFAULT 1 CHECK (count >= 1),
+        at       TEXT NOT NULL
+      );
+      CREATE INDEX activity_log_at ON activity_log (at);
+    `,
+  },
 ]
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS.reduce((max, m) => Math.max(max, m.version), 0)

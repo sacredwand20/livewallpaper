@@ -143,6 +143,11 @@ export const IPC_SUPPORT = {
   saveDiagnostics: 'support:save-diagnostics',
 } as const
 
+export const IPC_HISTORY = {
+  query: 'history:query',
+  clear: 'history:clear',
+} as const
+
 export const IPC_BACKUP = {
   status: 'backup:status',
   exportPet: 'backup:export-pet',
