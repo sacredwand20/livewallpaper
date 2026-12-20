@@ -5,21 +5,26 @@ Microsoft account, Python, FFmpeg or any other software.
 
 > **Version 0.4.0.** The installer includes everything the app needs on your computer: a private
 > Python runtime, the processing worker, the BiRefNet background-removal model and the Windows
-> desktop helper, so nothing is downloaded after installing. It is large (about 370 MB), mostly
-> because of the model. It has passed automated tests on a Windows CI runner but has **not yet
+> desktop helper, so nothing is downloaded after installing (the only optional download is the
+> speech model for voice input, 75 or 142 MB, and only when you ask for it). It is large (about
+> 370 MB), mostly because of the background-removal model. It has passed automated tests on a Windows CI runner but has **not yet
 > been checked by hand on a real PC** (see TESTING.md, manual checklist).
 
 ## Download
 
-1. Open the repository on GitHub and go to **Actions → Windows build**.
-2. Open the most recent run with a green tick.
+1. Open the link to the final build in [PROJECT_STATUS.md](PROJECT_STATUS.md) (or the pull
+   request), or go to the repository's **Actions → Windows build** and open the most recent run
+   with a green tick. Artifacts are kept for 14 days; after that, re-run the workflow.
+2. Check the run's commit matches the one you expect (it is also in `BUILD-INFO.txt`).
 3. Under **Artifacts**, download `MyPetDesktop-Windows-x64-…`. GitHub delivers it as a
    `.zip` file, and you need to be signed in to GitHub to download it.
 4. Unzip it. Inside are:
    - `MyPetDesktop-Setup-<version>-x64.exe`: the installer (recommended);
    - `MyPetDesktop-Portable-<version>-x64.exe`: the same app as one file, no installation;
    - `SHA256SUMS.txt`: the checksums of both;
-   - `BUILD-INFO.txt`: the version and the exact commit they were built from.
+   - `BUILD-INFO.txt`: the version, the exact commit, the build run and time;
+   - `THIRD-PARTY-NOTICES.md`: licences of everything bundled (also inside the app);
+   - `runtime-manifest.json`: versions and hashes of the bundled runtime and model.
 5. Optional, to check the download: in PowerShell run
    `Get-FileHash .\MyPetDesktop-Setup-<version>-x64.exe` and compare the hash with
    `SHA256SUMS.txt` (lower and upper case don't matter).
@@ -55,14 +60,18 @@ backup…**; one file holds everything (except saved API keys).
 
 ## Update
 
-Install the newer version over the old one. Your pets and settings are kept. If the pet
-library needs upgrading, the app first saves a copy in `MyPetDesktop\backups`.
+Install the newer version over the old one (close MyPet first, or let the installer close it).
+Your pets and settings are kept. If the pet library needs upgrading, the app first saves a copy
+in `MyPetDesktop\backups`. Making a backup first (Settings → Backup and restore) is still a good
+idea. The portable version is updated by replacing the .exe; keep `MyPetDesktop-data` next to it.
 
 ## Uninstall
 
 **Settings → Apps → Installed apps → MyPet Desktop → Uninstall.** The uninstaller asks whether to
 delete your pets, photos and settings too. Choose **No** to keep them, for example if you plan
-to reinstall.
+to reinstall. Your original photos and videos elsewhere on your computer are never touched. The
+portable version has no uninstaller: delete the .exe, and `MyPetDesktop-data` if you don't need
+your pets any more.
 
 ## Troubleshooting
 

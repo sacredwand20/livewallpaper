@@ -48,6 +48,19 @@ the .exe (portable). **Settings → Privacy and data → Open data folder** open
 | "The saved key can’t be read on this computer" | Keys are protected for your Windows account only; after moving to another PC or user, save the key again. |
 | "…didn’t accept the key" | Check the key with the provider; a new key may be needed. Replies are charged to your own account with them. |
 | Online providers aren't offered on Linux | They need a system keyring to protect keys; without one, use Ollama. |
+| No **Speak** button | Turn on AI Companion → Voice input and download a speech model; the button appears under the message box once the chat is ready. |
+| "MyPet wasn't allowed to use the microphone" | Windows Settings → Privacy & security → Microphone: turn on **Microphone access** and **Let desktop apps access your microphone**. MyPet only uses it after you press Speak. |
+| "No words were heard" | Speak a little closer to the microphone, check the input device in Windows sound settings, or choose your language instead of **Detect automatically**. |
+| The speech model download fails or "didn't match its published checksum" | Check the internet connection and try again later; a download that doesn't match is deleted, never used. |
+| The recognised text is wrong | Edit it before pressing Send, or download **More accurate** (142 MB). |
+
+## Toys and activity history
+
+| Problem | What to do |
+|---|---|
+| **Play with a toy** is greyed out | The menu says why: pets are paused, a full-screen app is open, focus time or quiet hours are on, or the computer is locked. Toys come back when that ends. |
+| The pet doesn't chase the toy | Only pets with their own walking animation run after it; photo-only pets (and pets set to **Stay in one place**) watch it instead. Add a walking video in the Animation Studio. |
+| The activity history is empty | Check **Keep an activity history** is on and the dates chosen; entries older than **Keep entries for** are removed. |
 
 ## Backups and pet packages
 

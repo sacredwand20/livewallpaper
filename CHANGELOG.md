@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (unreleased): Phase 1, P6 (production quality)
+## 0.4.0 (unreleased): Phase 1, P6 and final delivery
 
 ### Added
 
@@ -40,7 +40,16 @@
 
 - Help: the "What's coming" list is gone (everything planned is in); notes on backups added.
 - A duplicated pet now starts at the default position (it already started off the desktop).
-- Version 0.4.0. The Windows build workflow also uploads `BUILD-INFO.txt` (version, commit, unsigned).
+- Version 0.4.0. The Windows build workflow also uploads `BUILD-INFO.txt` (version, commit, run,
+  build time, Electron version, unsigned), `THIRD-PARTY-NOTICES.md` and `runtime-manifest.json`.
+- The installed app contains `resources\licenses\THIRD-PARTY-NOTICES.md`.
+- UI review from real screenshots of every page in both themes: switches that are off now have a
+  visible border and knob (they were nearly invisible in the dark theme); the sidebar shows only
+  the version and build; Help covers toys, the activity history and voice input; the chat hint
+  reads "Ollama on this computer".
+- Windows CI also downloads the tiny speech model (SHA-1 checked), speaks a sentence with the
+  Windows system voice and checks the transcript, directly and through the app.
+- The manual checklist is grouped into 13 areas with a "do these first" list; W91–W100 are new.
 
 ### Fixed
 

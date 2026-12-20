@@ -9,8 +9,9 @@ The app, the installer and the data folder all read it.
 
 ## Status
 
-**Version 0.4.0: every planned feature (P1–P6) is built and passes the automated tests on Linux
-and on a Windows CI runner. It has not yet been checked by hand on a real Windows PC**: the manual
+**Version 0.4.0: every requested feature is built and passes the automated tests on Linux and on
+a Windows CI runner (final build commit `7e82dfe`). It has not yet been checked by hand on a real
+Windows PC, so it isn't a verified production release yet**: the manual
 checklist is in [`docs/TESTING.md`](docs/TESTING.md), and
 [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) lists every requirement with its evidence.
 
@@ -26,11 +27,14 @@ What it does:
   follows a daily routine and has a personality. Up to 5 pets, a right-click menu, a tray icon.
 - **Desktop Only mode and live wallpaper (Windows):** pets behind your windows, or in an
   interactive wallpaper scene placed in the desktop's wallpaper layer, with **Restore original**.
-- **Reminders, focus timer and tasks** said by your pet in a speech bubble; optional, gentle pet
-  care; your own pet sounds.
+- **Toys and a laser pointer** your pets chase with their own animations (photo-only pets
+  watch instead).
+- **Reminders, focus timer and tasks** said by your pet in a speech bubble; an optional local
+  **activity history**; optional, gentle pet care; your own pet sounds.
 - **Optional AI:** chat with your pet through Ollama on your computer, or Anthropic/OpenAI with
-  your own key (saved with Windows' protection, nothing sent until you agree); make animations
-  with a ComfyUI you run yourself.
+  your own key (saved with Windows' protection, nothing sent until you agree); **offline voice
+  input** (push-to-talk, whisper.cpp, you check the text before it's sent); make animations with a
+  ComfyUI you run yourself. The app works fully without any AI.
 - **Backups, pet packages, performance presets and a diagnostic report.** No account, no
   tracking, works offline.
 
@@ -39,8 +43,9 @@ What it does:
 
 Every change to the app runs the **Windows build** workflow in GitHub Actions. It produces
 `MyPetDesktop-Setup-<version>-x64.exe` (installer), `MyPetDesktop-Portable-<version>-x64.exe`
-(single file, no installation), `SHA256SUMS.txt` and `BUILD-INFO.txt` (version and commit) as a
-downloadable artifact. They are **not code-signed**, so Windows SmartScreen warns. See
+(single file, no installation), `SHA256SUMS.txt`, `BUILD-INFO.txt` (version, commit, build run),
+`THIRD-PARTY-NOTICES.md` and `runtime-manifest.json` as a downloadable artifact (kept 14 days;
+sign in to GitHub to download). The pull request and PROJECT_STATUS link the final one. They are **not code-signed**, so Windows SmartScreen warns. See
 [`docs/INSTALLATION_GUIDE.md`](docs/INSTALLATION_GUIDE.md).
 
 ## Documentation
@@ -54,7 +59,7 @@ downloadable artifact. They are **not code-signed**, so Windows SmartScreen warn
 | [SECURITY](docs/SECURITY.md) | Privacy and security measures |
 | [TESTING](docs/TESTING.md) | Automated tests, results and the manual Windows checklist |
 | [ASSET_LICENSES](docs/ASSET_LICENSES.md) | Licences of the sample photo, model, fonts, icons and libraries |
-| [PROJECT_STATUS](docs/PROJECT_STATUS.md) | Verified, in progress, pending, blocked |
+| [PROJECT_STATUS](docs/PROJECT_STATUS.md) | Every feature and requirement with its status and evidence |
 | [DEVELOPMENT_ROADMAP](docs/DEVELOPMENT_ROADMAP.md) | Phases and milestones |
 | [CHANGELOG](CHANGELOG.md) | Changes by version |
 | [Phase 0 proposal](docs/phase-0/design-proposal.html) | The approved design, with mockups (open it in a browser) |
@@ -89,7 +94,7 @@ apps/desktop/            Electron app: main process, preloads, React UI, pet win
 packages/shared-types/   App config, settings schema, IPC contract (zod)
 packages/database/       SQLite migrations and repositories
 packages/desktop-overlay/  Pet window geometry, alpha hit-testing, PNG header reader, visual model
-services/worker/         Python processing worker (background removal, video, imports) + pytest
+services/worker/         Python processing worker (background removal, video, imports, speech to text) + pytest
 apps/desktop/native/     Windows desktop helper (Desktop Only mode, live wallpaper), C#
 assets/builtin-pets/     The CC0 sample pet
 scripts/                 Developer tools (sample-pet cutout, icons)
