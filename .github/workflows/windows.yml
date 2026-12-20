@@ -90,7 +90,11 @@ jobs:
           $lines = $files | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
           $lines | Set-Content -Encoding ascii apps/desktop/dist/SHA256SUMS.txt
           $version = (Get-Content apps/desktop/package.json | ConvertFrom-Json).version
-          @("MyPet Desktop $version", "Commit ${{ github.sha }}", "Unsigned build (no code-signing certificate).") | Set-Content -Encoding ascii apps/desktop/dist/BUILD-INFO.txt
+          $electron = (Get-Content node_modules/electron/package.json | ConvertFrom-Json).version
+          @("MyPet Desktop $version", "Commit ${{ github.sha }}", "Built $(Get-Date -AsUTC -Format 'yyyy-MM-dd HH:mm') UTC by GitHub Actions run ${{ github.run_id }}", "Electron $electron, Windows x64", "Unsigned build (no code-signing certificate).", "Third-party licences: THIRD-PARTY-NOTICES.md (also in resources\licenses of the installed app); bundled runtime versions and hashes: runtime-manifest.json") | Set-Content -Encoding ascii apps/desktop/dist/BUILD-INFO.txt
+          Copy-Item docs/ASSET_LICENSES.md apps/desktop/dist/THIRD-PARTY-NOTICES.md
+          Copy-Item apps/desktop/build/generated/runtime/runtime-manifest.json apps/desktop/dist/runtime-manifest.json
+          if (-not (Test-Path apps/desktop/dist/win-unpacked/resources/licenses/THIRD-PARTY-NOTICES.md)) { throw "licence notices missing from the packaged app" }
           # Also in the log, so the values can be read without downloading the artifact.
           $lines | Write-Output
           $files | ForEach-Object { Write-Output "$($_.Name): $($_.Length) bytes" }
@@ -108,6 +112,8 @@ jobs:
             apps/desktop/dist/*.exe
             apps/desktop/dist/SHA256SUMS.txt
             apps/desktop/dist/BUILD-INFO.txt
+            apps/desktop/dist/THIRD-PARTY-NOTICES.md
+            apps/desktop/dist/runtime-manifest.json
           if-no-files-found: error
           retention-days: 14
       - name: Upload test results

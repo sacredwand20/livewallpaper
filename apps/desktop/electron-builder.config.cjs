@@ -68,7 +68,11 @@ module.exports = {
   // The N-API prebuilt binary works in Electron as-is; never compile native modules at package time.
   npmRebuild: false,
   nodeGypRebuild: false,
-  extraResources: [{ from: '../../assets/builtin-pets', to: 'builtin-pets', filter: ['**/*', '!**/.*'] }, ...runtimeResources, ...helperResources],
+  extraResources: [
+    { from: '../../assets/builtin-pets', to: 'builtin-pets', filter: ['**/*', '!**/.*'] },
+    // Licences of everything bundled (Electron's own LICENSE files are added by electron-builder).
+    { from: '../../docs/ASSET_LICENSES.md', to: 'licenses/THIRD-PARTY-NOTICES.md' },
+    ...runtimeResources, ...helperResources],
   // Hardening of the packaged Electron binary. Automated UI tests run against the unpackaged
   // build, because disabling the inspector also blocks test drivers.
   electronFuses: {
