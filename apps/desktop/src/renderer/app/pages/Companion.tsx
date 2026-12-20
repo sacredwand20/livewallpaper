@@ -19,6 +19,7 @@ import {
 import { friendlyError, useApp } from '../state'
 import { Badge, Button, Card, ConfirmDialog, Field, Modal, SectionTitle, Segmented, Slider, Switch, cx, inputClass } from '../ui'
 import { PageHeader } from './Home'
+import { MicButton, VoiceInputCard, useSpeechStatus } from '../components/VoiceInput'
 
 const api = window.mypet
 
@@ -77,6 +78,7 @@ export function CompanionPage() {
         <>
           <ChatCard status={status} settings={c} pets={pets} initialPetId={route.petId} />
           <ProviderCard status={status} settings={c} onStatus={setStatus} patch={patch} />
+          <VoiceInputCard />
           <MemoryCard settings={c} patch={patch} />
           <PrivacyCard settings={c} patch={patch} />
         </>
@@ -98,7 +100,11 @@ function ChatCard({
   pets: { id: string; name: string; ready: boolean }[]
   initialPetId?: string
 }) {
-  const { guard } = useApp()
+  const { guard, settings: all } = useApp()
+  const speech = useSpeechStatus()
+  const canSpeak = !!all?.speech.enabled && !!speech?.installed[all.speech.model]
+  const [heard, setHeard] = useState(false)
+  const textRef = useRef<HTMLTextAreaElement>(null)
   const usable = pets.filter((p) => p.ready)
   const [petId, setPetId] = useState<string>(() => (initialPetId && usable.some((p) => p.id === initialPetId) ? initialPetId : usable[0]?.id ?? ''))
   useEffect(() => {
@@ -131,6 +137,7 @@ function ChatCard({
       const reply = await api.sendChat(pet.id, t)
       setMessages((m) => [...m, reply.user, reply.pet])
       setText('')
+      setHeard(false)
       if (settings.speakReplies) speak(reply.pet.text, settings.voice, voices)
     } catch (err) {
       setError(friendlyError(err))
@@ -148,7 +155,7 @@ function ChatCard({
     )
   }
 
-  const where = settings.provider === 'ollama' ? 'on this computer (Ollama)' : CHAT_PROVIDER_LABELS[settings.provider]
+  const where = settings.provider === 'ollama' ? 'Ollama on this computer' : CHAT_PROVIDER_LABELS[settings.provider]
   return (
     <Card className="mt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -197,6 +204,7 @@ function ChatCard({
         }}
       >
         <textarea
+          ref={textRef}
           aria-label="Your message"
           className={cx(inputClass, 'min-h-11 flex-1 resize-y')}
           rows={2}
@@ -224,6 +232,23 @@ function ChatCard({
           </Button>
         )}
       </form>
+      {canSpeak && (
+        <div className="mt-2">
+          <MicButton
+            disabled={!status.ready || busy}
+            onText={(t) => {
+              setText((prev) => (prev.trim() ? `${prev.trim()} ${t}` : t).slice(0, MAX_CHAT_TEXT))
+              setHeard(true)
+              textRef.current?.focus()
+            }}
+          />
+          {heard && (
+            <p role="status" className="mt-1 text-xs text-muted">
+              Here’s what was heard. Check or change it, then press Send. Nothing is sent until you do.
+            </p>
+          )}
+        </div>
+      )}
       <div className="mt-3 flex flex-wrap gap-2">
         {settings.speakReplies && messages.some((m) => m.role === 'pet') && (
           <Button variant="ghost" onClick={() => speak([...messages].reverse().find((m) => m.role === 'pet')?.text ?? '', settings.voice, voices)}>

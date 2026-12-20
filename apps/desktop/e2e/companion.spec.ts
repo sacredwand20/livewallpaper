@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication } from '@playwright/test'
 import { createServer, type IncomingMessage, type Server } from 'node:http'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
@@ -167,4 +167,93 @@ test('AI companion: chat locally with Ollama, then with an online provider only 
   await page.getByRole('button', { name: 'Delete this chat' }).click()
   await page.getByRole('dialog', { name: 'Delete this chat?' }).getByRole('button', { name: 'Delete chat' }).click()
   await expect(chat).toContainText('No messages yet')
+})
+
+test('voice input: off by default, microphone only after Speak, text previewed and never sent by itself', async () => {
+  test.setTimeout(120_000)
+  const realModel = process.env.MYPET_SPEECH_MODEL
+  const sample = process.env.MYPET_SPEECH_SAMPLE
+  const real = !!realModel && !!sample && existsSync(realModel) && existsSync(sample)
+  const ollama = await fakeServer((hit) =>
+    hit.url === '/api/tags' ? { models: [{ name: 'tiny-pet:latest' }] } : { message: { role: 'assistant', content: `Meow! You said: ${lastUserText(hit.body)}` } },
+  )
+  // The model goes where the app keeps it. Without a real one (Linux CI), a damaged stand-in shows the error path.
+  const models = join(dataDir, 'speech', 'models')
+  mkdirSync(models, { recursive: true })
+  if (real) copyFileSync(realModel!, join(models, 'ggml-tiny.bin'))
+  else writeFileSync(join(models, 'ggml-tiny.bin'), Buffer.alloc(2_000_000))
+  app = await launch(dataDir, { MYPET_TEST_CHAT: '1', MYPET_TEST_ANTHROPIC_URL: 'http://127.0.0.1:9', MYPET_TEST_OPENAI_URL: 'http://127.0.0.1:9', MYPET_TEST_FAKE_MIC: real ? sample! : '1' })
+  const page = await mainPage(app)
+  await page.getByRole('button', { name: 'Try the sample pet' }).click()
+  await waitForPetVisible(app)
+
+  // No microphone for the page while voice input is off, even if it asks directly.
+  const mic = (constraints: MediaStreamConstraints) =>
+    page.evaluate(async (c) => {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia(c)
+        for (const t of s.getTracks()) t.stop()
+        return 'granted'
+      } catch (err) {
+        return (err as Error).name
+      }
+    }, constraints)
+  expect(await mic({ audio: true })).toBe('NotAllowedError')
+  expect(await page.evaluate(() => window.mypet.speechArm())).toBe(false)
+
+  await page.getByRole('button', { name: 'AI Companion' }).click()
+  await page.getByRole('switch', { name: 'Turn on the AI companion' }).click()
+  await page.getByLabel('Ollama address').fill(ollama.url)
+  await page.getByLabel('Ollama address').blur()
+  await page.getByRole('button', { name: 'Test connection' }).click()
+  await expect(page.getByTestId('chat-not-ready')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Speak a message' })).toHaveCount(0)
+
+  const voice = page.getByRole('switch', { name: 'Show a Speak button in the chat' })
+  await expect(voice).not.toBeChecked()
+  await voice.click()
+  const list = page.getByRole('list', { name: 'Speech models' })
+  await expect(list).toContainText('Small and fast (75 MB)')
+  await expect(list).toContainText('Downloaded')
+  // A download is explained (size, source, licence) and only starts after confirming; cancel here.
+  await list.getByRole('button', { name: 'Download' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('About 142 MB')
+  await expect(dialog).toContainText('huggingface.co/ggerganov/whisper.cpp')
+  await expect(dialog).toContainText('MIT')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  expect(await page.evaluate(async () => (await window.mypet.speechStatus()).download)).toBeNull()
+
+  // Armed by the button, the app may open the microphone once, and only for audio.
+  expect(await page.evaluate(() => window.mypet.speechArm())).toBe(true)
+  expect(await mic({ video: true })).toBe('NotAllowedError')
+
+  const chatsBefore = ollama.hits.filter((h) => h.url === '/api/chat').length
+  await page.getByRole('button', { name: 'Speak a message' }).click()
+  const recording = page.getByTestId('recording')
+  await expect(recording).toContainText('Recording')
+  if (shotDir) await page.screenshot({ path: join(shotDir, 'voice-recording.png') })
+  await page.waitForTimeout(real ? 5000 : 1200)
+  await recording.getByRole('button', { name: 'Stop' }).click()
+  await expect(recording).toHaveCount(0)
+  if (real) {
+    await expect(page.getByLabel('Your message')).toHaveValue(/cat/i, { timeout: 60_000 })
+    await expect(page.getByText('Nothing is sent until you do')).toBeVisible()
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'voice-preview.png') })
+    expect(ollama.hits.filter((h) => h.url === '/api/chat').length).toBe(chatsBefore)
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByRole('list', { name: /Chat with/ })).toContainText(/Meow! You said: .*cat/i)
+  } else {
+    await expect(page.getByRole('alert').filter({ hasText: 'speech model' })).toContainText('damaged')
+    await expect(page.getByLabel('Your message')).toHaveValue('')
+    expect(ollama.hits.filter((h) => h.url === '/api/chat').length).toBe(chatsBefore)
+  }
+
+  // Cancel throws a recording away without transcribing it.
+  await page.getByRole('button', { name: 'Speak a message' }).click()
+  await expect(recording).toBeVisible()
+  await recording.getByRole('button', { name: 'Cancel' }).click()
+  await expect(recording).toHaveCount(0)
+  // Recordings never stay on disk.
+  expect(existsSync(join(dataDir, 'speech', 'tmp')) ? readdirSync(join(dataDir, 'speech', 'tmp')) : []).toEqual([])
 })

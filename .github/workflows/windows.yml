@@ -46,6 +46,27 @@ jobs:
           key: mypet-runtime-win-${{ hashFiles('apps/desktop/runtime.lock.json') }}
       - name: Prepare the bundled processing runtime (verified, then smoke-tested)
         run: npm run prepare:runtime -w @mypet/desktop
+      - name: Offline speech to text with a real model (whisper tiny, SHA-1 checked) and the Windows voice
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\speech"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $model = "$dir\ggml-tiny.bin"
+          Invoke-WebRequest -Uri https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin -OutFile $model
+          $sha1 = (Get-FileHash $model -Algorithm SHA1).Hash.ToLower()
+          if ($sha1 -ne 'bd577a113a864445d4c299885e0cb97d4ba92b5f') { throw "speech model checksum mismatch: $sha1" }
+          Write-Host "model: $((Get-Item $model).Length) bytes, SHA-1 $sha1"
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          Write-Host "system voices: $(($s.GetInstalledVoices() | ForEach-Object { $_.VoiceInfo.Name }) -join ', ')"
+          $fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
+          $s.SetOutputToWaveFile("$dir\speech.wav", $fmt)
+          $s.Speak("Please remind me to feed the cat at six o'clock.")
+          $s.Dispose()
+          & "apps\desktop\build\generated\runtime\python\python.exe" -s -E services\worker\speech_check.py $model "$dir\speech.wav"
+          if ($LASTEXITCODE -ne 0) { throw "speech check failed" }
+          "MYPET_SPEECH_MODEL=$model" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "MYPET_SPEECH_SAMPLE=$dir\speech.wav" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Build the desktop helper (Desktop Only mode, live wallpaper)
         run: npm run build:helper -w @mypet/desktop
       - name: Desktop helper smoke test

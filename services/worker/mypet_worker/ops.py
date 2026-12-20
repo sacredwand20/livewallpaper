@@ -11,7 +11,7 @@ from typing import Any, Callable
 import numpy as np
 from PIL import Image, ImageSequence
 
-from . import animation, matting, video
+from . import animation, matting, speech, video
 from .errors import WorkerError, no_subject
 from .images import ANIMATION_KINDS, PHOTO_KINDS, has_transparency, load_gray, load_photo, load_rgb_png, open_image, save_png, thumbnail
 from .model import MODEL_NAME, Segmenter, default_threads
@@ -48,6 +48,7 @@ class Ops:
     def __init__(self, config: WorkerConfig):
         self.config = config
         self._segmenter: Segmenter | None = None
+        self._speech: speech.Transcriber | None = None
         self._roots = [Path(r).resolve() for r in config.roots]
 
     # ---- helpers ----------------------------------------------------------------------
@@ -296,6 +297,28 @@ class Ops:
         return self._finish_import(rgba, params, out, ctx, "animated-image")
 
 
+    # ---- speech -----------------------------------------------------------------------
+
+    def transcribe(self, params: dict, ctx: JobContext) -> dict:
+        """A push-to-talk recording to text, offline. The model and the recording are in the app's folders."""
+        model = self.path(params.get("model"), must_exist=True)
+        if model.suffix != ".bin":
+            raise WorkerError("invalid_params", "Invalid speech model.")
+        audio = speech.read_wav(self.path(params.get("input"), must_exist=True))
+        language = params.get("language", "auto")
+        ctx.progress(0.1, "Listening to the recording")
+        if self._speech is None:
+            self._speech = speech.Transcriber(self.config.threads)
+        return self._speech.transcribe(model, audio, language if isinstance(language, str) else "auto")
+
+    def speech_available(self, params: dict, ctx: JobContext) -> dict:
+        try:
+            pw = speech.binding()
+        except WorkerError:
+            return {"available": False}
+        return {"available": True, "sampleRate": int(pw.WHISPER_SAMPLE_RATE)}
+
+
 def _limit(rgba: np.ndarray, max_side: int = 2048) -> np.ndarray:
     h, w = rgba.shape[:2]
     k = min(1.0, max_side / max(w, h))
@@ -323,4 +346,4 @@ def _crop(rgb: np.ndarray, alpha: np.ndarray | None, crop: Any):
 
 
 OPS = ("hello", "segment_photo", "compose", "probe_video", "video_thumbnails", "process_video",
-       "import_frames", "import_spritesheet", "import_animated")
+       "import_frames", "import_spritesheet", "import_animated", "transcribe", "speech_available")

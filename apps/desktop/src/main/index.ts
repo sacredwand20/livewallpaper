@@ -47,6 +47,13 @@ process.on('unhandledRejection', (err) => log.error('Unhandled rejection', err))
 // --no-sandbox (required by Chromium when running as root in CI containers); the product never
 // passes it, and each window still requests `sandbox: true`.
 if (!app.commandLine.hasSwitch('no-sandbox')) app.enableSandbox()
+// Automated tests of voice input only (never in the installed app): Chromium's fake microphone,
+// optionally playing a WAV file. The app's own microphone rules still apply.
+const fakeMic = process.env.MYPET_TEST_FAKE_MIC?.trim()
+if (!app.isPackaged && fakeMic) {
+  app.commandLine.appendSwitch('use-fake-device-for-media-stream')
+  if (fakeMic !== '1') app.commandLine.appendSwitch('use-file-for-fake-audio-capture', fakeMic)
+}
 registerAssetScheme()
 hardenWebContents(log)
 
@@ -109,7 +116,7 @@ function start(): void {
     platform: process.platform,
     env: process.env,
   })
-  const worker = new WorkerClient(runtime, { roots: [paths.pets], cacheDir: join(paths.root, 'cache') }, log)
+  const worker = new WorkerClient(runtime, { roots: [paths.pets, join(paths.root, 'speech')], cacheDir: join(paths.root, 'cache') }, log)
   app.on('will-quit', () => worker.dispose())
   const processing = new ProcessingService(pets, worker, log, {
     jobs: (jobs) => controller?.mainWindow.send(IPC_PETS.jobsChanged, jobs),
@@ -131,6 +138,7 @@ function start(): void {
     preload: { app: join(__dirname, '../preload/app.js'), pet: join(__dirname, '../preload/pet.js'), wallpaper: join(__dirname, '../preload/wallpaper.js'), bubble: join(__dirname, '../preload/bubble.js') },
     icons: { window: unpacked(windowIcon), tray: unpacked(process.platform === 'win32' ? trayIconIco : trayIconPng) },
     restoredKeptAt,
+    worker,
     helperExe: helperPath(app.isPackaged, process.resourcesPath, app.getAppPath()),
     // Faster pet decisions for development and automated tests; ignored in the installed app.
     timeScale: app.isPackaged ? 1 : Math.min(200, Math.max(1, Number(process.env.MYPET_TIME_SCALE) || 1)),

@@ -89,6 +89,17 @@ Photos and videos are processed by a separate Python program bundled with the ap
 | Stored only in the local database, pruned to the chosen retention (7–365 days) at start and every 6 hours; can be turned off and cleared | `database/src/history.ts` |
 | Queries are zod-validated (dates, at most 400 days, at most 500 entries returned) and answered to the app page only | `shared-types/src/history.ts`, `main/history-ipc.ts` |
 
+## Voice input
+
+| Measure | Where |
+|---|---|
+| The microphone is refused to every page, except an audio-only request from the main app page within 5 seconds of pressing **Speak**, while voice input is on and its model is installed; one request per press; the camera is never allowed | `main/security.ts` (`MicrophoneGate`, `allowsMicrophone`), `main/speech-ipc.ts` |
+| No continuous listening: recording stops on Stop, Cancel, after 30 seconds, or when the page goes away; a recording indicator is shown throughout | `components/VoiceInput.tsx` |
+| Speech is transcribed locally by whisper.cpp in the worker; samples are written to one temporary WAV in `speech/tmp` and deleted straight after (and at start); nothing is uploaded | `services/speech-service.ts`, `worker/speech.py` |
+| The text is only placed in the message box; sending it is a separate, normal chat message with the usual consent rules | `pages/Companion.tsx` |
+| Models are downloaded only on request from a pinned address, limited to 200 MB, checked against the SHA-1 published by whisper.cpp, and loaded only after that check (the worker also checks the file's header); speech models aren't in backups | `services/speech-service.ts`, `shared-types/src/speech.ts` |
+| Fake microphone switches exist only for automated tests of unpackaged builds | `main/index.ts` |
+
 ## AI companion chat
 
 | Measure | Where |

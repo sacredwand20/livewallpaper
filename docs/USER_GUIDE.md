@@ -333,6 +333,21 @@ it can't open files, run programs, browse the web, see your screen or change set
 - **Read replies aloud** uses a voice installed on your computer (never an online voice).
   Talking to your pet by voice isn't available: speech recognition would need an online service.
 
+## Voice input (optional)
+
+In **AI Companion → Voice input**, turn on **Show a Speak button in the chat** and download a
+speech model: **Small and fast** (75 MB) or **More accurate** (142 MB). The dialog shows where it
+comes from (the whisper.cpp model page) and its licence (MIT) before anything is downloaded, and
+the download is checked before it's used. **Remove** deletes it again.
+
+Then press **Speak** under the message box and talk. A red **Recording** label shows the whole
+time the microphone is on, up to 30 seconds; press **Stop** to turn it into text or **Cancel** to
+throw it away. The text goes into the message box. **Nothing is sent until you press Send**, and
+with an online chat service it's sent only as part of a message you agreed to send. Speech is
+turned into text on this computer; recordings are never saved or uploaded, and MyPet never
+listens in the background. If Windows blocks the microphone, allow it in Windows Settings →
+Privacy & security → Microphone (for desktop apps).
+
 ## Making animations with AI (optional, advanced)
 
 If you run [ComfyUI](https://github.com/comfyanonymous/ComfyUI) on your own computer, MyPet can

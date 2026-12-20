@@ -29,6 +29,12 @@
   today, 7 or 30 days or chosen dates, filtered by kind and pet; entries kept 7, 30, 90 (default) or
   365 days; **Clear history**. Task and reminder texts aren't copied, and nothing outside MyPet is
   recorded. Included in full backups, not in pet packages.
+- **Voice input** (AI Companion → Voice input, off by default): a **Speak** button records only
+  after you press it (at most 30 seconds, with a red recording indicator, **Stop** and **Cancel**),
+  turns the speech into text on this computer with whisper.cpp, and puts the text in the message
+  box to check before you press **Send**. The speech model (75 or 142 MB, MIT) is an optional
+  download from the whisper.cpp model page, checked against its published SHA-1. The microphone
+  is otherwise refused to every page. Replies can still be read aloud with Windows voices.
 
 ### Changed
 

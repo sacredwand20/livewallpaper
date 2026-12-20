@@ -134,6 +134,10 @@ async function smokeTest(base = out) {
     const hello = await call('h', 'hello', {}, 60_000)
     log(`worker: Python ${hello.python}, onnxruntime ${hello.onnxruntime}, OpenCV ${hello.opencv}, numpy ${hello.numpy}, Pillow ${hello.pillow}`)
     if (!hello.modelPresent) throw new Error('Smoke test: model not found by the worker')
+    // Offline speech to text (whisper.cpp): the compiled engine must load; its model is optional.
+    const speech = await call('v', 'speech_available', {}, 60_000)
+    if (!speech.available) throw new Error('Smoke test: the speech recogniser (whisper.cpp) did not load')
+    log(`speech recogniser loaded (whisper.cpp, ${speech.sampleRate} Hz)`)
     const t0 = Date.now()
     const seg = await call('s', 'segment_photo', { input: photo, outDir: join(work, 'pose') }, 600_000)
     const seconds = ((Date.now() - t0) / 1000).toFixed(1)

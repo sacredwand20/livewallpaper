@@ -31,3 +31,7 @@ protobuf==7.36.1 \
     --hash=sha256:51139351435d9b43d88a55eaa49fb6f737fbb478fb0cbf2cf694d1a04a9d3363 \
     --hash=sha256:7d951e46b3f963d6c264c367c437921de9d5aedd9c3f9612b9077736b4e3ad5c
 #   protobuf-7.36.1-cp310-abi3-manylinux2014_x86_64.whl, protobuf-7.36.1-cp310-abi3-win_amd64.whl, protobuf-7.36.1-py3-none-any.whl
+pywhispercpp==1.5.1 \
+    --hash=sha256:3078c551ae2ee638292333eaa982481c1118306971e4bbe376a24fedf759acf1 \
+    --hash=sha256:d1d31e95972416a089769db2c8db9661c639a1c8be4ecdd97f0712d9e8e77b08
+#   pywhispercpp-1.5.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, pywhispercpp-1.5.1-cp313-cp313-win_amd64.whl

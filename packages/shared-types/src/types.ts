@@ -32,6 +32,7 @@ import type { CareAction, PetCare } from './care'
 import type { AppUsage, PerformanceProfile } from './performance'
 import type { BackupStatus, ExportResult, PetImportResult, RestoreCheck } from './backup'
 import type { HistoryQuery, HistoryResult } from './history'
+import type { SpeechModel, SpeechResult, SpeechStatus } from './speech'
 import type { ComfyCheck, GenerationRequest, GenerationStatus, LocalHardware, WorkflowInfo } from './generation'
 import type { ChatMessage, ChatProvider, ChatReply, CloudProvider, CompanionStatus, ConnectionTest, MemoryNote } from './companion'
 
@@ -286,6 +287,18 @@ export interface MyPetApi {
   historyQuery(query: HistoryQuery): Promise<HistoryResult>
   /** Removes every entry; returns how many. */
   historyClear(): Promise<number>
+
+  // ---- voice input (optional, offline, push-to-talk) ----
+  speechStatus(): Promise<SpeechStatus>
+  /** Download a speech model (only after the user chose to), checked against its published hash. */
+  speechDownload(model: SpeechModel): Promise<SpeechStatus>
+  speechCancelDownload(): Promise<SpeechStatus>
+  speechRemove(model: SpeechModel): Promise<SpeechStatus>
+  /** Called when the microphone button is pressed: allows one microphone request for a few seconds. */
+  speechArm(): Promise<boolean>
+  /** 16 kHz mono samples of one recording; they're transcribed and deleted, never stored or sent. */
+  speechTranscribe(samples: Float32Array): Promise<SpeechResult>
+  onSpeechChanged(cb: (status: SpeechStatus) => void): () => void
 
   // ---- backup and pet packages (files are chosen in the app's own dialogs) ----
   backupStatus(): Promise<BackupStatus>

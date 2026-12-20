@@ -260,6 +260,21 @@ main process through `IPC_COMPANION` channels (app page only, zod-validated).
 - A reply makes the pet on the desktop do its talking pose (`BehaviorEngine.speak`). **Talk** in
   the pet menu opens the page with that pet while the companion is on.
 
+## Voice input (0.4.0)
+
+- Renderer (`components/VoiceInput.tsx`): **Speak** calls `speechArm` (main arms `MicrophoneGate`
+  for 5 s if voice input is ready), then `getUserMedia({ audio })`; an `AudioContext` at 16 kHz
+  with a `ScriptProcessorNode` collects samples in memory (at most 30 s). **Stop** sends one
+  `Float32Array` with `speechTranscribe`; **Cancel** drops it.
+- Main (`services/speech-service.ts`): validates the samples, writes a 16-bit WAV to
+  `<data>/speech/tmp`, runs the worker's `transcribe` job with the chosen model and language, and
+  deletes the WAV. Model downloads use `fetch` with a size cap and a streaming SHA-1, to a `.part`
+  file renamed only after the check; status goes to the page on `IPC_SPEECH.changed`.
+- Worker (`mypet_worker/speech.py`): reads the WAV with the standard library, loads the model once
+  through the compiled `_pywhispercpp` module (whisper.cpp), greedy decoding, no context between
+  recordings, and drops whisper's bracketed noise tags. The worker's allowed roots include
+  `<data>/speech`.
+
 ## AI animation generation (P5)
 
 Optional; the user runs ComfyUI. `GenerateCard` (in Animation Studio) uses `IPC_GENERATION`

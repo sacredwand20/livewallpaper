@@ -8,3 +8,6 @@ pillow==13.0.0
 flatbuffers==25.12.19
 packaging==26.3
 protobuf==7.36.1
+# Offline speech to text (whisper.cpp, MIT). Only its compiled module is used; its optional
+# downloader dependencies (requests, tqdm, platformdirs) are deliberately not installed.
+pywhispercpp==1.5.1

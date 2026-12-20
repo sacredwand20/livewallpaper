@@ -43,6 +43,24 @@ Versions and SHA-256 hashes are pinned in `apps/desktop/runtime.lock.json` and
 | flatbuffers | 25.12.19 | Apache-2.0 | ONNX Runtime dependency. |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | ONNX Runtime dependency. |
 | protobuf | 7.36.1 | BSD-3-Clause | ONNX Runtime dependency. |
+| pywhispercpp (whisper.cpp, ggml) | 1.5.1 (whisper.cpp 1.8.5) | MIT | Offline speech to text for optional voice input. Only its compiled module is used; its optional downloader dependencies (requests, tqdm, platformdirs) are not installed. |
+
+## Speech models (optional download, not bundled)
+
+Voice input needs a whisper model, downloaded only when the user presses **Download** in AI
+Companion → Voice input (the dialog shows the size, the source and the licence). They are not in
+the installer and not in this repository.
+
+| Model | File | Size | Licence | Source | Check |
+|---|---|---|---|---|---|
+| Small and fast | `ggml-tiny.bin` | 75 MiB | MIT (OpenAI Whisper weights), converted by whisper.cpp (MIT) | https://huggingface.co/ggerganov/whisper.cpp | SHA-1 `bd577a113a864445d4c299885e0cb97d4ba92b5f` |
+| More accurate | `ggml-base.bin` | 142 MiB | MIT, as above | as above | SHA-1 `465707469ff3a37a2b9b8d8f89f2f99de7299dac` |
+
+The SHA-1 values are the ones whisper.cpp publishes in `models/README.md`; a download that doesn't
+match is deleted and never loaded. Vosk (Apache-2.0) was considered too; whisper.cpp was chosen
+because its binding has hash-pinnable Windows wheels for the bundled Python and needs no extra
+runtime. Neither model host can be reached from the development container, so the real download
+is exercised in Windows CI, not locally.
 
 **HEIC photos:** pillow-heif is **not** bundled. Its binary wheels include the x265 encoder, which
 makes them GPL-2.0 (confirmed from the wheel's `LICENSES_bundled.txt`). On Windows, HEIC photos are

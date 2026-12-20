@@ -3,6 +3,7 @@ import { CompanionSettingsSchema, DEFAULT_COMPANION_SETTINGS } from './companion
 import { DEFAULT_GENERATION_SETTINGS, GenerationSettingsSchema } from './generation'
 import { DEFAULT_PERFORMANCE_SETTINGS, PerformanceSettingsSchema } from './performance'
 import { DEFAULT_HISTORY_SETTINGS, HistorySettingsSchema } from './history'
+import { DEFAULT_SPEECH_SETTINGS, SpeechSettingsSchema } from './speech'
 
 export const InteractionModeSchema = z.enum(['interactive', 'click-through'])
 export type InteractionMode = z.infer<typeof InteractionModeSchema>
@@ -115,11 +116,12 @@ export const SettingsSchema = z.object({
   generation: GenerationSettingsSchema,
   performance: PerformanceSettingsSchema,
   history: HistorySettingsSchema,
+  speech: SpeechSettingsSchema,
 })
 export type Settings = z.infer<typeof SettingsSchema>
 export type SettingsSection = keyof Settings
 
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper', 'reminders', 'care', 'sound', 'companion', 'generation', 'performance', 'history']
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['display', 'startup', 'appearance', 'notices', 'activity', 'wallpaper', 'reminders', 'care', 'sound', 'companion', 'generation', 'performance', 'history', 'speech']
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   display: { petVisible: true, interaction: 'interactive', alwaysOnTop: true, desktopOnly: false },
@@ -147,6 +149,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   generation: DEFAULT_GENERATION_SETTINGS,
   performance: DEFAULT_PERFORMANCE_SETTINGS,
   history: DEFAULT_HISTORY_SETTINGS,
+  speech: DEFAULT_SPEECH_SETTINGS,
 })
 
 export const SettingsPatchSchema = z
@@ -164,6 +167,7 @@ export const SettingsPatchSchema = z
     generation: GenerationSettingsSchema.partial().strict().optional(),
     performance: PerformanceSettingsSchema.partial().strict().optional(),
     history: HistorySettingsSchema.partial().strict().optional(),
+    speech: SpeechSettingsSchema.partial().strict().optional(),
   })
   .strict()
 export type SettingsPatch = z.infer<typeof SettingsPatchSchema>
@@ -182,6 +186,7 @@ const SECTION_SCHEMAS = {
   generation: GenerationSettingsSchema,
   performance: PerformanceSettingsSchema,
   history: HistorySettingsSchema,
+  speech: SpeechSettingsSchema,
 } as const
 
 /**
@@ -219,6 +224,7 @@ export function applySettingsPatch(current: Settings, patch: SettingsPatch): Set
     generation: { ...current.generation, ...patch.generation },
     performance: { ...current.performance, ...patch.performance },
     history: { ...current.history, ...patch.history },
+    speech: { ...current.speech, ...patch.speech },
   }
   return SettingsSchema.parse(next)
 }

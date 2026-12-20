@@ -46,6 +46,11 @@ import { registerGenerationIpc } from './generation-ipc'
 import { registerBackupIpc } from './backup-ipc'
 import { BUILD_COMMIT, registerSupportIpc } from './support-ipc'
 import { registerHistoryIpc } from './history-ipc'
+import { registerSpeechIpc } from './speech-ipc'
+import { SpeechService } from './services/speech-service'
+import { setVoiceReady } from './security'
+import type { WorkerClient } from './worker/worker-client'
+import { IPC_SPEECH } from '@mypet/shared-types'
 import { BackupService } from './services/backup-service'
 import { IPC_GENERATION } from '@mypet/shared-types'
 import type { WallpaperService } from './services/wallpaper-service'
@@ -78,6 +83,8 @@ export interface ControllerDeps {
   helperExe: string
   /** Set when a backup was restored at this start: where the replaced data was kept. */
   restoredKeptAt?: string | null
+  /** The processing worker (also used for offline speech to text). */
+  worker: WorkerClient
 }
 
 const AWAY_POLL_MS = 15_000
@@ -127,6 +134,7 @@ export class AppController {
   /** When the computer was last noticed idle (for naps in the history). */
   private awaySince: number | null = null
   private historyTimer: NodeJS.Timeout | null = null
+  private speech: SpeechService | null = null
   readonly care: CareService
   readonly companion: CompanionService
   readonly comfy: ComfyClient
@@ -339,6 +347,15 @@ export class AppController {
       beforeRestart: () => log.info('Restarting to restore a backup'),
     })
     registerHistoryIpc(this.history, (wc) => this.mainWindow.isWebContents(wc))
+    this.speech = new SpeechService({
+      dir: join(this.d.paths.root, 'speech'),
+      worker: this.d.worker,
+      settings: () => this.d.settings.get().speech,
+      changed: (status) => this.mainWindow.send(IPC_SPEECH.changed, status),
+      log: this.d.log,
+    })
+    setVoiceReady(() => this.speech?.ready() ?? false)
+    registerSpeechIpc(this.speech, (wc) => this.mainWindow.isWebContents(wc))
     this.history.prune()
     this.historyTimer = setInterval(() => this.history.prune(), 6 * 60 * 60_000)
     registerSupportIpc({
@@ -385,6 +402,7 @@ export class AppController {
     this.careTimer = null
     this.bubble.dispose()
     this.playroom.dispose()
+    this.speech?.dispose()
     if (this.historyTimer) clearInterval(this.historyTimer)
     this.historyTimer = null
     this.wallpapers.dispose()

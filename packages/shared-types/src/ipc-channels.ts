@@ -148,6 +148,17 @@ export const IPC_HISTORY = {
   clear: 'history:clear',
 } as const
 
+export const IPC_SPEECH = {
+  status: 'speech:status',
+  download: 'speech:download',
+  cancelDownload: 'speech:cancel-download',
+  remove: 'speech:remove',
+  /** Allow one microphone request in the next few seconds (push-to-talk pressed). */
+  arm: 'speech:arm',
+  transcribe: 'speech:transcribe',
+  changed: 'speech:changed',
+} as const
+
 export const IPC_BACKUP = {
   status: 'backup:status',
   exportPet: 'backup:export-pet',
